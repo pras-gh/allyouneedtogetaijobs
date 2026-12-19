@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All you need to get AI jobs</title>
+<meta name="description" content="One place to pick an AI role, learn the right skills in order, build proof, find openings, prepare for interviews and track applications.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sage:#d3e0bd; --sage-d:#b9cc9b; --lav:#c9b8ec; --lav-d:#a58bdc; --sun:#f7e27c; --rose:#f5b9b4;
+  --blue:#4f7df5; --ink:#111; --mute:#6b6f76; --line:#e5e7eb; --card:#f3f4f6; --bg:#fff; --ok:#3f9d5b;
+  --r:22px; --head:'Anton','Impact',sans-serif; --body:'Fira Sans',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 24px 80px}
+h1,h2,h3.h{font-family:var(--head);font-weight:400;text-transform:uppercase;letter-spacing:.01em;margin:0;line-height:1.02}
+h1{font-size:clamp(44px,7vw,88px)}
+h2{font-size:clamp(32px,4vw,46px)}
+h3{margin:0}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+
+/* top bar */
+.bar{display:flex;align-items:center;gap:16px;background:var(--sage);border-radius:var(--r);padding:12px 14px 12px 22px;position:sticky;top:12px;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.05)}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--head);font-size:26px;text-decoration:none;white-space:nowrap}
+.logo svg{flex:none}
+.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.tab{border:0;background:transparent;padding:9px 15px;border-radius:999px;cursor:pointer;color:#4a4f45;font-weight:500;font-size:15px}
+.tab:hover{background:rgba(255,255,255,.5)}
+.tab[aria-selected=true]{background:var(--ink);color:#fff}
+.menu-btn{display:none;margin-left:auto;border:0;background:var(--ink);color:#fff;border-radius:999px;padding:9px 16px;cursor:pointer}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:end;margin:42px 0 28px}
+.hero p{font-size:19px;max-width:560px;margin:16px 0 0}
+.role-pick{position:relative;justify-self:end;text-align:right}
+.bubble{display:inline-flex;align-items:center;gap:10px;background:var(--lav);border:0;border-radius:999px;padding:16px 26px;font-size:22px;font-weight:600;cursor:pointer;position:relative}
+.bubble:after{content:"";position:absolute;right:-26px;top:-28px;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:34px solid var(--lav-d);transform:rotate(38deg)}
+.bubble .chev{transition:transform .2s}
+.bubble[aria-expanded=true] .chev{transform:rotate(180deg)}
+.role-label{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin-bottom:8px}
+
+/* popover */
+.pop{position:absolute;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.12);padding:6px;z-index:30;min-width:240px;text-align:left}
+.pop[hidden]{display:none}
+.pop button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;border:0;background:none;padding:11px 14px;border-radius:10px;cursor:pointer;text-align:left}
+.pop button:hover,.pop button.on{background:var(--card)}
+.role-pick .pop{right:0;top:calc(100% + 10px);min-width:330px}
+.pop .desc{display:block;font-size:13px;color:var(--mute);font-weight:400}
+
+/* stat cards */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:8px 0 36px}
+.stat{background:var(--card);border-radius:28px;padding:22px 24px;display:flex;align-items:center;gap:18px}
+.burst{flex:none;width:78px;height:78px;position:relative;display:grid;place-items:center}
+.burst svg{position:absolute;inset:0}
+.burst span{position:relative;font-size:28px}
+.stat b{font-family:var(--head);font-weight:400;font-size:28px;display:block;line-height:1;text-transform:uppercase}
+.stat em{font-style:normal;color:var(--mute)}
+
+/* panels */
+.panel{background:var(--card);border-radius:32px;padding:30px}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.panel-head p{margin:6px 0 0;max-width:640px}
+.view[hidden]{display:none}
+.white{background:#fff;border-radius:24px;padding:24px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+.card h3{font-size:18px;font-weight:600}
+.card p{margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:14px}
+.meta svg{vertical-align:-3px;margin-right:4px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--card);color:#333;white-space:nowrap}
+.chip.lav{background:#ece5fb}.chip.sun{background:#fbf2c2}.chip.rose{background:#fbe0dd}.chip.sage{background:#e6eedb}.chip.blue{background:#e2eafe}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+
+/* controls */
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:20px;position:relative}
+.search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:12px 20px;min-width:300px;flex:0 1 380px}
+.search input{border:0;outline:0;flex:1;background:transparent;font-size:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:11px 20px;cursor:pointer;font-weight:500;text-decoration:none}
+.btn:hover{border-color:#c8ccd2}
+.btn.active,.btn[aria-expanded=true]{border-color:var(--blue);background:#eef2ff}
+.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.yellow{background:var(--sun);border-color:var(--sun)}
+.btn.ghost-rose{background:#fff;color:#c2413a;border-color:#f2c9c5}
+.btn.sm{padding:7px 14px;font-size:14px}
+.seg{display:inline-flex;background:#fff;border-radius:999px;padding:5px;gap:2px;border:1px solid var(--line);flex-wrap:wrap}
+.seg button{border:0;background:none;padding:8px 16px;border-radius:999px;cursor:pointer;color:var(--mute);font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.filter-wrap{position:relative}
+.filter-wrap .pop{top:calc(100% + 8px);left:0}
+.sub{position:absolute;left:calc(100% + 10px);top:0}
+.active-filters{display:flex;gap:8px;flex-wrap:wrap}
+.active-filters .chip{background:#fff;border:1px solid var(--line);cursor:pointer}
+
+/* roadmap */
+.stage{background:#fff;border-radius:24px;padding:22px 24px;margin-bottom:16px}
+.stage-top{display:flex;align-items:center;gap:14px;cursor:pointer;user-select:none;border:0;background:none;width:100%;text-align:left;padding:0}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;flex:none;background:#fff;transition:transform .2s}
+.stage[data-open=false] .round{transform:rotate(180deg)}
+.stage h3.h{font-size:28px}
+.progress{height:8px;background:var(--card);border-radius:99px;overflow:hidden;flex:0 0 160px;margin-left:auto}
+.progress i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .3s}
+.stage-body{margin-top:18px}
+.stage[data-open=false] .stage-body{display:none}
+.check{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:16px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--blue);margin-top:2px;flex:none}
+.check.done{background:#f6faf2}
+.check.done .t{text-decoration:line-through;color:var(--mute)}
+.check .t{font-weight:600}
+.check .d{font-size:14px;color:var(--mute)}
+
+/* playbooks */
+.pb{background:#fff;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line)}
+.pb-top{display:flex;align-items:center;gap:14px}
+.mono{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-family:var(--head);font-size:22px;flex:none}
+.pb h3{font-size:19px;font-weight:700}
+.pb .co{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.pb ul{margin:0;padding-left:18px;font-size:15px}
+.pb li{margin:3px 0}
+.links{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:6px;border-top:1px dashed var(--line)}
+.links a{font-size:14px;text-decoration:none;display:flex;gap:8px;align-items:center;padding-top:6px}
+.links a:hover{color:var(--blue)}
+
+/* interview drill */
+.qcard{background:#fff;border-radius:28px;padding:32px;min-height:260px;display:flex;flex-direction:column;gap:16px}
+.qcard .q{font-size:24px;font-weight:600;line-height:1.3}
+.answer{background:#f6faf2;border-radius:16px;padding:18px;border:1px solid #dfe9d3}
+
+/* tracker */
+.funnel{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:20px}
+.fstep{background:#fff;border-radius:18px;padding:14px;text-align:center}
+.fstep b{font-family:var(--head);font-weight:400;font-size:34px;display:block}
+.fbar{height:6px;border-radius:9px;margin-top:8px;background:var(--card);overflow:hidden}
+.fbar i{display:block;height:100%}
+.form{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px}
+.field label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;outline:0}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue)}
+table{width:100%;border-collapse:separate;border-spacing:0 8px}
+th{font-size:13px;text-align:left;color:var(--mute);font-weight:500;padding:0 12px}
+td{background:#fff;padding:12px;vertical-align:middle;font-size:15px}
+td:first-child{border-radius:14px 0 0 14px}
+td:last-child{border-radius:0 14px 14px 0;text-align:right;white-space:nowrap}
+td select{border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:#fff}
+.empty{text-align:center;padding:30px;color:var(--mute)}
+
+.tpl{white-space:pre-wrap;font-size:14.5px;background:var(--card);border-radius:14px;padding:14px;margin:0;font-family:var(--body)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{margin-top:48px;color:var(--mute);font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+@media (max-width:1000px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .g3,.g4{grid-template-columns:repeat(2,1fr)}
+  .hero{grid-template-columns:1fr}
+  .role-pick{justify-self:start;text-align:left}
+  .role-pick .pop{left:0;right:auto}
+  .funnel{grid-template-columns:repeat(3,1fr)}
+  .form{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){
+  .menu-btn{display:block}
+  .tabs{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;background:var(--sage);border-radius:20px;padding:10px;flex-direction:column}
+  .tabs.open{display:flex}
+  .g2,.g3,.g4,.stats,.form{grid-template-columns:1fr}
+  .panel{padding:18px;border-radius:24px}
+  .progress{display:none}
+  .sub{left:0;top:calc(100% + 6px)}
+  .search{min-width:0;flex:1 1 100%}
+  .bubble:after{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="bar">
+  <a class="logo" href="#" aria-label="All you need to get AI jobs, home">
+    <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#111"/><g stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M20 8v24M8 20h24M11.5 11.5l17 17M28.5 11.5l-17 17"/></g></svg>
+    AI JOBS
+  </a>
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="tabs">Menu</button>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav>
+</header>
+
+<section class="hero">
+  <div>
+    <h1>All you need<br>to get AI jobs</h1>
+    <p>Pick a role, learn the right skills in order, study how the best AI teams actually build, ship proof, find openings, prep for interviews and track every application.</p>
+  </div>
+  <div class="role-pick">
+    <div class="role-label">I'm aiming for</div>
+    <button class="bubble" id="roleBtn" aria-haspopup="listbox" aria-expanded="false">
+      <span id="roleName">AI engineer</span>
+      <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="pop" id="rolePop" role="listbox" hidden></div>
+  </div>
+</section>
+
+<section class="stats" id="stats"></section>
+
+<main>
+  <!-- ROADMAP -->
+  <section class="view" id="v-roadmap" role="tabpanel">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Roadmap</h2><p class="muted" id="roadmapIntro"></p></div>
+        <button class="btn sm" id="resetRoadmap">Reset this role's progress</button>
+      </div>
+      <div id="roadmap"></div>
+    </div>
+  </section>
+
+  <!-- PLAYBOOKS -->
+  <section class="view" id="v-playbooks" role="tabpanel" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Learn from the builders</h2><p class="muted">How the teams shipping AI in production actually think. Read the primary sources, then build a small version yourself. That is what makes you relevant.</p></div>
+      </div>
+      <div class="controls">
+        <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Search playbooks</span><input id="pbSearch" placeholder="Search companies or topics"></label>
+        <div class="seg" id="pbSeg"></div>
+      </div>
+      <div class="grid g3" id="playbooks"></div>
+    </div>
+  </section>
+
+  <!-- LEARN -->
+  <section class="view" id="v-learn" role="tabpanel" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Learn</h2><p class="muted">Curated free resources, grouped by topic. Anything marked for your role floats to the top.</p></div>
+      </div>
+      <div class="controls">
+        <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Search resources</span><input id="resSearch" placeholder="Search"></label>
+        <div class="filter-wrap">
+          <button class="btn" id="filterBtn" aria-haspopup="true" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg> Filter
+          </button>
+          <div class="pop" id="filterPop" hidden>
+            <button data-sub="type">By format <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button>
+            <button data-sub="topic">By topic <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button>
+            <div class="pop sub" id="filterSub" hidden></div>
+          </div>
+        </div>
+        <div class="active-filters" id="activeFilters"></div>
+      </div>
+      <div id="resources"></div>
+    </div>
+  </section>
+
+  <!-- BUILD -->
+  <section class="view" id="v-build" role="tabpanel" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Build proof</h2><p class="muted">Portfolio projects from starter to advanced. Each one says what it proves to a hiring manager. Ship two, write them up well, and you are ahead of most applicants.</p></div>
+        <div class="seg" id="lvlSeg"></div>
+      </div>
+      <div class="grid g3" id="projects"></div>
+    </div>
+  </section>
+
+  <!-- APPLY -->
+  <section class="view" id="v-apply" role="tabpanel" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Apply</h2><p class="muted">Where to find openings, how to look ready on paper, and what to send.</p></div>
+        <div class="seg" id="boardSeg"></div>
+      </div>
+      <div class="grid g4" id="boards"></div>
+      <div class="grid g2" style="margin-top:22px">
+        <div class="white"><h3 class="h" style="font-size:28px;margin-bottom:12px">Resume checklist</h3><div class="grid" id="resumeCk"></div></div>
+        <div class="white"><h3 class="h" style="font-size:28px;margin-bottom:12px">Portfolio checklist</h3><div class="grid" id="portCk"></div></div>
+      </div>
+      <h3 class="h" style="font-size:32px;margin:30px 0 14px">Outreach templates</h3>
+      <div class="grid g3" id="templates"></div>
+    </div>
+  </section>
+
+  <!-- INTERVIEW -->
+  <section class="view" id="v-interview" role="tabpanel" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Interview</h2><p class="muted" id="ivIntro"></p></div>
+      </div>
+      <div class="grid g4" id="rounds"></div>
+      <h3 class="h" style="font-size:32px;margin:30px 0 14px">Question drill</h3>
+      <div class="controls"><div class="seg" id="qSeg"></div></div>
+      <div class="qcard" id="qcard"></div>
+    </div>
+  </section>
+
+  <!-- TRACKER -->
+  <section class="view" id="v-tracker" role="tabpanel" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Tracker</h2><p class="muted">Your applications, stored only in this browser. Export a copy now and then.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" id="exportBtn">Export CSV</button>
+          <button class="btn sm ghost-rose" id="clearBtn">Clear all</button>
+        </div>
+      </div>
+      <div class="funnel" id="funnel"></div>
+      <form class="white" id="appForm" style="margin-bottom:20px">
+        <div class="form">
+          <div class="field"><label for="fCo">Company</label><input id="fCo" required placeholder="Acme AI"></div>
+          <div class="field"><label for="fRole">Role</label><input id="fRole" required placeholder="AI engineer"></div>
+          <div class="field"><label for="fStatus">Status</label><select id="fStatus"></select></div>
+          <div class="field"><label for="fDate">Applied on</label><input id="fDate" type="date"></div>
+          <div class="field"><label for="fLink">Job link</label><input id="fLink" type="url" placeholder="https://"></div>
+          <div class="field"><label for="fNote">Notes</label><input id="fNote" placeholder="Referral from Priya, take-home due Fri"></div>
+        </div>
+        <div style="margin-top:18px;display:flex;gap:10px"><button class="btn primary" type="submit">Add application</button></div>
+      </form>
+      <div style="overflow-x:auto"><table id="appTable"><thead><tr><th>Company</th><th>Role</th><th>Applied</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Progress and applications are saved in your browser only. Nothing is sent anywhere.</span>
+  <span>Add a resource: edit the <code>RES</code>, <code>PB</code>, <code>PJ</code> or <code>QB</code> arrays and open a pull request.</span>
+</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   DATA. Contributions welcome: edit these arrays and open a PR.
+   Please link to the original source.
+   ========================================================= */
+
+const ROLES = [
+  {id:'aie', name:'AI engineer', desc:'Ships LLM features: RAG, agents, evals, tooling'},
+  {id:'mle', name:'ML engineer', desc:'Trains, fine-tunes, serves and optimises models'},
+  {id:'aipm', name:'AI product manager', desc:'Decides what to build with AI and how to measure it'},
+  {id:'fde', name:'Forward-deployed / solutions engineer', desc:'Builds AI solutions with customers, on site'},
+  {id:'cons', name:'AI consultant', desc:'Finds the use cases, scopes them, proves ROI'},
+  {id:'ana', name:'Data / AI analyst', desc:'SQL, experiments, and AI-assisted analytics'}
+];
+
+const ROADMAP = {
+  aie: [
+    {t:'Foundations', items:[
+      ['Python you can ship','Typing, async, packaging, tests with pytest, a small CLI.'],
+      ['How LLMs work','Tokens, context windows, sampling, embeddings. Karpathy\'s intro to LLMs is enough.'],
+      ['Call model APIs well','Messages, system prompts, structured output, streaming, tool use, retries and rate limits.'],
+      ['Git and a cloud basics','Branches, PRs, one deploy to Vercel, Render or a small VM.']]},
+    {t:'Core AI engineering', items:[
+      ['Prompt and context engineering','Read Anthropic\'s context engineering post. Practise trimming, ordering and compacting context.'],
+      ['RAG end to end','Chunking, embeddings, hybrid search, reranking, citations. Study Perplexity\'s approach.'],
+      ['Agents and tool use','Workflows vs agents, tool design, loops, guardrails. Build with the Vercel AI SDK or LangGraph.'],
+      ['Evals from day one','Golden sets, LLM-as-judge, regression evals in CI. Follow OpenAI\'s eval-driven guides.']]},
+    {t:'Production', items:[
+      ['Observability and cost','Tracing, token cost per request, latency budgets, caching (prompt caching too).'],
+      ['Safety and reliability','Prompt injection, PII handling, fallbacks, timeouts, human in the loop.'],
+      ['Voice and multimodal','Build one voice agent (ElevenLabs or similar) and one vision feature.'],
+      ['Serving open models','Run a model with vLLM or TGI, quantise it, measure tokens per second.']]},
+    {t:'Get hired', items:[
+      ['Two flagship projects','One RAG product with evals, one agent that does real work. Write both up.'],
+      ['Public proof','A blog post or thread per project with numbers: eval scores, latency, cost.'],
+      ['Interview drills','System design for an LLM feature, live coding, an eval design question.'],
+      ['Apply in batches of ten','Track every application, follow up after five working days.']]}
+  ],
+  mle: [
+    {t:'Foundations', items:[
+      ['Math that matters','Linear algebra, probability, gradients. 3Blue1Brown plus one textbook chapter a week.'],
+      ['Python and NumPy fluency','Vectorised code, pandas, plotting, profiling.'],
+      ['Classical ML','scikit-learn, bias and variance, cross-validation, metrics, leakage.'],
+      ['PyTorch basics','Tensors, autograd, a training loop from scratch.']]},
+    {t:'Deep learning', items:[
+      ['Transformers from scratch','Follow Karpathy\'s nanoGPT, then read the Hugging Face course.'],
+      ['Fine-tuning','LoRA and QLoRA with PEFT and TRL, then DPO on a small model.'],
+      ['Data work','Dataset curation, dedup, labelling, synthetic data and its traps.'],
+      ['Experiment tracking','Weights & Biases or MLflow, reproducible configs, seeds.']]},
+    {t:'Systems', items:[
+      ['Inference optimisation','Quantisation, KV cache, batching, speculative decoding. Read NVIDIA\'s guides.'],
+      ['Serving','vLLM, TensorRT-LLM, Triton. Benchmark throughput vs latency.'],
+      ['Distributed training','Data, tensor and pipeline parallelism; FSDP and DeepSpeed basics.'],
+      ['Applied ML at scale','Study Stripe\'s fraud models: features, feedback loops, thresholds.']]},
+    {t:'Get hired', items:[
+      ['A fine-tune with a model card','Publish weights and an eval on the Hugging Face Hub.'],
+      ['An optimisation write-up','Show a before and after: 3x faster, 40% cheaper, same quality.'],
+      ['ML system design practice','Recommendation, fraud, search ranking, LLM serving.'],
+      ['Coding rounds','LeetCode mediums plus implementing attention or a training loop live.']]}
+  ],
+  aipm: [
+    {t:'Foundations', items:[
+      ['How LLMs work, for PMs','Capabilities, limits, cost and latency trade-offs, hallucination.'],
+      ['Product basics','Discovery, problem framing, PRDs, metrics trees.'],
+      ['Hands on with tools','Build three things with Cursor, v0 or Claude so you know what is easy.'],
+      ['Read the AI news well','Follow a few primary sources, not hype accounts.']]},
+    {t:'AI product craft', items:[
+      ['Evals are the spec','Write eval sets as acceptance criteria. Read OpenAI\'s eval-driven development.'],
+      ['UX for probabilistic systems','Confidence, citations, undo, human handoff. Study Perplexity and Cursor.'],
+      ['Agents and autonomy levels','When to use a workflow vs an agent (Anthropic\'s building effective agents).'],
+      ['Pricing and unit economics','Cost per task, margins, usage-based pricing.']]},
+    {t:'Leading', items:[
+      ['Data and feedback loops','Thumbs, edits and outcomes as training and eval data.'],
+      ['Risk, trust and policy','Safety reviews, red teaming, compliance basics.'],
+      ['Working with AI engineers','Read their PRs, run eval reviews, prioritise failure modes.'],
+      ['Launch and iterate','Staged rollouts, A/B tests, online metrics vs offline evals.']]},
+    {t:'Get hired', items:[
+      ['A shipped prototype','A working AI feature with a one-page PRD and an eval sheet.'],
+      ['Product teardowns','Write up two AI products: what works, what you would change.'],
+      ['Case interview practice','Design an AI feature, set metrics, handle a launch gone wrong.'],
+      ['Network with builders','Ask AI engineers for 20 minutes; bring something specific.']]}
+  ],
+  fde: [
+    {t:'Foundations', items:[
+      ['Full-stack basics','TypeScript or Python, an API, a database, auth, a deploy.'],
+      ['LLM APIs and tool use','Structured outputs, function calling, streaming.'],
+      ['Customer communication','Discovery calls, writing clear status updates, saying no.'],
+      ['Integration patterns','Webhooks, OAuth, queues, ETL from messy enterprise systems.']]},
+    {t:'Solution building', items:[
+      ['RAG over customer data','Permissions-aware retrieval, connectors, freshness.'],
+      ['Agents in real workflows','Multi-step automations, approvals, audit logs. Look at AutoGen and LangGraph.'],
+      ['Evals with customer data','Turn customer examples into an eval set and report on it weekly.'],
+      ['Voice and support use cases','Contact-centre agents with ElevenLabs or similar.']]},
+    {t:'Enterprise', items:[
+      ['Security reviews','SSO, data residency, PII redaction, SOC 2 questions.'],
+      ['Deploy anywhere','Cloud marketplaces, VPC deploys, on-prem constraints.'],
+      ['Scoping and ROI','Pilot plans with success criteria a CFO accepts.'],
+      ['Reusable assets','Turn each engagement into a template the next team can reuse.']]},
+    {t:'Get hired', items:[
+      ['A demo built for a real business','Pick a local business or open dataset, build the full solution.'],
+      ['A case study write-up','Problem, approach, results, what you would do next.'],
+      ['Mock customer calls','Practise discovery and a whiteboard architecture round.'],
+      ['Target AI labs and startups','Many have FDE or solutions roles; check their careers pages weekly.']]}
+  ],
+  cons: [
+    {t:'Foundations', items:[
+      ['AI literacy','What current models can and cannot do, cost and risk.'],
+      ['Business analysis','Process mapping, value chains, cost-benefit.'],
+      ['No-code and low-code AI','Automations with n8n or Zapier, custom GPTs, Claude Projects.'],
+      ['Structured communication','Pyramid principle, crisp decks, one-page memos.']]},
+    {t:'Use cases', items:[
+      ['Use-case discovery','Interview teams, size the opportunity, rank by value and feasibility.'],
+      ['Industry patterns','Fraud (Stripe), support (voice agents), search (Perplexity), coding (Cursor).'],
+      ['Build vs buy','Vendor landscape, open vs closed models, total cost.'],
+      ['Proof of concept','Run a two-week POC with a clear eval and a go/no-go.']]},
+    {t:'Change', items:[
+      ['Governance and risk','AI policies, model risk, the EU AI Act and India\'s DPDP basics.'],
+      ['Change management','Training, champions, measuring adoption.'],
+      ['Measuring ROI','Baselines, time saved, quality, revenue impact.'],
+      ['Operating model','Centre of excellence, platform teams, procurement.']]},
+    {t:'Get hired', items:[
+      ['Three case studies','Real or realistic, each with numbers.'],
+      ['A point of view','Publish a short report on AI in one industry you know.'],
+      ['Case interviews','Market sizing, AI strategy cases, client role-play.'],
+      ['Firms and freelancing','Big four AI practices, boutiques, and direct SMB clients.']]}
+  ],
+  ana: [
+    {t:'Foundations', items:[
+      ['SQL fluency','Joins, window functions, CTEs, query performance.'],
+      ['Statistics','Distributions, hypothesis tests, confidence intervals, A/B testing.'],
+      ['Python for analysis','pandas, notebooks, plotting, a tidy repo.'],
+      ['BI tools','One of Looker, Power BI, Metabase or Tableau.']]},
+    {t:'AI-assisted analytics', items:[
+      ['LLMs for data work','Text-to-SQL with checks, summarising feedback, classification at scale.'],
+      ['Embeddings for insight','Cluster support tickets or reviews, label themes.'],
+      ['Evaluate AI features','Measure an AI feature\'s quality and business impact.'],
+      ['Notebook copilots','Use Cursor or Jupyter AI, then verify every number.']]},
+    {t:'Depth', items:[
+      ['Experimentation','CUPED, sequential testing, guardrail metrics.'],
+      ['Forecasting','Time series basics, Prophet, evaluation.'],
+      ['Data modelling','dbt, star schemas, metrics layers.'],
+      ['Storytelling','From chart to decision; write the memo, not just the dashboard.']]},
+    {t:'Get hired', items:[
+      ['Two public analyses','Open data, a clear question, a decision at the end.'],
+      ['One AI analytics project','E.g. LLM-tagged reviews with an accuracy check.'],
+      ['SQL and case rounds','Timed SQL practice and product metrics cases.'],
+      ['Apply widely','Analyst roles at AI startups are a strong way in.']]}
+  ]
+};
+
+/* Company playbooks: primary sources from the teams building AI in production */
+const PB = [
+  {co:'Anthropic', topic:'Context engineering', mono:'A', c:'#f1d9c4', roles:['aie','fde','aipm'], tag:'Agents',
+   why:'Agents fail more often from bad context than from a weak model. Context engineering is how you decide what goes in the window, in what order, and what gets compacted or fetched just in time.',
+   learn:['Treat context as a finite budget','Just-in-time retrieval vs preloading','Compaction, notes and sub-agents for long tasks','Tool design that keeps context small'],
+   links:[['Effective context engineering for AI agents','https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents'],['Building effective agents','https://www.anthropic.com/engineering/building-effective-agents'],['Writing effective tools for agents','https://www.anthropic.com/engineering/writing-tools-for-agents']]},
+  {co:'OpenAI', topic:'Eval-driven development', mono:'O', c:'#d8e6d0', roles:['aie','aipm','mle','fde'], tag:'Evals',
+   why:'Write the evals before the prompt. Evals are how AI teams turn "it seems better" into a number, and they are the clearest signal of seniority in interviews.',
+   learn:['Golden datasets from real traffic','Model-graded and code-graded evals','Running evals in CI on every change','Evals as the product spec'],
+   links:[['Evals guide','https://platform.openai.com/docs/guides/evals'],['Evaluation best practices','https://platform.openai.com/docs/guides/evaluation-best-practices'],['openai/evals on GitHub','https://github.com/openai/evals']]},
+  {co:'Cursor', topic:'AI coding agents', mono:'C', c:'#e3e3e3', roles:['aie','aipm','mle'], tag:'Agents',
+   why:'Cursor shows how to make an agent feel fast and trustworthy inside a tool people use all day: codebase indexing, custom models for apply and autocomplete, and tight human review.',
+   learn:['Codebase retrieval and indexing','Fast apply and speculative edits','Background agents and review loops','Rules files to steer an agent'],
+   links:[['Cursor docs: Agent','https://cursor.com/docs'],['Cursor blog (engineering posts)','https://cursor.com/blog']]},
+  {co:'Perplexity', topic:'RAG architecture', mono:'P', c:'#cfe6e6', roles:['aie','mle','aipm'], tag:'RAG',
+   why:'Perplexity is the reference product for answer engines: real-time retrieval, ranking, citations on every claim, and model routing to hit latency targets.',
+   learn:['Hybrid search and reranking','Citations and grounding','Query rewriting and follow-ups','Latency budgets across retrieval and generation'],
+   links:[['Perplexity research','https://research.perplexity.ai/'],['Perplexity hub blog','https://www.perplexity.ai/hub'],['Sonar API docs','https://docs.perplexity.ai/']]},
+  {co:'Vercel', topic:'AI SDK', mono:'V', c:'#111', fg:'#fff', roles:['aie','fde'], tag:'Tooling',
+   why:'The fastest way to ship an AI product in TypeScript. One API across providers, streaming UI, tool calling and agents, and the patterns most startups copy.',
+   learn:['streamText, generateObject and tools','Provider-agnostic model switching','Streaming chat UIs in Next.js','Agent loops with stop conditions'],
+   links:[['AI SDK docs','https://ai-sdk.dev/docs'],['vercel/ai on GitHub','https://github.com/vercel/ai'],['AI templates','https://vercel.com/templates/ai']]},
+  {co:'LangChain', topic:'Agent orchestration', mono:'L', c:'#d6e3f7', roles:['aie','fde'], tag:'Agents',
+   why:'LangGraph models agents as explicit graphs with state, checkpoints and human approval steps, which is how many enterprise agents are built and debugged.',
+   learn:['Stateful graphs vs free-form loops','Checkpointing and resumable runs','Human-in-the-loop interrupts','Tracing and evals with LangSmith'],
+   links:[['LangGraph','https://www.langchain.com/langgraph'],['LangGraph on GitHub','https://github.com/langchain-ai/langgraph'],['LangChain Academy (free courses)','https://academy.langchain.com/']]},
+  {co:'ElevenLabs', topic:'Voice agents', mono:'11', c:'#efe6d6', roles:['aie','fde','cons'], tag:'Voice',
+   why:'Voice is where latency and turn-taking matter most. ElevenLabs\' agent platform shows the full stack: speech-to-text, LLM, text-to-speech and interruption handling.',
+   learn:['End-to-end latency under a second','Turn-taking and barge-in','Tool calls during a live call','Testing voice agents with simulated callers'],
+   links:[['ElevenLabs docs','https://elevenlabs.io/docs'],['ElevenLabs blog','https://elevenlabs.io/blog']]},
+  {co:'Google DeepMind', topic:'AlphaEvolve', mono:'D', c:'#dcd6f7', roles:['mle','aie'], tag:'Research',
+   why:'AlphaEvolve pairs LLMs with automated evaluators in an evolutionary loop to discover new algorithms. It is the clearest example of "LLM + verifier" beating either alone.',
+   learn:['Generate, evaluate, select loops','Automated evaluators as the reward','Using fast and strong models together','Where search beats single-shot prompting'],
+   links:[['AlphaEvolve announcement','https://deepmind.google/discover/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/'],['DeepMind research','https://deepmind.google/research/']]},
+  {co:'Stripe', topic:'AI-powered fraud detection', mono:'S', c:'#e0dcfb', roles:['mle','ana','cons'], tag:'Applied ML',
+   why:'Stripe Radar is applied ML at internet scale: features from billions of payments, real-time scoring, and careful thresholds that balance fraud and lost revenue.',
+   learn:['Feature engineering from network data','Real-time scoring under latency limits','Precision vs recall as a business decision','Feedback loops from disputes'],
+   links:[['How we built it: Stripe Radar','https://stripe.com/blog/how-we-built-it-stripe-radar'],['A primer on machine learning for fraud detection','https://stripe.com/guides/primer-on-machine-learning-for-fraud-protection'],['Stripe engineering blog','https://stripe.com/blog/engineering']]},
+  {co:'Hugging Face', topic:'Open-source ecosystem', mono:'HF', c:'#fbe9a8', roles:['mle','aie','ana'], tag:'Open source',
+   why:'The home of open models and datasets. Knowing the Hub, Transformers, PEFT and TRL lets you fine-tune, evaluate and publish in public, which is proof recruiters can click.',
+   learn:['Transformers and the Hub','Fine-tuning with PEFT and TRL','Datasets and model cards','Spaces for public demos'],
+   links:[['Hugging Face Learn (free courses)','https://huggingface.co/learn'],['LLM course','https://huggingface.co/learn/llm-course'],['Agents course','https://huggingface.co/learn/agents-course']]},
+  {co:'Microsoft', topic:'AutoGen and multi-agent systems', mono:'M', c:'#d4ecf7', roles:['aie','fde','mle'], tag:'Agents',
+   why:'AutoGen popularised conversational multi-agent systems: specialised agents that plan, code, review and call tools together. Learn when multiple agents help and when they just add cost.',
+   learn:['Agent roles and handoffs','Group chat and orchestration patterns','Code execution in sandboxes','Evaluating multi-agent runs'],
+   links:[['AutoGen docs','https://microsoft.github.io/autogen/stable/'],['microsoft/autogen on GitHub','https://github.com/microsoft/autogen']]},
+  {co:'NVIDIA', topic:'Inference optimisation', mono:'N', c:'#d5ecc2', roles:['mle','aie'], tag:'Systems',
+   why:'Cost and latency decide whether an AI product survives. NVIDIA\'s guides cover the techniques every serving team uses: quantisation, batching, KV cache and speculative decoding.',
+   learn:['Quantisation (FP8, INT4) trade-offs','In-flight batching and paged KV cache','Speculative decoding','Measuring throughput vs latency'],
+   links:[['Mastering LLM techniques: inference optimization','https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/'],['TensorRT-LLM on GitHub','https://github.com/NVIDIA/TensorRT-LLM'],['NVIDIA Dynamo','https://github.com/ai-dynamo/dynamo']]}
+];
+
+/* Resources: [title, url, topic, format, roles (empty = all), note] */
+const RES = [
+  ['Intro to Large Language Models (Karpathy)','https://www.youtube.com/watch?v=zjkBMFhNj_g','LLM basics','Video',[],'One-hour mental model of how LLMs work.'],
+  ['Neural Networks: Zero to Hero','https://karpathy.ai/zero-to-hero.html','Deep learning','Course',['mle','aie'],'Build backprop and GPT from scratch.'],
+  ['Deep Learning (3Blue1Brown)','https://www.3blue1brown.com/topics/neural-networks','Deep learning','Video',['mle','ana'],'Visual intuition for neural nets and transformers.'],
+  ['fast.ai Practical Deep Learning','https://course.fast.ai/','Deep learning','Course',['mle'],'Top-down, code-first course.'],
+  ['Hugging Face LLM course','https://huggingface.co/learn/llm-course','Fine-tuning','Course',['mle','aie'],'Transformers, tokenizers, fine-tuning.'],
+  ['Anthropic prompt engineering overview','https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview','Prompting & context','Docs',['aie','aipm','fde'],'Practical prompting techniques.'],
+  ['Effective context engineering for AI agents','https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents','Prompting & context','Article',['aie','fde'],'Curating what goes into the window.'],
+  ['Building effective agents','https://www.anthropic.com/engineering/building-effective-agents','Agents','Article',[],'Workflows vs agents, and when to use each.'],
+  ['OpenAI Cookbook','https://cookbook.openai.com/','Prompting & context','Docs',['aie','fde'],'Runnable examples for common patterns.'],
+  ['OpenAI evals guide','https://platform.openai.com/docs/guides/evals','Evals','Docs',['aie','aipm','mle'],'Set up and run evals.'],
+  ['Your AI product needs evals (Hamel Husain)','https://hamel.dev/blog/posts/evals/','Evals','Article',['aie','aipm'],'The classic practical guide to evals.'],
+  ['Inspect (UK AISI eval framework)','https://inspect.aisi.org.uk/','Evals','Docs',['aie','mle'],'Open-source framework for LLM evals.'],
+  ['Vercel AI SDK','https://ai-sdk.dev/docs','Agents','Docs',['aie','fde'],'TypeScript toolkit for AI apps.'],
+  ['LangChain Academy','https://academy.langchain.com/','Agents','Course',['aie','fde'],'Free LangGraph courses.'],
+  ['Hugging Face Agents course','https://huggingface.co/learn/agents-course','Agents','Course',['aie','fde'],'Agents from first principles.'],
+  ['Model Context Protocol','https://modelcontextprotocol.io/','Agents','Docs',['aie','fde'],'Standard for connecting tools to models.'],
+  ['Pinecone learning center: RAG','https://www.pinecone.io/learn/','RAG & search','Article',['aie','fde'],'Retrieval, chunking and reranking explained.'],
+  ['Perplexity research','https://research.perplexity.ai/','RAG & search','Article',['aie','mle'],'How an answer engine is built.'],
+  ['Full Stack Deep Learning: LLM bootcamp','https://fullstackdeeplearning.com/llm-bootcamp/','Production','Course',['aie','aipm'],'Shipping LLM apps end to end.'],
+  ['Designing Machine Learning Systems (notes)','https://huyenchip.com/books/','Production','Book',['mle','aie'],'Chip Huyen on ML systems in production.'],
+  ['Made With ML','https://madewithml.com/','Production','Course',['mle'],'MLOps from design to deployment.'],
+  ['vLLM docs','https://docs.vllm.ai/','Inference & serving','Docs',['mle','aie'],'High-throughput LLM serving.'],
+  ['NVIDIA: inference optimization','https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/','Inference & serving','Article',['mle'],'Batching, KV cache, quantisation.'],
+  ['Stanford CS336: Language Modeling from Scratch','https://stanford-cs336.github.io/','Deep learning','Course',['mle'],'Build and train an LM end to end.'],
+  ['Stanford CS229 Machine Learning','https://cs229.stanford.edu/','ML basics','Course',['mle','ana'],'The classic ML course.'],
+  ['Google ML Crash Course','https://developers.google.com/machine-learning/crash-course','ML basics','Course',[],'Fast, free ML fundamentals.'],
+  ['Kaggle Learn','https://www.kaggle.com/learn','ML basics','Course',['ana','mle'],'Short hands-on micro-courses.'],
+  ['Mode SQL tutorial','https://mode.com/sql-tutorial/','Data & SQL','Course',['ana'],'SQL from basic to advanced.'],
+  ['Trustworthy Online Controlled Experiments (summary)','https://experimentguide.com/','Data & SQL','Book',['ana','aipm'],'The A/B testing reference.'],
+  ['Lenny\'s Newsletter: AI product','https://www.lennysnewsletter.com/','Product & strategy','Article',['aipm','cons'],'Product craft from top PMs.'],
+  ['Google People + AI Guidebook','https://pair.withgoogle.com/guidebook/','Product & strategy','Docs',['aipm','cons'],'UX patterns for AI products.'],
+  ['OWASP Top 10 for LLM applications','https://genai.owasp.org/','Safety & security','Docs',['aie','fde','cons'],'Prompt injection and other risks.'],
+  ['EU AI Act explorer','https://artificialintelligenceact.eu/','Safety & security','Docs',['cons','aipm'],'Read the law by article.'],
+  ['ElevenLabs docs','https://elevenlabs.io/docs','Voice & multimodal','Docs',['aie','fde'],'Speech, voices and agents.'],
+  ['AutoGen docs','https://microsoft.github.io/autogen/stable/','Agents','Docs',['aie','fde'],'Multi-agent framework.'],
+  ['Papers with Code: trending','https://paperswithcode.com/','Research','Docs',['mle'],'Papers with implementations.'],
+  ['Latent Space podcast','https://www.latent.space/','Research','Podcast',['aie','aipm'],'The AI engineer podcast.']
+];
+
+/* Projects: [title, level, roles, what it is, what it proves, stack] */
+const PJ = [
+  ['Chat with your docs, with evals','Starter',['aie','fde'],'RAG over a set of PDFs with citations and a 50-question golden set.','You can ship RAG and measure it, not just demo it.','Python, embeddings, a vector DB, an eval script'],
+  ['Structured extraction API','Starter',['aie','ana','fde'],'Turn invoices or resumes into JSON with schema validation and retries.','Reliable outputs and error handling.','Pydantic or Zod, structured outputs'],
+  ['Prompt A/B harness','Starter',['aipm','aie'],'Compare two prompts on 100 cases with an LLM judge and a report.','You think in evals and trade-offs.','Spreadsheet or Python, LLM-as-judge'],
+  ['Fine-tune a small model','Starter',['mle'],'LoRA fine-tune a 1 to 3B model on a narrow task and beat the base model.','You can train, evaluate and publish.','PEFT, TRL, Hugging Face Hub'],
+  ['Product metrics deep dive','Starter',['ana','aipm'],'Analyse a public dataset and recommend one decision.','SQL, stats and storytelling.','SQL, notebooks, a short memo'],
+  ['AI opportunity audit','Starter',['cons','aipm'],'Map a small business\'s workflows and rank five AI use cases by ROI.','Business framing and scoping.','Interviews, a one-page report'],
+  ['Coding agent for one repo','Intermediate',['aie'],'An agent that reads issues, edits code, runs tests and opens a PR.','Tool design, agent loops and guardrails.','AI SDK or LangGraph, a sandbox'],
+  ['Perplexity-style answer engine','Intermediate',['aie','mle'],'Web search, rerank, answer with inline citations, under 3 seconds.','Retrieval, ranking and latency work.','Search API, reranker, streaming UI'],
+  ['Voice support agent','Intermediate',['aie','fde','cons'],'A phone agent that books appointments with tool calls.','Real-time systems and UX.','ElevenLabs or similar, a calendar API'],
+  ['Feedback clustering with embeddings','Intermediate',['ana','aipm'],'Cluster 5,000 reviews, label themes with an LLM, check accuracy.','AI-assisted analysis you can trust.','Embeddings, UMAP, LLM labelling'],
+  ['Fraud model with thresholds','Intermediate',['mle','ana'],'Train a fraud classifier and pick thresholds by cost, like Stripe Radar.','Applied ML judgement.','XGBoost, cost curves'],
+  ['Customer pilot, end to end','Intermediate',['fde','cons'],'Scope, build and report a two-week pilot for a real or mock client.','You can own a customer outcome.','Whatever the client uses'],
+  ['Multi-agent research team','Advanced',['aie','fde'],'Planner, researcher and critic agents write a sourced report; compare to a single agent.','You know when multi-agent helps.','AutoGen or LangGraph, evals'],
+  ['Serve a model 3x cheaper','Advanced',['mle'],'Quantise and serve an open model; publish latency, throughput and quality.','Inference optimisation skills.','vLLM or TensorRT-LLM, benchmarks'],
+  ['LLM + verifier search loop','Advanced',['mle','aie'],'A mini AlphaEvolve: generate code, score it automatically, evolve the best.','Research taste and systems thinking.','Python, a fast evaluator'],
+  ['Eval platform for a team','Advanced',['aie','aipm'],'Datasets, graders, CI runs and a dashboard of regressions.','You raise the bar for a whole team.','Inspect or custom, CI'],
+  ['Context engine for long tasks','Advanced',['aie'],'Compaction, memory notes and sub-agents for tasks over 100 steps.','Context engineering in practice.','Any model API, a tracing tool'],
+  ['AI strategy report for one industry','Advanced',['cons','aipm'],'A 10-page report with use cases, costs, risks and a roadmap.','A credible point of view.','Research, interviews, a deck']
+];
+
+/* Interview questions: [role or 'all', round, question, answer] */
+const QB = [
+  ['all','Concepts','What is a context window, and what happens when you exceed it?','The maximum tokens a model attends to in one call. Past it you must truncate, summarise or retrieve. Quality can also drop before the hard limit, so curate what goes in rather than filling it.'],
+  ['all','Concepts','How would you reduce hallucinations in a production feature?','Ground answers in retrieved sources with citations, constrain outputs with schemas, let the model say "I don\'t know", add verification steps, and measure hallucination rate with an eval set.'],
+  ['aie','System design','Design a RAG system for 10 million support documents.','Ingest and chunk by structure, hybrid search (BM25 + embeddings), rerank, permission filtering, cite sources, cache frequent queries, and evaluate retrieval (recall@k) and answers separately.'],
+  ['aie','System design','When would you use an agent instead of a fixed workflow?','When steps can\'t be predicted in advance and the task benefits from tool choice. Prefer workflows for predictable tasks: they are cheaper, faster and easier to test.'],
+  ['aie','Evals','How do you know a prompt change made things better?','Run both versions on a fixed eval set with code checks and an LLM judge calibrated against human labels, look at per-category results and failures, then confirm with online metrics.'],
+  ['aie','Coding','Implement retries with exponential backoff for an LLM API call.','Wrap the call, catch rate-limit and 5xx errors, sleep base * 2^attempt plus jitter, cap attempts, and don\'t retry on 4xx validation errors.'],
+  ['aie','System design','How would you design context for an agent that runs for hours?','Keep a lean system prompt, fetch data just in time through tools, compact history into summaries, write durable notes to memory, and hand sub-tasks to sub-agents with fresh context.'],
+  ['mle','Concepts','Explain LoRA and why it works.','Freeze base weights and learn low-rank update matrices A and B. Updates during fine-tuning tend to be low rank, so you train far fewer parameters with similar quality.'],
+  ['mle','Concepts','What is the KV cache and why does it matter?','It stores attention keys and values for past tokens so each new token doesn\'t recompute them. It speeds decoding but uses memory, which limits batch size and context length.'],
+  ['mle','System design','Design a fraud detection system for card payments.','Real-time features (velocity, device, network), a gradient-boosted model scored under 100 ms, thresholds set by fraud cost vs false declines, rules for overrides, and a feedback loop from disputes.'],
+  ['mle','Coding','Write scaled dot-product attention in NumPy.','softmax(Q @ K.T / sqrt(d_k) + mask) @ V, with a numerically stable softmax (subtract the row max).'],
+  ['mle','Concepts','How does speculative decoding speed up inference?','A small draft model proposes several tokens; the large model verifies them in one pass and accepts the matching prefix. Output is the same, with fewer expensive forward passes.'],
+  ['aipm','Product sense','Design an AI feature for a note-taking app. How do you measure success?','Pick one user problem (e.g. meeting follow-ups), define quality via an eval set, and track adoption, retention of users who use it, edit rate and time saved.'],
+  ['aipm','Product sense','Your AI feature has 85% accuracy. Do you launch?','Depends on the cost of errors and the UX for recovery. With easy review and undo, often yes with a label; for high-stakes actions, no, or launch with human approval.'],
+  ['aipm','Execution','How do you prioritise between latency, cost and quality?','Tie each to a user outcome, set a minimum quality bar from evals, then optimise latency and cost within it. Use model routing for easy vs hard requests.'],
+  ['fde','Customer','A customer says the bot gives wrong answers. What do you do first?','Collect concrete examples, reproduce them, classify the failures (retrieval, data, prompt, model), turn them into eval cases, fix the biggest bucket, and report back with numbers.'],
+  ['fde','System design','Integrate an LLM assistant into a bank\'s internal tools.','SSO, permission-aware retrieval, PII redaction, audit logs, VPC or private deploy, human approval for actions, and a phased rollout with evals on real queries.'],
+  ['cons','Case','A retailer wants "AI". Where do you start?','Interview teams, map processes, list use cases, score them by value and feasibility, pick one with clear data and a measurable outcome, and run a short POC.'],
+  ['cons','Case','How would you estimate the ROI of a support chatbot?','Baseline tickets and cost per ticket, expected deflection rate from a pilot, quality and CSAT impact, minus build, run and model costs, with a sensitivity range.'],
+  ['ana','SQL','Find each user\'s second purchase date.','Use ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY purchased_at) and filter where the row number equals 2.'],
+  ['ana','Stats','An A/B test shows +3% conversion with p = 0.04. Ship it?','Check it was pre-registered, sample size and duration, novelty effects, guardrail metrics and multiple comparisons. If clean, yes, and keep monitoring.'],
+  ['ana','Case','How would you check if LLM-labelled tickets are accurate?','Hand-label a random sample, compute precision and recall per label, inspect confusion, refine the prompt or labels, and re-check on a fresh sample.'],
+  ['all','Behavioural','Tell me about an AI project that didn\'t work.','Use STAR: the goal, what you tried, how you measured it, why it failed, and what you changed. Show you learned from evals, not opinions.']
+];
+
+const ROUNDS = {
+  aie:[['Recruiter screen','Background, motivation, a project walk-through.'],['Coding','Practical Python or TypeScript, often API and data handling.'],['LLM system design','Design a RAG, agent or eval system with trade-offs.'],['Project deep dive','Your best project: decisions, evals, what broke.']],
+  mle:[['Recruiter screen','Background and research or production focus.'],['Coding and ML coding','Algorithms plus implementing ML pieces live.'],['ML system design','End to end: data, model, serving, monitoring.'],['ML depth','Theory, papers, past training runs.']],
+  aipm:[['Recruiter screen','Story, why AI, why this company.'],['Product sense','Design an AI feature for a user problem.'],['Execution and metrics','Evals, launches, trade-offs.'],['Technical fluency','How models work, cost, latency, limits.']],
+  fde:[['Recruiter screen','Customer-facing experience and technical range.'],['Coding','Build something practical, often an integration.'],['Customer role-play','Discovery and handling a tough customer.'],['Architecture','Design a deploy for an enterprise customer.']],
+  cons:[['Fit interview','Background, client stories.'],['Case interview','AI strategy or use-case case.'],['Presentation','Present a short analysis or deck.'],['Partner round','Judgement, client presence.']],
+  ana:[['Recruiter screen','Background and tools.'],['SQL test','Timed SQL, window functions.'],['Product or stats case','Metrics, A/B tests, diagnosing a drop.'],['Take-home','Analysis with a clear recommendation.']]
+};
+
+const BOARDS = {
+  global:[
+    ['Wellfound','https://wellfound.com/jobs','Startup jobs, many AI roles.'],
+    ['Y Combinator: Work at a Startup','https://www.workatastartup.com/','YC companies hiring.'],
+    ['LinkedIn Jobs','https://www.linkedin.com/jobs/','Set alerts for "AI engineer".'],
+    ['Hacker News: Who is hiring','https://news.ycombinator.com/submitted?id=whoishiring','Monthly thread, founders read replies.'],
+    ['AI Jobs (aijobs.net)','https://aijobs.net/','AI and ML focused board.'],
+    ['Hugging Face jobs','https://apply.workable.com/huggingface/','Open-source AI roles.'],
+    ['Anthropic careers','https://www.anthropic.com/careers','Including applied AI and FDE roles.'],
+    ['OpenAI careers','https://openai.com/careers','Research, applied and go-to-market.']
+  ],
+  india:[
+    ['Naukri','https://www.naukri.com/ai-engineer-jobs','Largest Indian job board.'],
+    ['Instahyre','https://www.instahyre.com/','Curated tech roles, recruiters reach out.'],
+    ['Cutshort','https://cutshort.io/jobs','Startup tech jobs with salary ranges.'],
+    ['Hirist','https://www.hirist.tech/','Tech-only job board.'],
+    ['Wellfound India','https://wellfound.com/location/india','Indian startups hiring.'],
+    ['LinkedIn India','https://www.linkedin.com/jobs/ai-engineer-jobs/?location=India','Filter by Bengaluru, remote.'],
+    ['Foundit','https://www.foundit.in/','Formerly Monster India.'],
+    ['Internshala','https://internshala.com/','Internships and fresher roles.']
+  ]
+};
+
+const RESUME = ['One page, with a headline that names the role you want','Each bullet: action, what you built, a number (latency, cost, accuracy, users)','A Projects section with links to code and a write-up','Skills grouped: languages, AI stack, infra','Keywords from the job post, used honestly','No photo, no long objective, PDF export'];
+const PORTFOLIO = ['Two or three projects, not ten','Each has a README: problem, demo GIF, architecture, eval results','Live demo or a 90-second video','A write-up with what failed and what you changed','Clean commits and tests in the repo','Pinned on GitHub and linked from LinkedIn'];
+
+const TEMPLATES = [
+  ['Cold message to a hiring manager',`Hi {name},
+
+I saw {company} is hiring for {role}. I recently built {project}, which {result, e.g. cut answer latency to 1.2s with 92% eval accuracy}.
+
+I'd love to show you how I'd approach {specific problem at company}. Would a 15-minute chat next week work?
+
+Thanks,
+{your name}
+{link to project}`],
+  ['Referral ask to an employee',`Hi {name},
+
+I'm applying for {role} at {company} and noticed you work on {team}. I've been building {project} ({link}) and would value your take on whether my background fits.
+
+If it seems like a match, would you be open to referring me? I've attached my resume and the job link: {job link}.
+
+Thanks either way,
+{your name}`],
+  ['Follow-up after applying',`Hi {name},
+
+I applied for {role} on {date} and wanted to follow up. Since applying I've {new progress, e.g. added an eval suite to my RAG project}.
+
+Happy to share more or do a quick call. Thanks for your time.
+
+{your name}`]
+];
+
+const STATUSES = ['Wishlist','Applied','Screen','Interview','Offer','Rejected'];
+const STATUS_COLORS = ['#c9b8ec','#4f7df5','#f7e27c','#d3e0bd','#3f9d5b','#f5b9b4'];
+const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['interview','Interview'],['tracker','Tracker']];
+
+/* =========================================================
+   STATE (localStorage)
+   ========================================================= */
+const LS = 'aijobs.v1';
+const state = Object.assign({role:'aie', tab:'roadmap', done:{}, apps:[], open:{}}, JSON.parse(localStorage.getItem(LS) || '{}'));
+const save = () => localStorage.setItem(LS, JSON.stringify(state));
+const ui = {resType:null, resTopic:null, lvl:'All', board:'global', pbTag:'All', qRound:'All', qIdx:-1, showAns:false};
+
+/* helpers */
+const $ = s => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(k));
+  return n;
+};
+const svg = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const ICON = {
+  cal:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  bars:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3f9d5b" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/></svg>',
+  ext:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>',
+  chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 15 6-6 6 6"/></svg>',
+  x:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+};
+const burst = (color, emoji) => {
+  const pts = []; const n = 14;
+  for (let i = 0; i < n * 2; i++) { const r = i % 2 ? 33 : 39; const a = Math.PI * i / n; pts.push((39 + r * Math.cos(a)).toFixed(1) + ',' + (39 + r * Math.sin(a)).toFixed(1)); }
+  const b = el('div', {class:'burst'});
+  b.append(svg(`<svg viewBox="0 0 78 78"><polygon points="${pts.join(' ')}" fill="${color}"/></svg>`), el('span', {text:emoji}));
+  return b;
+};
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1800); };
+const roleName = id => ROLES.find(r => r.id === id).name;
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : null;
+const extLink = (href, label, cls) => el('a', {href, target:'_blank', rel:'noopener noreferrer', class:cls}, svg(ICON.ext), label);
+
+/* =========================================================
+   NAV + ROLE
+   ========================================================= */
+function renderTabs() {
+  const nav = $('#tabs'); nav.replaceChildren();
+  for (const [id, label] of TABS) nav.append(el('button', {class:'tab', role:'tab', 'aria-selected': String(state.tab === id), 'aria-controls':'v-' + id,
+    onclick: () => { state.tab = id; save(); nav.classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded','false'); renderTabs(); showView(); }}, label));
+}
+function showView() { for (const [id] of TABS) $('#v-' + id).hidden = state.tab !== id; }
+
+function renderRolePop() {
+  const pop = $('#rolePop'); pop.replaceChildren();
+  for (const r of ROLES) pop.append(el('button', {role:'option', 'aria-selected': String(r.id === state.role), class: r.id === state.role ? 'on' : '',
+    onclick: () => { state.role = r.id; save(); closePops(); renderAll(); toast('Showing ' + r.name); }},
+    el('span', {}, r.name, el('span', {class:'desc', text:r.desc}))));
+  $('#roleName').textContent = roleName(state.role);
+}
+function closePops() {
+  for (const p of document.querySelectorAll('.pop')) p.hidden = true;
+  $('#roleBtn').setAttribute('aria-expanded','false'); $('#filterBtn').setAttribute('aria-expanded','false');
+}
+$('#roleBtn').addEventListener('click', e => { e.stopPropagation(); const p = $('#rolePop'); const open = p.hidden; closePops(); p.hidden = !open; $('#roleBtn').setAttribute('aria-expanded', String(open)); });
+$('#menuBtn').addEventListener('click', () => { const t = $('#tabs'); t.classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', String(t.classList.contains('open'))); });
+document.addEventListener('click', e => { if (!e.target.closest('.pop') && !e.target.closest('#filterBtn') && !e.target.closest('#roleBtn')) closePops(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
+
+/* =========================================================
+   STATS
+   ========================================================= */
+function renderStats() {
+  const stages = ROADMAP[state.role]; const total = stages.reduce((s, st) => s + st.items.length, 0);
+  const done = stages.reduce((s, st, si) => s + st.items.filter((_, ii) => state.done[`${state.role}.${si}.${ii}`]).length, 0);
+  const active = state.apps.filter(a => !['Wishlist','Rejected'].includes(a.status)).length;
+  const interviews = state.apps.filter(a => ['Interview','Offer'].includes(a.status)).length;
+  const cards = [
+    ['#c9b8ec','📚', `${done}/${total} steps`, 'Roadmap done'],
+    ['#f7e27c','🧠', `${PB.length} playbooks`, 'From top AI teams'],
+    ['#f5b9b4','🚀', `${active} active`, 'Applications'],
+    ['#d3e0bd','🎤', `${interviews} interviews`, 'And offers']
+  ];
+  $('#stats').replaceChildren(...cards.map(([c, e, b, s]) => el('div', {class:'stat'}, burst(c, e), el('div', {}, el('b', {text:b}), el('em', {text:s})))));
+}
+
+/* =========================================================
+   ROADMAP
+   ========================================================= */
+function renderRoadmap() {
+  $('#roadmapIntro').textContent = `Four stages on the ${roleName(state.role)} path. Tick items as you go; progress saves in this browser.`;
+  const box = $('#roadmap'); box.replaceChildren();
+  ROADMAP[state.role].forEach((st, si) => {
+    const key = `${state.role}.${si}`; const open = state.open[key] !== false;
+    const doneN = st.items.filter((_, ii) => state.done[`${key}.${ii}`]).length;
+    const bar = el('i'); bar.style.width = (100 * doneN / st.items.length) + '%';
+    const stage = el('div', {class:'stage', 'data-open': String(open)},
+      el('button', {class:'stage-top', 'aria-expanded': String(open), onclick: () => { state.open[key] = !open; save(); renderRoadmap(); }},
+        el('span', {class:'round'}, svg(ICON.chev)),
+        el('div', {}, el('div', {class:'muted small', text:`Stage ${si + 1} · ${doneN}/${st.items.length} done`}), el('h3', {class:'h', text:st.t})),
+        el('span', {class:'progress'}, bar)),
+      el('div', {class:'stage-body grid g2'}, st.items.map(([t, d], ii) => {
+        const k = `${key}.${ii}`; const cb = el('input', {type:'checkbox'}); cb.checked = !!state.done[k];
+        cb.addEventListener('change', () => { if (cb.checked) state.done[k] = 1; else delete state.done[k]; save(); renderRoadmap(); renderStats(); });
+        return el('label', {class:'check' + (cb.checked ? ' done' : '')}, cb, el('div', {}, el('div', {class:'t', text:t}), el('div', {class:'d', text:d})));
+      })));
+    box.append(stage);
+  });
+}
+$('#resetRoadmap').addEventListener('click', () => {
+  for (const k of Object.keys(state.done)) if (k.startsWith(state.role + '.')) delete state.done[k];
+  save(); renderRoadmap(); renderStats(); toast('Progress reset for ' + roleName(state.role));
+});
+
+/* =========================================================
+   PLAYBOOKS
+   ========================================================= */
+function renderPlaybooks() {
+  const tags = ['All', ...new Set(PB.map(p => p.tag))];
+  $('#pbSeg').replaceChildren(...tags.map(t => el('button', {'aria-pressed': String(ui.pbTag === t), onclick: () => { ui.pbTag = t; renderPlaybooks(); }}, t)));
+  const q = $('#pbSearch').value.trim().toLowerCase();
+  const list = PB.filter(p => (ui.pbTag === 'All' || p.tag === ui.pbTag) && (!q || [p.co, p.topic, p.why, ...p.learn].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => b.roles.includes(state.role) - a.roles.includes(state.role));
+  const box = $('#playbooks');
+  if (!list.length) return box.replaceChildren(el('div', {class:'empty', text:'No playbooks match.'}));
+  box.replaceChildren(...list.map(p => {
+    const mono = el('div', {class:'mono', text:p.mono}); mono.style.background = p.c; if (p.fg) mono.style.color = p.fg;
+    return el('article', {class:'pb'},
+      el('div', {class:'pb-top'}, mono, el('div', {}, el('div', {class:'co', text:p.co}), el('h3', {text:p.topic}))),
+      el('div', {class:'pills'}, el('span', {class:'chip lav', text:p.tag}), p.roles.includes(state.role) ? el('span', {class:'chip sage', text:'For your role'}) : null),
+      el('p', {class:'small', text:p.why}),
+      el('div', {}, el('div', {class:'small', style:'font-weight:600;margin-bottom:4px', text:'What to learn'}), el('ul', {}, p.learn.map(l => el('li', {text:l})))),
+      el('div', {class:'links'}, p.links.map(([t, u]) => extLink(u, t))));
+  }));
+}
+$('#pbSearch').addEventListener('input', renderPlaybooks);
+
+/* =========================================================
+   LEARN
+   ========================================================= */
+function renderFilterSub(kind) {
+  const sub = $('#filterSub');
+  const vals = [...new Set(RES.map(r => kind === 'type' ? r[3] : r[2]))].sort();
+  const cur = kind === 'type' ? ui.resType : ui.resTopic;
+  sub.replaceChildren(...vals.map(v => el('button', {class: cur === v ? 'on' : '', onclick: e => {
+    e.stopPropagation();
+    if (kind === 'type') ui.resType = cur === v ? null : v; else ui.resTopic = cur === v ? null : v;
+    closePops(); renderResources();
+  }}, v)));
+  sub.hidden = false;
+  for (const b of document.querySelectorAll('#filterPop > button')) b.classList.toggle('on', b.dataset.sub === kind);
+}
+$('#filterBtn').addEventListener('click', e => { e.stopPropagation(); const p = $('#filterPop'); const open = p.hidden; closePops(); p.hidden = !open; $('#filterSub').hidden = true; $('#filterBtn').setAttribute('aria-expanded', String(open)); });
+for (const b of document.querySelectorAll('#filterPop > button')) {
+  b.addEventListener('mouseenter', () => renderFilterSub(b.dataset.sub));
+  b.addEventListener('click', e => { e.stopPropagation(); renderFilterSub(b.dataset.sub); });
+}
+$('#resSearch').addEventListener('input', renderResources);
+
+function renderResources() {
+  const af = $('#activeFilters'); af.replaceChildren();
+  if (ui.resType) af.append(el('button', {class:'chip', onclick: () => { ui.resType = null; renderResources(); }}, 'Format: ' + ui.resType, svg(ICON.x)));
+  if (ui.resTopic) af.append(el('button', {class:'chip', onclick: () => { ui.resTopic = null; renderResources(); }}, 'Topic: ' + ui.resTopic, svg(ICON.x)));
+  $('#filterBtn').classList.toggle('active', !!(ui.resType || ui.resTopic));
+
+  const q = $('#resSearch').value.trim().toLowerCase();
+  const list = RES.filter(r => (!ui.resType || r[3] === ui.resType) && (!ui.resTopic || r[2] === ui.resTopic) && (!q || (r[0] + ' ' + r[2] + ' ' + r[5]).toLowerCase().includes(q)));
+  const forMe = r => !r[4].length || r[4].includes(state.role);
+  const groups = {};
+  for (const r of list) (groups[r[2]] ||= []).push(r);
+  const order = Object.keys(groups).sort((a, b) => groups[b].filter(forMe).length - groups[a].filter(forMe).length || a.localeCompare(b));
+  const box = $('#resources');
+  if (!order.length) return box.replaceChildren(el('div', {class:'white empty', text:'Nothing matches. Try another search or clear the filters.'}));
+  box.replaceChildren(...order.map(topic => {
+    const sec = el('div', {class:'white', style:'margin-bottom:16px'});
+    const items = groups[topic].sort((a, b) => forMe(b) - forMe(a));
+    sec.append(el('h3', {class:'h', style:'font-size:28px;margin-bottom:14px', text:topic}),
+      el('div', {class:'grid g3'}, items.map(r => el('a', {class:'card', href:r[1], target:'_blank', rel:'noopener noreferrer', style:'text-decoration:none'},
+        el('h3', {text:r[0]}), el('p', {class:'small muted', text:r[5]}),
+        el('div', {class:'meta'}, el('span', {class:'chip blue', text:r[3]}), el('span', {class:'chip', text:'Free'}), forMe(r) && r[4].length ? el('span', {class:'chip sage', text:'For your role'}) : null)))));
+    return sec;
+  }));
+}
+
+/* =========================================================
+   BUILD
+   ========================================================= */
+function renderProjects() {
+  $('#lvlSeg').replaceChildren(...['All','Starter','Intermediate','Advanced'].map(l => el('button', {'aria-pressed': String(ui.lvl === l), onclick: () => { ui.lvl = l; renderProjects(); }}, l)));
+  const lc = {Starter:'sun', Intermediate:'lav', Advanced:'rose'};
+  const list = PJ.filter(p => ui.lvl === 'All' || p[1] === ui.lvl).sort((a, b) => b[2].includes(state.role) - a[2].includes(state.role));
+  $('#projects').replaceChildren(...list.map(p => el('div', {class:'card'},
+    el('div', {class:'pills'}, el('span', {class:'chip ' + lc[p[1]], text:p[1]}), p[2].includes(state.role) ? el('span', {class:'chip sage', text:'For your role'}) : null),
+    el('h3', {text:p[0]}), el('p', {class:'small', text:p[3]}),
+    el('p', {class:'small'}, el('b', {text:'Proves: '}), p[4]),
+    el('div', {class:'meta', style:'margin-top:auto'}, svg(ICON.bars), p[5]))));
+}
+
+/* =========================================================
+   APPLY
+   ========================================================= */
+function renderApply() {
+  $('#boardSeg').replaceChildren(...[['global','Global'],['india','India']].map(([k, l]) => el('button', {'aria-pressed': String(ui.board === k), onclick: () => { ui.board = k; renderApply(); }}, l)));
+  $('#boards').replaceChildren(...BOARDS[ui.board].map(([n, u, d]) => el('a', {class:'card', href:u, target:'_blank', rel:'noopener noreferrer', style:'text-decoration:none'}, el('h3', {text:n}), el('p', {class:'small muted', text:d}))));
+  const ck = (id, arr) => $(id).replaceChildren(...arr.map((t, i) => {
+    const k = `ck.${id}.${i}`; const cb = el('input', {type:'checkbox'}); cb.checked = !!state.done[k];
+    cb.addEventListener('change', () => { if (cb.checked) state.done[k] = 1; else delete state.done[k]; save(); renderApply(); });
+    return el('label', {class:'check' + (cb.checked ? ' done' : '')}, cb, el('div', {class:'t', style:'font-weight:500', text:t}));
+  }));
+  ck('#resumeCk', RESUME); ck('#portCk', PORTFOLIO);
+  $('#templates').replaceChildren(...TEMPLATES.map(([t, body]) => el('div', {class:'card'},
+    el('h3', {text:t}), el('pre', {class:'tpl', text:body}),
+    el('button', {class:'btn sm dark', style:'align-self:flex-start', onclick: async () => {
+      try { await navigator.clipboard.writeText(body); toast('Copied. Fill in the {braces}.'); }
+      catch { toast('Copy failed. Select the text instead.'); }
+    }}, 'Copy'))));
+}
+
+/* =========================================================
+   INTERVIEW
+   ========================================================= */
+function qPool() { return QB.filter(q => (q[0] === 'all' || q[0] === state.role) && (ui.qRound === 'All' || q[1] === ui.qRound)); }
+function nextQ() { const pool = qPool(); if (!pool.length) { ui.qIdx = -1; return; } let i; do { i = Math.floor(Math.random() * pool.length); } while (pool.length > 1 && i === ui.qIdx); ui.qIdx = i; ui.showAns = false; }
+function renderInterview() {
+  $('#ivIntro').textContent = `Typical rounds for ${roleName(state.role)} roles, then a randomised drill. Answer out loud before you reveal.`;
+  const colors = ['#ece5fb','#fbf2c2','#fbe0dd','#e6eedb'];
+  $('#rounds').replaceChildren(...ROUNDS[state.role].map(([t, d], i) => { const c = el('div', {class:'card'}, el('div', {class:'muted small', text:'Round ' + (i + 1)}), el('h3', {text:t}), el('p', {class:'small muted', text:d})); c.style.background = colors[i]; c.style.borderColor = 'transparent'; return c; }));
+  const rounds = ['All', ...new Set(QB.filter(q => q[0] === 'all' || q[0] === state.role).map(q => q[1]))];
+  if (!rounds.includes(ui.qRound)) ui.qRound = 'All';
+  $('#qSeg').replaceChildren(...rounds.map(r => el('button', {'aria-pressed': String(ui.qRound === r), onclick: () => { ui.qRound = r; nextQ(); renderInterview(); }}, r)));
+  const pool = qPool(); if (ui.qIdx < 0 || ui.qIdx >= pool.length) nextQ();
+  const q = pool[ui.qIdx]; const card = $('#qcard');
+  if (!q) return card.replaceChildren(el('div', {class:'empty', text:'No questions here yet. Add some to QB and open a pull request.'}));
+  card.replaceChildren(...[
+    el('div', {class:'pills'}, el('span', {class:'chip lav', text:q[1]}), el('span', {class:'chip', text: q[0] === 'all' ? 'Any role' : roleName(q[0])}), el('span', {class:'chip', text:`${pool.length} in this set`})),
+    el('div', {class:'q', text:q[2]}),
+    ui.showAns ? el('div', {class:'answer', text:q[3]}) : null,
+    el('div', {style:'display:flex;gap:10px;flex-wrap:wrap;margin-top:auto'},
+      el('button', {class:'btn ' + (ui.showAns ? '' : 'yellow'), onclick: () => { ui.showAns = !ui.showAns; renderInterview(); }}, ui.showAns ? 'Hide answer' : 'Reveal answer'),
+      el('button', {class:'btn primary', onclick: () => { nextQ(); renderInterview(); }}, 'Next question'))].filter(Boolean));
+}
+
+/* =========================================================
+   TRACKER
+   ========================================================= */
+$('#fStatus').append(...STATUSES.map(s => el('option', {value:s, text:s})));
+$('#fStatus').value = 'Applied';
+$('#fDate').valueAsDate = new Date();
+$('#appForm').addEventListener('submit', e => {
+  e.preventDefault();
+  state.apps.unshift({id: Date.now(), co: $('#fCo').value.trim(), role: $('#fRole').value.trim(), status: $('#fStatus').value, date: $('#fDate').value, link: $('#fLink').value.trim(), note: $('#fNote').value.trim()});
+  save(); e.target.reset(); $('#fStatus').value = 'Applied'; $('#fDate').valueAsDate = new Date();
+  renderTracker(); renderStats(); toast('Application added');
+});
+function renderTracker() {
+  const counts = STATUSES.map(s => state.apps.filter(a => a.status === s).length); const max = Math.max(1, ...counts);
+  $('#funnel').replaceChildren(...STATUSES.map((s, i) => { const bar = el('i'); bar.style.width = (100 * counts[i] / max) + '%'; bar.style.background = STATUS_COLORS[i];
+    return el('div', {class:'fstep'}, el('b', {text:String(counts[i])}), el('span', {class:'small muted', text:s}), el('div', {class:'fbar'}, bar)); }));
+  const tb = $('#appTable tbody'); tb.replaceChildren();
+  if (!state.apps.length) return tb.append(el('tr', {}, el('td', {colspan:6, class:'empty', style:'border-radius:14px;text-align:center', text:'No applications yet. Add your first one above.'})));
+  for (const a of state.apps) {
+    const sel = el('select', {'aria-label':'Status for ' + a.co}, STATUSES.map(s => el('option', {value:s, text:s})));
+    sel.value = a.status; sel.addEventListener('change', () => { a.status = sel.value; save(); renderTracker(); renderStats(); });
+    const url = safeUrl(a.link);
+    tb.append(el('tr', {},
+      el('td', {}, url ? el('a', {href:url, target:'_blank', rel:'noopener noreferrer', text:a.co}) : el('b', {text:a.co})),
+      el('td', {text:a.role}), el('td', {class:'muted', text:a.date || '—'}), el('td', {}, sel), el('td', {class:'small muted', text:a.note}),
+      el('td', {}, el('button', {class:'btn sm ghost-rose', onclick: () => { state.apps = state.apps.filter(x => x.id !== a.id); save(); renderTracker(); renderStats(); }}, 'Delete'))));
+  }
+}
+$('#exportBtn').addEventListener('click', () => {
+  const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = [['Company','Role','Status','Applied','Link','Notes'], ...state.apps.map(a => [a.co, a.role, a.status, a.date, a.link, a.note])].map(r => r.map(esc).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  el('a', {href:url, download:'ai-job-applications.csv'}).click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('#clearBtn').addEventListener('click', () => {
+  if (!state.apps.length) return;
+  const backup = state.apps; state.apps = []; save(); renderTracker(); renderStats();
+  const t = $('#toast'); t.replaceChildren('Cleared all applications. ', el('button', {style:'background:none;border:0;color:#f7e27c;cursor:pointer;pointer-events:auto;font-weight:600', onclick: () => { state.apps = backup; save(); renderTracker(); renderStats(); t.classList.remove('show'); }}, 'Undo'));
+  t.style.pointerEvents = 'auto'; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => { t.classList.remove('show'); t.style.pointerEvents = 'none'; }, 6000);
+});
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); }
+if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
+if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
+renderTabs(); showView(); renderAll();
+</script>
+</body>
+</html>
