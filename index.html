@@ -232,6 +232,7 @@ textarea.big:focus{border-color:var(--blue)}
 .note{font-size:13px;color:var(--mute);background:#fff8d6;border-radius:12px;padding:10px 14px}
 
 #pricing{grid-template-columns:repeat(3,1fr)}
+.exp-t{width:100%;border-collapse:collapse;font-size:14px}.exp-t th,.exp-t td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.exp-t th{color:var(--mute);font-weight:500}
 /* resume upload + job match */
 .drop{display:grid;justify-items:center;gap:6px;text-align:center;border:2px dashed var(--line);border-radius:20px;padding:24px;cursor:pointer;background:#fafbfc}
 .drop:hover,.drop:focus,.resbox.over .drop{border-color:var(--blue);background:#eef2ff;outline:0}
@@ -600,6 +601,14 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
       </div>
 
       <div id="refDesk" hidden></div>
+    </div>
+  </section>
+
+  <!-- ADMIN (only shown to emails in public.admins) -->
+  <section class="view" id="v-admin" role="tabpanel" hidden>
+    <div class="panel">
+      <div class="panel-head"><div><h2>Admin</h2><p class="muted">Give people Pro or beta features, see who paid, and run A/B tests. Only you can see this tab.</p></div></div>
+      <div id="adminBody"></div>
     </div>
   </section>
 
@@ -1180,7 +1189,11 @@ function renderTabs() {
   for (const [id, label] of TABS) nav.append(el('button', {class:'tab' + (id === 'pro' ? ' pro-tab' : ''), role:'tab', 'aria-selected': String(state.tab === id), 'aria-controls':'v-' + id,
     onclick: () => { state.tab = id; save(); nav.classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded','false'); renderTabs(); showView(); }}, label));
 }
-function showView() { for (const [id] of TABS) $('#v-' + id).hidden = state.tab !== id; }
+function showView() {
+  for (const v of document.querySelectorAll('main > .view')) v.hidden = v.id !== 'v-' + state.tab || !TABS.some(([id]) => id === state.tab);
+  if (state.tab === 'pro' && typeof track === 'function') track('view_pricing');
+  if (state.tab === 'admin' && typeof renderAdmin === 'function') renderAdmin();
+}
 
 function renderRolePop() {
   const pop = $('#rolePop'); pop.replaceChildren();
@@ -1418,15 +1431,23 @@ $('#clearBtn').addEventListener('click', () => {
    That is fine for a $9 product; move checks to a server if it grows.
    ========================================================= */
 const params = new URLSearchParams(location.search);
-const isPro = () => !!state.license || params.get('pro') === 'preview';
+const isPro = () => !!state.license || accessActive() || params.get('pro') === 'preview';
 const today = () => new Date().toISOString().slice(0, 10);
 Object.assign(ui, {cur: state.cur || (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Calcutta' || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Kolkata' ? 'inr' : 'usd'), proTab:'jobs', mockIdx:-1, mockResult:null, resumeResult:null, pjOpen:0});
 state.skills ||= []; state.rubric ||= {}; state.mock ||= {day:'', n:0, scores:[]};
 
 function goWaitlist(msg) { state.tab = 'pro'; save(); renderTabs(); showView(); $('#waitlist').scrollIntoView({behavior:'smooth', block:'center'}); $('#wlEmail').focus({preventScroll:true}); if (msg) toast(msg); }
 function buy(plan) {
-  const url = safeUrl(CONFIG.checkout[ui.cur][plan]);
-  if (url) window.open(url, '_blank', 'noopener');
+  let url = safeUrl(CONFIG.checkout[ui.cur][plan]);
+  // With accounts on, buy while logged in so the payment webhook can switch Pro on for this email
+  if (url && authOn() && auth.sb && !auth.user) { ui.pendingBuy = plan; toast('Log in first, and Pro turns on by itself after you pay'); return openAuth(); }
+  if (url && auth.user) {
+    const u = new URL(url);
+    if (/lemonsqueezy\.com$/.test(u.hostname)) { u.searchParams.set('checkout[email]', auth.user.email); u.searchParams.set('checkout[custom][email]', auth.user.email.toLowerCase()); u.searchParams.set('checkout[custom][user_id]', auth.user.id); }
+    url = u.toString();
+  }
+  track('click_buy');
+  if (url) { ui.boughtAt = Date.now(); window.open(url, '_blank', 'noopener'); }
   else goWaitlist('Checkout opens soon. Join the waitlist for early-bird pricing.');
 }
 function paywall(what) {
@@ -1997,7 +2018,8 @@ async function onSession(session) {
   if (auth.user && auth.user.id !== prev) await pullProgress();
   if (!auth.user) setSync('off');
   renderAuthBtn(); renderClub(); if ($('#authDlg').open) renderAuthDlg();
-  loadReferrals();
+  loadReferrals(); await loadAccess();
+  if (auth.user && ui.pendingBuy) { const plan = ui.pendingBuy; ui.pendingBuy = null; if (!isPro()) { $('#authDlg').close(); buy(plan); } }
 }
 async function initAuth() {
   renderAuthBtn(); renderClub();
@@ -2042,6 +2064,8 @@ function renderAuthDlg() {
     return body.replaceChildren(
       el('h3', {class:'h', id:'authTitle', text:'Your account'}),
       el('div', {class:'row'}, el('span', {class:'sync-dot ' + ({ok:'ok', busy:'busy', err:'err'}[auth.sync] || '')}), el('span', {class:'small', text:`${u.email} · ${syncText}`})),
+      el('div', {class:'row'}, el('span', {class:'badge-pro', style: isPro() ? '' : 'background:var(--card);color:var(--ink)', text: isPro() ? 'PRO' : 'FREE'}), el('span', {class:'small', id:'accLine', text:accessLine()}),
+        ...((access.row && access.row.flags) || []).map(f => el('span', {class:'chip lav', text:'🧪 ' + f}))),
       el('div', {class:'club-card'}, el('b', {text:CONFIG.clubName}),
         el('span', {class:'small', style:'color:#c9ccd1', text: inv ? 'You\'re in. Join the group to meet other builders, get early job leads and project reviews.' : 'You\'re on the invite list. Watch your inbox for your invite.'}),
         inv ? el('a', {class:'btn yellow sm', href:inv, target:'_blank', rel:'noopener noreferrer', style:'justify-self:start'}, 'Open my invite') : null),
@@ -2297,6 +2321,160 @@ $('#refDlg').addEventListener('click', e => { if (e.target === e.currentTarget) 
 $('#refForm').addEventListener('reset', () => { $('#rfErr').textContent = ''; });
 
 /* =========================================================
+   ACCESS: Pro from purchases or grants, beta flags, A/B tests, admin panel.
+   Reads public.entitlements / experiments (supabase/schema.sql). Purchases arrive via
+   supabase/functions/payments-webhook. Gating is client-side like the rest of the site.
+   ========================================================= */
+const access = {row:null, admin:false, experiments:[], loaded:false};
+const accessActive = () => !!(access.row && access.row.pro && (!access.row.expires_at || new Date(access.row.expires_at) > new Date()));
+const hasFlag = f => !!(access.row && (access.row.flags || []).some(x => x === f || x === 'all'));
+function hash32(s) { let h = 2166136261; for (const c of s) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+/* Which variant of an experiment this person sees, or null if they're not in it.
+   Forced variants from the Admin tab win; otherwise a stable split by user id. */
+function variant(key) {
+  const forced = access.row && access.row.variants && access.row.variants[key];
+  const exp = access.experiments.find(e => e.key === key && e.enabled);
+  if (!exp || !auth.user) return null;
+  const v = forced && exp.variants.includes(forced) ? forced
+    : hash32(auth.user.id + ':' + key) % 100 < exp.rollout ? exp.variants[hash32(key + ':' + auth.user.id) % exp.variants.length] : null;
+  if (v) logExp(key, v, 'exposed');
+  return v;
+}
+const logged = new Set(JSON.parse(sessionStorage.getItem('aijobs.exp') || '[]'));
+function logExp(key, v, event) {
+  if (!auth.sb || !auth.user) return;
+  const id = [auth.user.id, key, v, event].join('|'); if (logged.has(id)) return;
+  logged.add(id); sessionStorage.setItem('aijobs.exp', JSON.stringify([...logged]));
+  auth.sb.from('exp_events').insert({experiment:key, variant:v, event}).then(() => {}, () => {});
+}
+/* Record an event (e.g. 'click_buy') for every experiment this person is in */
+function track(event) { for (const e of access.experiments) { const v = e.enabled && variant(e.key); if (v) logExp(e.key, v, event); } }
+
+async function loadAccess() {
+  if (!auth.sb) { access.loaded = true; return; }
+  try {
+    const [ex, row, adm] = await Promise.all([
+      auth.sb.from('experiments').select('*'),
+      auth.user ? auth.sb.from('entitlements').select('*').eq('email', (auth.user.email || '').toLowerCase()).maybeSingle() : {data:null},
+      auth.user ? auth.sb.rpc('is_admin') : {data:false}]);
+    const wasPro = isPro();
+    access.experiments = ex.data || []; access.row = row.data || null; access.admin = !!adm.data;
+    if (!wasPro && isPro()) { toast(access.row && access.row.source === 'purchase' ? '🎉 Pro is on. Thanks for your support!' : '🎁 You have Pro access. Enjoy!'); if (access.row && access.row.source === 'purchase') track('pro_unlocked'); }
+  } catch (e) { console.warn('Access check failed:', e); }
+  access.loaded = true;
+  const hasAdmin = TABS.some(t => t[0] === 'admin');
+  if (access.admin && !hasAdmin) TABS.push(['admin','Admin']);
+  if (!access.admin && hasAdmin) { TABS.splice(TABS.findIndex(t => t[0] === 'admin'), 1); if (state.tab === 'admin') state.tab = 'roadmap'; }
+  applyExperiments(); renderTabs(); showView(); renderAll(); if ($('#authDlg').open) renderAuthDlg();
+}
+// After checkout in another tab, look again when the person comes back
+document.addEventListener('visibilitychange', () => { if (!document.hidden && auth.user && !isPro() && ui.boughtAt && Date.now() - ui.boughtAt < 36e5) loadAccess(); });
+
+/* Experiments wired into the page. Create one with the same key in the Admin tab to start it. */
+function applyExperiments() {
+  const v = variant('hero_cta');
+  $('#ctaPro').textContent = v === 'B' ? 'Get hired faster with Pro →' : v === 'C' ? `Pro: ${CONFIG.prices[ui.cur].monthly}/mo, cancel any time` : 'Go Pro: jobs, reviews, mock interviews';
+  document.querySelectorAll('[data-flag]').forEach(n => n.hidden = !hasFlag(n.dataset.flag));
+}
+function accessLine() {
+  if (state.license) return 'Pro · unlocked with a license key';
+  if (!accessActive()) return access.row && access.row.pro ? 'Pro ended on ' + String(access.row.expires_at).slice(0, 10) : 'Free plan';
+  const until = access.row.expires_at ? ' until ' + String(access.row.expires_at).slice(0, 10) : '';
+  return {purchase:'Pro · from your purchase', beta:'Pro · beta tester', grant:'Pro · granted by the team'}[access.row.source] + until;
+}
+
+/* ---- Admin tab (only for emails in public.admins) ---- */
+ui.admQ = '';
+async function renderAdmin() {
+  const box = $('#adminBody'); if (!box) return;
+  if (!access.admin) return box.replaceChildren(el('p', {class:'muted', text:'Admins only.'}));
+  const [ents, res] = await Promise.all([auth.sb.from('entitlements').select('*').order('updated_at', {ascending:false}), auth.sb.rpc('experiment_results')]);
+  const rows = ents.data || []; const results = res.data || [];
+  const v = id => $('#' + id).value.trim();
+  // Grant form
+  const grant = el('form', {class:'white grid', style:'gap:12px'},
+    el('h3', {class:'h', style:'font-size:26px', text:'Give someone access'}),
+    el('div', {class:'form', style:'grid-template-columns:1fr 1fr'},
+      el('div', {class:'field', style:'grid-column:1/-1'}, el('label', {for:'ad-emails', text:'Emails (one per line or comma-separated)'}), el('textarea', {id:'ad-emails', rows:3, placeholder:'friend@gmail.com, tester@startup.in'})),
+      el('div', {class:'field'}, el('label', {for:'ad-kind', text:'Give them'}), el('select', {id:'ad-kind'}, el('option', {value:'grant', text:'Pro (gift / team)'}), el('option', {value:'beta', text:'Pro + beta features'}), el('option', {value:'flags', text:'Only beta features or a test variant'}))),
+      el('div', {class:'field'}, el('label', {for:'ad-until', text:'Until (leave empty for no end)'}), el('input', {id:'ad-until', type:'date'})),
+      el('div', {class:'field'}, el('label', {for:'ad-flags', text:'Beta flags (comma-separated)'}), el('input', {id:'ad-flags', placeholder:'beta, new-match'})),
+      el('div', {class:'field'}, el('label', {for:'ad-var', text:'Force A/B variants'}), el('input', {id:'ad-var', placeholder:'hero_cta=B'})),
+      el('div', {class:'field', style:'grid-column:1/-1'}, el('label', {for:'ad-note', text:'Note (only you see it)'}), el('input', {id:'ad-note', maxlength:200, placeholder:'Early tester from the Inference Club'}))),
+    el('p', {class:'small', id:'ad-msg', style:'margin:0'}),
+    el('button', {class:'btn primary', type:'submit', style:'justify-self:start'}, 'Give access'));
+  grant.addEventListener('submit', async e => {
+    e.preventDefault();
+    const emails = [...new Set(v('ad-emails').toLowerCase().split(/[\s,;]+/).filter(x => /^\S+@\S+\.\S+$/.test(x)))];
+    if (!emails.length) return $('#ad-msg').textContent = 'Add at least one valid email.';
+    const kind = v('ad-kind'); const flags = v('ad-flags').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    const variants = Object.fromEntries(v('ad-var').split(',').map(s => s.split('=').map(x => x.trim())).filter(p => p.length === 2 && p[0] && p[1]));
+    const payload = emails.map(email => { const old = rows.find(r => r.email === email) || {};
+      return {email, pro: kind === 'flags' ? !!old.pro : true, source: kind === 'flags' ? (old.source || 'grant') : kind,
+        flags:[...new Set([...(old.flags || []), ...flags])], variants:{...(old.variants || {}), ...variants},
+        expires_at: kind === 'flags' ? (old.expires_at || null) : v('ad-until') ? new Date(v('ad-until') + 'T23:59:59').toISOString() : null,
+        note: v('ad-note') || old.note || '', updated_at: new Date().toISOString()}; });
+    const {error} = await auth.sb.from('entitlements').upsert(payload);
+    if (error) return $('#ad-msg').textContent = 'Couldn\'t save: ' + error.message;
+    toast(`Access saved for ${emails.length} ${emails.length === 1 ? 'person' : 'people'}`); renderAdmin();
+  });
+  // Access list
+  const q = el('input', {class:'jd-in', placeholder:'Search email or note', value:ui.admQ, 'aria-label':'Search access list'});
+  const listBox = el('div', {class:'grid', style:'gap:8px'});
+  const drawList = () => {
+    const qq = ui.admQ.toLowerCase(); const shown = rows.filter(r => !qq || (r.email + ' ' + r.note).toLowerCase().includes(qq));
+    listBox.replaceChildren(...(shown.length ? shown.map(r => {
+      const live = r.pro && (!r.expires_at || new Date(r.expires_at) > new Date());
+      return el('div', {class:'card', style:'padding:12px 16px'},
+        el('div', {class:'row', style:'justify-content:space-between'}, el('b', {text:r.email}),
+          el('div', {class:'pills'}, el('span', {class:'chip ' + (live ? 'sage' : 'rose'), text: live ? 'Pro' : 'No Pro'}), el('span', {class:'chip', text:{purchase:'💳 Paid', grant:'🎁 Granted', beta:'🧪 Beta'}[r.source] || r.source}),
+            ...(r.flags || []).map(f => el('span', {class:'chip lav', text:'flag: ' + f})), ...Object.entries(r.variants || {}).map(([k, x]) => el('span', {class:'chip blue', text:`${k}=${x}`})))),
+        el('div', {class:'row small muted', style:'justify-content:space-between'}, el('span', {text:[r.expires_at ? 'until ' + String(r.expires_at).slice(0, 10) : 'no end date', r.order_ref, r.note].filter(Boolean).join(' · ')}),
+          el('div', {class:'row'},
+            live ? el('button', {class:'btn sm ghost-rose', onclick: async () => { const {error} = await auth.sb.from('entitlements').update({pro:false, updated_at:new Date().toISOString()}).eq('email', r.email); if (error) return toast('Couldn\'t update'); toast('Pro removed for ' + r.email); renderAdmin(); }}, 'Remove Pro')
+              : el('button', {class:'btn sm', onclick: async () => { const {error} = await auth.sb.from('entitlements').update({pro:true, expires_at:null, updated_at:new Date().toISOString()}).eq('email', r.email); if (error) return toast('Couldn\'t update'); toast('Pro restored for ' + r.email); renderAdmin(); }}, 'Give Pro'),
+            (r.flags || []).length || Object.keys(r.variants || {}).length ? el('button', {class:'btn sm', onclick: async () => { const {error} = await auth.sb.from('entitlements').update({flags:[], variants:{}, updated_at:new Date().toISOString()}).eq('email', r.email); if (error) return toast('Couldn\'t update'); renderAdmin(); }}, 'Clear flags') : null)));
+    }) : [el('p', {class:'muted', text: rows.length ? 'No one matches.' : 'Nobody yet. Paid users appear here automatically after checkout.'})]));
+  };
+  q.addEventListener('input', () => { ui.admQ = q.value; drawList(); }); drawList();
+  const liveRow = r => r.pro && (!r.expires_at || new Date(r.expires_at) > new Date());
+  const counts = {paid: rows.filter(r => r.source === 'purchase' && liveRow(r)).length, granted: rows.filter(r => r.source !== 'purchase' && liveRow(r)).length, flagged: rows.filter(r => (r.flags || []).length).length};
+  // Experiments
+  const expForm = el('form', {class:'row', style:'align-items:flex-end'},
+    el('div', {class:'field', style:'flex:1 1 160px'}, el('label', {for:'ex-key', text:'Key'}), el('input', {id:'ex-key', placeholder:'hero_cta'})),
+    el('div', {class:'field', style:'flex:2 1 220px'}, el('label', {for:'ex-desc', text:'What you\'re testing'}), el('input', {id:'ex-desc', placeholder:'Hero Go Pro button wording'})),
+    el('div', {class:'field', style:'flex:1 1 120px'}, el('label', {for:'ex-vars', text:'Variants'}), el('input', {id:'ex-vars', value:'A,B'})),
+    el('div', {class:'field', style:'flex:0 1 110px'}, el('label', {for:'ex-roll', text:'% of users'}), el('input', {id:'ex-roll', type:'number', min:0, max:100, value:100})),
+    el('button', {class:'btn primary', type:'submit'}, 'Start test'));
+  expForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const key = v('ex-key').toLowerCase(); const vars = v('ex-vars').split(',').map(s => s.trim()).filter(Boolean);
+    if (!/^[a-z0-9_]{2,40}$/.test(key)) return toast('Key: lowercase letters, numbers and _ only');
+    if (vars.length < 2 || vars.length > 4) return toast('Use 2 to 4 variants, like A,B');
+    const {error} = await auth.sb.from('experiments').upsert({key, description:v('ex-desc'), variants:vars, rollout:Math.max(0, Math.min(100, +v('ex-roll') || 0)), enabled:true});
+    if (error) return toast('Couldn\'t save: ' + error.message);
+    toast('Test started: ' + key); await loadAccess(); renderAdmin();
+  });
+  const expCards = access.experiments.map(x => {
+    const rs = results.filter(r => r.experiment === x.key); const events = [...new Set(rs.map(r => r.event))].filter(e => e !== 'exposed');
+    const table = el('table', {class:'exp-t'}, el('tr', {}, el('th', {text:'Variant'}), el('th', {text:'People'}), ...events.map(e => el('th', {text:e.replace(/_/g, ' ')}))),
+      ...x.variants.map(vv => { const exp = (rs.find(r => r.variant === vv && r.event === 'exposed') || {}).people || 0;
+        return el('tr', {}, el('td', {text:vv}), el('td', {text:String(exp)}), ...events.map(e => { const n = (rs.find(r => r.variant === vv && r.event === e) || {}).people || 0; return el('td', {text: `${n}` + (exp ? ` (${Math.round(100 * n / exp)}%)` : '')}); })); }));
+    return el('div', {class:'card'},
+      el('div', {class:'row', style:'justify-content:space-between'}, el('b', {text:x.key}), el('span', {class:'chip ' + (x.enabled ? 'sage' : ''), text: x.enabled ? `Running · ${x.rollout}% of users` : 'Paused'})),
+      x.description ? el('span', {class:'small muted', text:x.description}) : null, table,
+      el('div', {class:'row'}, el('button', {class:'btn sm', onclick: async () => { const {error} = await auth.sb.from('experiments').update({enabled:!x.enabled}).eq('key', x.key); if (error) return toast('Couldn\'t update'); await loadAccess(); renderAdmin(); }}, x.enabled ? 'Pause' : 'Resume')));
+  });
+  box.replaceChildren(
+    el('div', {class:'stats', style:'margin-bottom:18px'}, ...[['💳', counts.paid, 'Paying users'], ['🎁', counts.granted, 'Granted Pro'], ['🧪', counts.flagged, 'Beta testers'], ['🔬', access.experiments.filter(x => x.enabled).length, 'Tests running']].map(([e, n, l]) => el('div', {class:'stat'}, el('span', {style:'font-size:30px', text:e}), el('div', {}, el('b', {text:String(n)}), el('em', {text:l}))))),
+    el('div', {class:'grid g2', style:'align-items:start'}, grant,
+      el('div', {class:'white grid', style:'gap:12px'}, el('h3', {class:'h', style:'font-size:26px', text:`Who has access (${rows.length})`}), q, listBox)),
+    el('div', {class:'white grid', style:'gap:12px;margin-top:18px'}, el('h3', {class:'h', style:'font-size:26px', text:'A/B tests'}),
+      el('p', {class:'small muted', style:'margin:0', text:'Signed-in users are split by a stable hash of their account, so they always see the same variant. Wired into the page: hero_cta (A = today\'s wording, B = "Get hired faster with Pro", C = price-led). Events logged: exposed, click_pro_cta, view_pricing, click_buy, pro_unlocked.'}),
+      expForm, el('div', {class:'grid g3'}, expCards.length ? expCards : [el('p', {class:'muted', text:'No tests yet.'})])));
+}
+
+/* =========================================================
    BOOT
    ========================================================= */
 function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); }
@@ -2304,7 +2482,7 @@ if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
 const jump = tab => { state.tab = tab; save(); renderTabs(); showView(); document.querySelector('main').scrollIntoView({behavior:'smooth'}); };
 $('#ctaStart').addEventListener('click', () => jump('roadmap'));
-$('#ctaPro').addEventListener('click', () => jump('pro'));
+$('#ctaPro').addEventListener('click', () => { track('click_pro_cta'); jump('pro'); });
 $('#ctaPlay').addEventListener('click', () => jump('playbooks'));
 $('#toRefer').addEventListener('click', e => { e.preventDefault(); jump('refer'); });
 document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); addOne(b.dataset.add); }));

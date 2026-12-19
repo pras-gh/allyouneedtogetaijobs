@@ -97,3 +97,82 @@ create or replace view public.referral_board as
   from public.referrers r
   where r.open;
 grant select on public.referral_board to anon, authenticated;
+
+-- =========================================================
+-- Access control: who gets Pro, beta features and A/B test variants.
+-- Rows are keyed by email, so you can grant access before someone signs up.
+-- =========================================================
+
+-- Admins can see and change everyone's access from the site's Admin tab.
+-- Add yourself once:  insert into public.admins (email) values ('you@example.com');
+create table if not exists public.admins (
+  email text primary key check (email = lower(email))
+);
+alter table public.admins enable row level security;
+create or replace function public.is_admin() returns boolean
+  language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins a where a.email = lower(auth.jwt() ->> 'email'))
+$$;
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to authenticated;
+create policy "admins see admins" on public.admins for select using (public.is_admin());
+
+create table if not exists public.entitlements (
+  email       text primary key check (email = lower(email) and email like '%@%'),
+  pro         boolean not null default false,
+  source      text not null default 'grant' check (source in ('grant', 'purchase', 'beta')),
+  flags       text[] not null default '{}',             -- beta features, e.g. {'beta', 'new-match'}
+  variants    jsonb not null default '{}'::jsonb,       -- forced A/B variants, e.g. {"hero_cta": "B"}
+  expires_at  timestamptz,                              -- null = no end date
+  note        text not null default '' check (char_length(note) <= 200),
+  order_ref   text,                                     -- payment provider subscription or order id
+  updated_at  timestamptz not null default now()
+);
+alter table public.entitlements enable row level security;
+-- Everyone can read only their own row; only admins can change anything.
+-- Purchases are written by the payment webhook with the service role key, which bypasses these rules.
+create policy "read own access" on public.entitlements for select
+  using (email = lower(auth.jwt() ->> 'email') or public.is_admin());
+create policy "admins manage access" on public.entitlements for all
+  using (public.is_admin()) with check (public.is_admin());
+
+create table if not exists public.experiments (
+  key         text primary key check (key ~ '^[a-z0-9_]{2,40}$'),
+  description text not null default '',
+  variants    text[] not null default '{A,B}' check (cardinality(variants) between 2 and 4),
+  rollout     int not null default 100 check (rollout between 0 and 100),   -- % of signed-in users in the test
+  enabled     boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+alter table public.experiments enable row level security;
+create policy "anyone reads experiments" on public.experiments for select using (true);
+create policy "admins manage experiments" on public.experiments for all
+  using (public.is_admin()) with check (public.is_admin());
+
+-- What each person in a test did, to compare variants. Users can only add their own events.
+create table if not exists public.exp_events (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  experiment  text not null references public.experiments (key) on delete cascade,
+  variant     text not null check (char_length(variant) <= 20),
+  event       text not null check (event ~ '^[a-z0-9_]{2,40}$'),
+  created_at  timestamptz not null default now()
+);
+alter table public.exp_events enable row level security;
+revoke insert on public.exp_events from anon, authenticated;
+grant insert (experiment, variant, event) on public.exp_events to authenticated;
+create policy "users log own events" on public.exp_events for insert with check (auth.uid() = user_id);
+create policy "admins read events" on public.exp_events for select using (public.is_admin());
+
+-- Results per experiment and variant: people exposed and people who did each event.
+create or replace view public.exp_results as
+  select experiment, variant, event, count(distinct user_id)::int as people
+  from public.exp_events group by experiment, variant, event;
+revoke all on public.exp_results from anon, authenticated;
+-- Admins read results through this function (the view itself stays private).
+create or replace function public.experiment_results() returns setof public.exp_results
+  language sql stable security definer set search_path = public as $$
+  select * from public.exp_results where public.is_admin()
+$$;
+revoke all on function public.experiment_results() from public;
+grant execute on function public.experiment_results() to authenticated;
