@@ -3,6 +3,22 @@
 // site's six roles, and writes jobs.json. Run by .github/workflows/jobs.yml every day.
 // Usage: node scripts/fetch-jobs.mjs   (Node 20+, no dependencies)
 import { writeFile, readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+
+// The keyword list lives in index.html (JD_TERMS) so the site and this script always agree.
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const TERMS = JSON.parse(html.slice(html.indexOf('/*TERMS*/') + 9, html.indexOf('/*END*/'))).map(([label, rx]) => [label, new RegExp(rx, 'gi')]);
+// Keywords a job description asks for, most important first: [label, weight]. Mentioned more, or in the title, weighs more.
+export function jdKeywords(title, text) {
+  const out = [];
+  for (const [label, rx] of TERMS) {
+    const n = (String(text).match(rx) || []).length; rx.lastIndex = 0;
+    const inTitle = rx.test(title); rx.lastIndex = 0;
+    if (n || inTitle) out.push([label, Math.min(3, n) + (inTitle ? 2 : 0)]);
+  }
+  return out.sort((a, b) => b[1] - a[1]).slice(0, 25);
+}
+const yearsAsked = text => { const m = [...String(text).matchAll(/(\d{1,2})\s*\+?\s*(?:years|yrs)/gi)].map(m => +m[1]).filter(n => n > 0 && n < 20); return m.length ? Math.min(...m) : 0; };
 
 // [display name, ATS, board id]. A board that fails or has moved is skipped and logged.
 // To add a company: find its careers page URL (boards.greenhouse.io/<id>, jobs.lever.co/<id> or jobs.ashbyhq.com/<id>).
@@ -98,7 +114,7 @@ export function pick(name, raw) {
     if (!role) continue;
     const blob = j.title + ' ' + (j.text || '');
     const skills = SKILL_RX.filter(([, rx]) => rx.test(blob)).map(([s]) => s).slice(0, 6);
-    out.push([j.title.trim().slice(0, 90), name, shortLoc(j.loc), String(j.pay || '').slice(0, 40), j.posted || '', role, skills.length ? skills : ['Python'], j.url, india ? 'india' : 'remote']);
+    out.push([j.title.trim().slice(0, 90), name, shortLoc(j.loc), String(j.pay || '').slice(0, 40), j.posted || '', role, skills.length ? skills : ['Python'], j.url, india ? 'india' : 'remote', jdKeywords(j.title, j.text || ''), yearsAsked(j.text)]);
   }
   return out;
 }
