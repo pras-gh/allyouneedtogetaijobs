@@ -8,22 +8,15 @@ import { writeFile, readFile } from 'node:fs/promises';
 // To add a company: find its careers page URL (boards.greenhouse.io/<id>, jobs.lever.co/<id> or jobs.ashbyhq.com/<id>).
 export const COMPANIES = [
   ['Anthropic', 'greenhouse', 'anthropic'],
-  ['Google DeepMind', 'greenhouse', 'deepmind'],
   ['Databricks', 'greenhouse', 'databricks'],
   ['Scale AI', 'greenhouse', 'scaleai'],
   ['Stripe', 'greenhouse', 'stripe'],
   ['Vercel', 'greenhouse', 'vercel'],
-  ['xAI', 'greenhouse', 'xai'],
   ['Glean', 'greenhouse', 'gleanwork'],
   ['AssemblyAI', 'greenhouse', 'assemblyai'],
-  ['Postman', 'greenhouse', 'postman'],
   ['Together AI', 'greenhouse', 'togetherai'],
-  ['Runway', 'greenhouse', 'runwayml'],
-  ['Cerebras', 'greenhouse', 'cerebrassystems'],
   ['CoreWeave', 'greenhouse', 'coreweave'],
   ['Groww', 'greenhouse', 'groww'],
-  ['PhonePe', 'greenhouse', 'phonepe'],
-  ['Mistral AI', 'lever', 'mistral'],
   ['Palantir', 'lever', 'palantir'],
   ['Meesho', 'lever', 'meesho'],
   ['CRED', 'lever', 'cred'],
@@ -33,7 +26,9 @@ export const COMPANIES = [
   ['Perplexity', 'ashby', 'perplexity'],
   ['ElevenLabs', 'ashby', 'elevenlabs'],
   ['LangChain', 'ashby', 'langchain'],
-  ['Cursor', 'ashby', 'cursor'],
+  ['Cursor', 'ashby', 'anysphere'],
+  ['Mistral AI', 'ashby', 'mistral'],
+  ['Runway', 'ashby', 'runway'],
   ['Replit', 'ashby', 'replit'],
   ['Modal', 'ashby', 'modal'],
   ['Pinecone', 'ashby', 'pinecone'],
@@ -41,8 +36,7 @@ export const COMPANIES = [
   ['Supabase', 'ashby', 'supabase'],
   ['Sierra', 'ashby', 'sierra'],
   ['Harvey', 'ashby', 'harvey'],
-  ['Sarvam AI', 'ashby', 'sarvam'],
-  ['Hugging Face', 'ashby', 'huggingface']
+  ['Sarvam AI', 'ashby', 'sarvam']
 ];
 
 // Same skill names as SKILLS in index.html
@@ -54,7 +48,7 @@ const SKILL_RX = [
 // First match wins. Titles that match none are not AI-career roles we cover (sales, legal, recruiting...).
 const ROLE_RX = [
   ['fde', /forward[- ]deployed|solutions? (engineer|architect)|customer engineer|deployment (engineer|strategist)|field engineer|implementation engineer|applied (ai )?engineer.*customer/i],
-  ['aipm', /product manager|product lead|head of product|group product/i],
+  ['aipm', /product manager|program manager|product lead|head of product|group product/i],
   ['ana', /data scientist|data analyst|analytics|business intelligence|data engineer|insights/i],
   ['cons', /consultant|strategist|transformation|engagement manager|ai advisor|solutions consultant/i],
   ['mle', /machine learning|\bml\b|research (engineer|scientist)|inference|training|pre-?training|post-?training|deep learning|computer vision|\bnlp\b|model|cuda|gpu|kernel/i],
@@ -78,10 +72,10 @@ async function fromBoard([name, ats, id]) {
   }
   if (ats === 'lever') {
     const d = await getJSON(`https://api.lever.co/v0/postings/${id}?mode=json`);
-    return d.map(j => ({ title: j.text, loc: [j.categories?.location, ...(j.categories?.allLocations || []), j.workplaceType === 'remote' ? 'Remote' : ''].filter(Boolean).join(' · '), url: j.hostedUrl, posted: day(j.createdAt), text: j.descriptionPlain + ' ' + strip(j.additionalPlain), pay: j.salaryRange ? `${j.salaryRange.currency} ${j.salaryRange.min}–${j.salaryRange.max}` : '' }));
+    return d.map(j => ({ title: j.text, loc: [j.categories?.location, ...(j.categories?.allLocations || [])].filter(Boolean).join(' · '), url: j.hostedUrl, posted: day(j.createdAt), text: j.descriptionPlain + ' ' + strip(j.additionalPlain), pay: j.salaryRange ? `${j.salaryRange.currency} ${j.salaryRange.min}–${j.salaryRange.max}` : '' }));
   }
   const d = await getJSON(`https://api.ashbyhq.com/posting-api/job-board/${id}?includeCompensation=true`);
-  return d.jobs.filter(j => j.isListed !== false).map(j => ({ title: j.title, loc: [j.location, ...(j.secondaryLocations || []).map(s => s.location), j.isRemote ? 'Remote' : ''].filter(Boolean).join(' · '), url: j.jobUrl, posted: day(j.publishedAt), text: j.descriptionPlain || strip(j.descriptionHtml), pay: j.compensation?.compensationTierSummary || '' }));
+  return d.jobs.filter(j => j.isListed !== false).map(j => ({ title: j.title, loc: [j.location, ...(j.secondaryLocations || []).map(s => s.location)].filter(Boolean).join(' · '), url: j.jobUrl, posted: day(j.publishedAt), text: j.descriptionPlain || strip(j.descriptionHtml), pay: j.compensation?.compensationTierSummary || '' }));
 }
 const shortLoc = loc => {
   const parts = [...new Set(loc.split(/\s*[·;|]\s*|\s*,\s*(?=[A-Z][a-z]+\s*(?:$|[·;|]))/).map(s => s.trim()).filter(Boolean))];
