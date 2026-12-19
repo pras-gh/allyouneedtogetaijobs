@@ -31,6 +31,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 - **Resume vs job match:** upload a resume (PDF, Word or text, read in the browser and never uploaded) and score it against any job in the feed or a pasted job description. It shows the match %, the keywords found and missing (grouped, with the ones the job stresses most marked), and fixes such as metrics, section headings, links and years. Free users see the score and the top 3 missing keywords; Pro sees everything. Every job card has a **Check my match** button.
 - **Referral Wizards:** people working at companies put up a card saying who they'd refer, and job seekers ask them for a referral. Wizards earn karma, level up from Apprentice to Archmage, and unlock a mystery surprise with their first referral. Emails are never shown publicly.
 - **Tracker:** application tracker with a funnel view and CSV export (stored in your browser only)
+- **Access control:** an Admin tab to give people Pro or beta features by email, see paying users, and run A/B tests with results. Payments switch Pro on and off automatically through a webhook.
 - **Go Pro ($9/month or $29/year, ₹399/month or ₹1,799/year in India):** a daily feed of real AI jobs (India and remote) with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
 
 ## Turning on payments
@@ -64,6 +65,31 @@ Without any setup, progress is saved in the visitor's browser. To let people log
 To see who signed up (for example to send invites by hand), open the `club_members` view in the Supabase table editor.
 
 When someone logs in on a new device, their saved and local progress are merged: roadmap ticks, tracker entries, project checklists and skills from both are kept.
+
+## Access: paid users, granted Pro, beta testers and A/B tests
+
+Needs accounts (see above). Run the latest [`supabase/schema.sql`](supabase/schema.sql), then:
+
+1. **Make yourself admin.** In the Supabase SQL editor, run `insert into public.admins (email) values ('you@example.com');` with the email you log in with. An **Admin** tab appears on the site for you only.
+2. **Paid users get Pro automatically.** Deploy the webhook in [`supabase/functions/payments-webhook`](supabase/functions/payments-webhook/index.ts):
+   ```
+   supabase functions deploy payments-webhook --no-verify-jwt
+   supabase secrets set LEMONSQUEEZY_SIGNING_SECRET=...   # and/or RAZORPAY_WEBHOOK_SECRET=...
+   ```
+   Then add `https://<project>.supabase.co/functions/v1/payments-webhook` as a webhook in the provider:
+   - In Lemon Squeezy, use the same signing secret and select the `subscription_*` and `order_refunded` events.
+   - In Razorpay, select `subscription.*`, `payment.captured` and `refund.processed`.
+
+   The function checks the signature and writes the buyer's row in `entitlements`. Renewals keep Pro on. A cancellation keeps it until the paid period ends. Expiry or a refund turns it off.
+   The site asks people to log in before checkout and passes their email to Lemon Squeezy, so Pro turns on for the right account. For Razorpay, add the buyer's email to the payment link or subscription `notes.email`.
+3. **Give access by hand.** In **Admin → Give someone access**, paste emails (one or many). Choose Pro, Pro plus beta features, or only beta flags or a forced test variant, with an optional end date. It works before they sign up. The list shows who paid, who was granted access and who is testing, and lets you remove Pro or clear flags.
+4. **Beta features.** Wrap anything in an element with `data-flag="name"` and only people with that flag see it. In code, use `hasFlag('name')`.
+5. **A/B tests.** In **Admin → A/B tests**, start a test with a key, 2 to 4 variants and a % of signed-in users.
+   - Each person is assigned by a stable hash of their account, so they always see the same variant.
+   - The results table shows people per variant and how many of them clicked the Pro button, viewed pricing, clicked buy or paid.
+   - `hero_cta` is already wired to the hero's Pro button. To test something else, read `variant('your_key')` in code and call `track('your_event')` when it matters.
+
+Pro from a license key still works as before.
 
 ## Referral Wizards
 
