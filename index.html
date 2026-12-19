@@ -15,11 +15,12 @@
   --r:22px; --head:'Anton','Impact',sans-serif; --body:'Fira Sans',system-ui,-apple-system,sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{scroll-behavior:smooth;scroll-padding-top:100px}
-body{margin:0;font-family:var(--body);color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5}
+body{margin:0;overflow-x:clip;font-family:var(--body);color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5}
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
-.wrap{max-width:1240px;margin:0 auto;padding:20px 24px 80px}
+.wrap{width:100%;margin:0;padding:20px clamp(16px,3vw,56px) 80px}
 h1,h2,h3.h{font-family:var(--head);font-weight:400;text-transform:uppercase;letter-spacing:.01em;margin:0;line-height:1.02}
 h1{font-size:clamp(44px,7vw,88px)}
 h2{font-size:clamp(32px,4vw,46px)}
@@ -39,17 +40,17 @@ h3{margin:0}
 
 /* hero */
 .hero{display:grid;grid-template-columns:1.65fr 1fr;gap:28px;align-items:center;margin:40px 0 20px}
-.hero p{font-size:19px;max-width:600px;margin:16px 0 0}
+.hero p{font-size:clamp(17px,1.15vw,22px);max-width:760px;margin:16px 0 0}
 .kicker{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:600;transform:rotate(-1.5deg);margin-bottom:18px}
 .kicker i{font-style:normal;color:var(--sun)}
-h1.hook{font-size:clamp(58px,9.6vw,138px);line-height:.92;letter-spacing:-.005em}
+h1.hook{font-size:clamp(58px,8.4vw,210px);line-height:.92;letter-spacing:-.005em}
 .scratch{position:relative;display:inline-block;color:#9aa0a6}
 .scribble{position:absolute;left:-4%;top:8%;width:108%;height:84%;overflow:visible;pointer-events:none}
 .scribble path{fill:none;stroke:#e5483d;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw .9s .35s ease-out forwards}
 .hand{position:absolute;left:52%;top:-.42em;font-family:'Caveat',cursive;font-size:.5em;color:#e5483d;transform:rotate(-8deg);text-transform:none;white-space:nowrap;opacity:0;animation:pop .35s 1.15s ease-out forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes pop{from{opacity:0;transform:rotate(-8deg) scale(.6)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
-.hook2{font-family:var(--head);text-transform:uppercase;font-size:clamp(30px,4.4vw,60px) !important;line-height:1.05;max-width:none !important;margin:14px 0 0 !important}
+.hook2{font-family:var(--head);text-transform:uppercase;font-size:clamp(30px,3.8vw,92px) !important;line-height:1.05;max-width:none !important;margin:14px 0 0 !important}
 .hook2 mark{background:linear-gradient(transparent 55%,var(--sun) 55%,var(--sun) 92%,transparent 92%);color:inherit;padding:0 .08em}
 .versus{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:22px}
 .versus .them,.versus .us{display:inline-flex;align-items:baseline;gap:10px;border-radius:18px;padding:10px 18px}
@@ -61,11 +62,11 @@ h1.hook{font-size:clamp(58px,9.6vw,138px);line-height:.92;letter-spacing:-.005em
 .versus .arrow{font-family:'Caveat',cursive;font-size:30px;color:#e5483d}
 .fine{font-size:13px !important;color:var(--mute);margin-top:12px !important}
 .hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:26px}
-.sticker{position:relative;width:min(300px,70vw);aspect-ratio:1;display:grid;place-items:center;text-align:center;animation:spin 40s linear infinite}
+.sticker{position:relative;width:clamp(220px,20vw,420px);aspect-ratio:1;display:grid;place-items:center;text-align:center;animation:spin 40s linear infinite}
 .sticker svg{position:absolute;inset:0;width:100%;height:100%}
 .sticker div{position:relative;transform:rotate(-10deg);animation:spin 40s linear infinite reverse}
-.sticker b{display:block;font-family:var(--head);font-weight:400;font-size:clamp(64px,8vw,96px);line-height:.9}
-.sticker span{font-family:var(--head);text-transform:uppercase;font-size:22px;line-height:1.05;display:block}
+.sticker b{display:block;font-family:var(--head);font-weight:400;font-size:clamp(64px,6.5vw,150px);line-height:.9}
+.sticker span{font-family:var(--head);text-transform:uppercase;font-size:clamp(18px,1.5vw,32px);line-height:1.05;display:block}
 @keyframes spin{to{transform:rotate(360deg)}}
 .marquee{overflow:hidden;background:var(--ink);color:#fff;border-radius:999px;margin:6px 0 30px;padding:14px 0;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .marquee .track{display:flex;width:max-content;animation:scroll 45s linear infinite}
@@ -102,13 +103,13 @@ h1.hook{font-size:clamp(58px,9.6vw,138px);line-height:.92;letter-spacing:-.005em
 /* panels */
 .panel{background:var(--card);border-radius:32px;padding:30px}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
-.panel-head p{margin:6px 0 0;max-width:640px}
+.panel-head p{margin:6px 0 0;max-width:820px}
 .view[hidden]{display:none}
 .white{background:#fff;border-radius:24px;padding:24px}
 .grid{display:grid;gap:16px}
 .g2{grid-template-columns:repeat(2,1fr)}
-.g3{grid-template-columns:repeat(3,1fr)}
-.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.g4{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:8px}
 .card h3{font-size:18px;font-weight:600}
 .card p{margin:0}
@@ -230,7 +231,9 @@ textarea.big{width:100%;min-height:200px;border:1px solid var(--line);border-rad
 textarea.big:focus{border-color:var(--blue)}
 .note{font-size:13px;color:var(--mute);background:#fff8d6;border-radius:12px;padding:10px 14px}
 
+#pricing{grid-template-columns:repeat(3,1fr)}
 @media (max-width:1000px){
+  #pricing{grid-template-columns:1fr}
   .stats{grid-template-columns:repeat(2,1fr)}
   .g3,.g4{grid-template-columns:repeat(2,1fr)}
   .hero{grid-template-columns:1fr}
@@ -276,10 +279,10 @@ textarea.big:focus{border-color:var(--blue)}
     <h1 class="hook">Not your <span class="scratch">regular<svg class="scribble" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path d="M6 62 C60 40 90 70 140 48 S230 30 260 56 S350 38 394 46 M14 78 C80 60 150 84 220 62 S330 58 390 66"/></svg><span class="hand" aria-hidden="true">real</span></span><br>AI course.</h1>
     <p class="hook2">Learn from the <mark>people building it.</mark></p>
     <div class="versus" id="versus"></div>
-    <p>See how the teams at Anthropic, OpenAI, Cursor, Perplexity and 8 more actually ship AI, using their own engineering posts. Then pick a role, learn in order, build proof and get hired.</p>
+    <p>See how the teams at Anthropic, OpenAI, Cursor, Perplexity and <span class="pbMore">11</span> more actually ship AI, using their own engineering posts. Then pick a role, learn in order, build proof and get hired.</p>
     <div class="hero-cta">
       <button class="btn dark" id="ctaStart">Start free</button>
-      <button class="btn" id="ctaPlay">See the 12 playbooks</button>
+      <button class="btn" id="ctaPlay">See the <span class="pbCount">15</span> playbooks</button>
       <button class="btn yellow" id="ctaPro">Go Pro: jobs, reviews, mock interviews</button>
     </div>
     <p class="fine">Curated from public engineering blogs, docs and talks. Not affiliated with or endorsed by these companies.</p>
@@ -287,7 +290,7 @@ textarea.big:focus{border-color:var(--blue)}
   <div class="hero-side">
     <div class="sticker" aria-hidden="true">
       <svg viewBox="0 0 100 100"><polygon id="stickerStar" fill="#c9b8ec"/></svg>
-      <div><b>12</b><span>playbooks from<br>real AI teams</span></div>
+      <div><b class="pbCount">15</b><span>playbooks from<br>real AI teams</span></div>
     </div>
     <div class="role-pick">
       <div class="role-label">I'm aiming for</div>
@@ -321,6 +324,7 @@ textarea.big:focus{border-color:var(--blue)}
     <div class="panel">
       <div class="panel-head">
         <div><h2>Learn from the builders</h2><p class="muted">How the teams shipping AI in production actually think. Read the primary sources, then build a small version yourself. That is what makes you relevant.</p></div>
+        <button class="btn sm yellow" data-add="pb">+ Suggest a playbook</button>
       </div>
       <div class="controls">
         <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Search playbooks</span><input id="pbSearch" placeholder="Search companies or topics"></label>
@@ -335,6 +339,7 @@ textarea.big:focus{border-color:var(--blue)}
     <div class="panel">
       <div class="panel-head">
         <div><h2>Learn</h2><p class="muted">Curated free resources, grouped by topic. Anything marked for your role floats to the top.</p></div>
+        <button class="btn sm yellow" data-add="res">+ Add a resource</button>
       </div>
       <div class="controls">
         <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Search resources</span><input id="resSearch" placeholder="Search"></label>
@@ -359,6 +364,7 @@ textarea.big:focus{border-color:var(--blue)}
     <div class="panel">
       <div class="panel-head">
         <div><h2>Build proof</h2><p class="muted">Portfolio projects from starter to advanced. Each one says what it proves to a hiring manager. Ship two, write them up well, and you are ahead of most applicants.</p></div>
+        <button class="btn sm yellow" data-add="pj">+ Suggest a project</button>
         <div class="seg" id="lvlSeg"></div>
       </div>
       <div class="grid g3" id="projects"></div>
@@ -387,6 +393,7 @@ textarea.big:focus{border-color:var(--blue)}
     <div class="panel">
       <div class="panel-head">
         <div><h2>Interview</h2><p class="muted" id="ivIntro"></p></div>
+        <button class="btn sm yellow" data-add="qb">+ Add a question</button>
       </div>
       <div class="grid g4" id="rounds"></div>
       <h3 class="h" style="font-size:32px;margin:30px 0 14px">Question drill</h3>
@@ -420,6 +427,38 @@ textarea.big:focus{border-color:var(--blue)}
       <div style="overflow-x:auto"><table id="appTable"><thead><tr><th>Company</th><th>Role</th><th>Applied</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody></tbody></table></div>
     </div>
   </section>
+  <!-- CONTRIBUTE -->
+  <section class="view" id="v-contribute" role="tabpanel" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Add to the list</h2><p class="muted">Know a great free resource, a company playbook, a portfolio project or an interview question? Fill this in and we'll build the entry for you. Then send it on GitHub in one click.</p></div>
+        <div class="seg" id="cbSeg"></div>
+      </div>
+      <div class="grid g2">
+        <form class="white" id="cbForm" novalidate>
+          <div class="form" id="cbFields" style="grid-template-columns:1fr 1fr"></div>
+          <div class="field" style="margin-top:14px"><label>For which roles?</label><div class="pills" id="cbRoles"></div></div>
+          <p class="small" id="cbErr" style="color:#c2413a;margin:12px 0 0"></p>
+          <div class="row" style="margin-top:16px"><button class="btn primary" type="submit">Build my entry</button><button class="btn" type="reset">Clear</button></div>
+        </form>
+        <div class="white" style="display:flex;flex-direction:column;gap:12px">
+          <h3 class="h" style="font-size:26px">Your entry</h3>
+          <pre class="tpl" id="cbOut" style="min-height:140px;overflow:auto;font-family:ui-monospace,Menlo,monospace;font-size:13px">Fill in the form to see your entry here.</pre>
+          <div class="row" id="cbActions" hidden>
+            <button class="btn dark sm" id="cbCopy">Copy entry</button>
+            <a class="btn primary sm" id="cbIssue" target="_blank" rel="noopener noreferrer">Suggest it on GitHub</a>
+            <a class="btn sm" id="cbEdit" target="_blank" rel="noopener noreferrer">Edit the file yourself</a>
+          </div>
+          <ol class="small muted" style="margin:6px 0 0;padding-left:18px">
+            <li><b>Suggest it on GitHub</b> opens a new issue with your entry filled in. We review and add it.</li>
+            <li>Or click <b>Edit the file yourself</b>, paste the entry into the <code id="cbArr">RES</code> list and propose the change. GitHub makes the pull request for you.</li>
+            <li>Link to the original source, and only free things, please.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- PRO -->
   <section class="view" id="v-pro" role="tabpanel" hidden>
     <div class="panel">
@@ -453,7 +492,7 @@ textarea.big:focus{border-color:var(--blue)}
 
 <footer>
   <span>Progress and applications are saved in your browser only. Nothing is sent anywhere.</span>
-  <span>Add a resource: edit the <code>RES</code>, <code>PB</code>, <code>PJ</code> or <code>QB</code> arrays and open a pull request.</span>
+  <span>Know something great? <a href="#" data-add="res">Add it to the list</a>.</span>
 </footer>
 </div>
 
@@ -484,6 +523,8 @@ const CONFIG = {
   waitlistEndpoint: '',
   // Private community invite (Discord, WhatsApp, Slack). Only shown to Pro users.
   communityUrl: '',
+  // GitHub repo that the in-page Add to the list form sends suggestions to
+  repo: 'pras-gh/allyouneedtogetaijobs',
   // Free limits
   freeJobs: 3, freeMockPerDay: 2, freeProjects: 1
 };
@@ -716,6 +757,19 @@ const PB = [
    why:'Cost and latency decide whether an AI product survives. NVIDIA\'s guides cover the techniques every serving team uses: quantisation, batching, KV cache and speculative decoding.',
    learn:['Quantisation (FP8, INT4) trade-offs','In-flight batching and paged KV cache','Speculative decoding','Measuring throughput vs latency'],
    links:[['Mastering LLM techniques: inference optimization','https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/'],['TensorRT-LLM on GitHub','https://github.com/NVIDIA/TensorRT-LLM'],['NVIDIA Dynamo','https://github.com/ai-dynamo/dynamo']]}
+,
+  {co:'Anthropic', topic:'Model Context Protocol (MCP)', mono:'A', c:'#f1d9c4', roles:['aie','fde'], tag:'Agents',
+   why:'MCP is an open standard for plugging tools and data into any model or agent. Knowing how to build and secure an MCP server is quickly becoming a baseline skill for AI and forward-deployed engineers.',
+   learn:['Servers, clients, tools, resources and prompts','Wrapping an internal API as an MCP server','Auth and permission boundaries','Testing tools with an inspector'],
+   links:[['Model Context Protocol docs','https://modelcontextprotocol.io/'],['Reference servers on GitHub','https://github.com/modelcontextprotocol/servers'],['Claude cookbooks','https://github.com/anthropics/claude-cookbooks']]},
+  {co:'Meta', topic:'Open-weight Llama models', mono:'M', c:'#d6e3f7', roles:['mle','aie'], tag:'Open source',
+   why:'Open-weight models let you fine-tune, self-host and control cost and data. Llama is the family most teams start with, so knowing how to run, adapt and evaluate it is directly hireable.',
+   learn:['Model cards, licenses and acceptable use','Running locally vs serving at scale','Fine-tuning and evaluating a small model','Safety tooling around open models'],
+   links:[['Llama docs','https://www.llama.com/docs/overview/'],['meta-llama/llama-models on GitHub','https://github.com/meta-llama/llama-models'],['llama.cpp for local inference','https://github.com/ggml-org/llama.cpp']]},
+  {co:'Google', topic:'Gemini long context and multimodal', mono:'G', c:'#e6eedb', roles:['aie','aipm','fde'], tag:'Multimodal',
+   why:'Very long context windows and native video, audio and image input change how you design products: sometimes you can skip RAG and pass the whole document. Learn when that wins and when it does not.',
+   learn:['Long context vs retrieval trade-offs','Video, audio and image understanding','Context caching for cost','Structured output and function calling'],
+   links:[['Gemini API docs','https://ai.google.dev/gemini-api/docs'],['Gemini cookbook on GitHub','https://github.com/google-gemini/cookbook']]}
 ];
 
 /* Resources: [title, url, topic, format, roles (empty = all), note] */
@@ -756,7 +810,29 @@ const RES = [
   ['ElevenLabs docs','https://elevenlabs.io/docs','Voice & multimodal','Docs',['aie','fde'],'Speech, voices and agents.'],
   ['AutoGen docs','https://microsoft.github.io/autogen/stable/','Agents','Docs',['aie','fde'],'Multi-agent framework.'],
   ['Papers with Code: trending','https://paperswithcode.com/','Research','Docs',['mle'],'Papers with implementations.'],
-  ['Latent Space podcast','https://www.latent.space/','Research','Podcast',['aie','aipm'],'The AI engineer podcast.']
+  ['Latent Space podcast','https://www.latent.space/','Research','Podcast',['aie','aipm'],'The AI engineer podcast.'],
+  ['Anthropic courses','https://github.com/anthropics/courses','Prompting & context','Course',['aie','fde','aipm'],'Free notebooks: API basics, prompting, tool use, evals.'],
+  ['Claude cookbooks','https://github.com/anthropics/claude-cookbooks','Agents','Repo',['aie','fde'],'Runnable recipes for RAG, tools, agents and more.'],
+  ['OpenAI Agents SDK','https://github.com/openai/openai-agents-python','Agents','Repo',['aie','fde'],'Lightweight multi-agent framework with handoffs and tracing.'],
+  ['MCP reference servers','https://github.com/modelcontextprotocol/servers','Agents','Repo',['aie','fde'],'Read real MCP servers before writing your own.'],
+  ['Microsoft: AI Agents for Beginners','https://github.com/microsoft/ai-agents-for-beginners','Agents','Course',[],'Lessons on agent patterns, tools and multi-agent design.'],
+  ['Microsoft: Generative AI for Beginners','https://github.com/microsoft/generative-ai-for-beginners','LLM basics','Course',[],'21 lessons from prompts to RAG and fine-tuning.'],
+  ['Gemini cookbook','https://github.com/google-gemini/cookbook','Voice & multimodal','Repo',['aie','fde'],'Long context, video, audio and function calling examples.'],
+  ['DSPy','https://github.com/stanfordnlp/dspy','Prompting & context','Repo',['aie','mle'],'Program and optimise prompts instead of hand-tuning them.'],
+  ['Ragas','https://github.com/explodinggradients/ragas','Evals','Repo',['aie','fde'],'Metrics for RAG: faithfulness, relevance, recall.'],
+  ['promptfoo','https://github.com/promptfoo/promptfoo','Evals','Repo',['aie','aipm'],'Test prompts and models in CI, plus red-teaming.'],
+  ['DeepEval','https://github.com/confident-ai/deepeval','Evals','Repo',['aie'],'Pytest-style unit tests for LLM outputs.'],
+  ['Langfuse','https://github.com/langfuse/langfuse','Production','Repo',['aie','fde'],'Open-source tracing, prompt management and evals.'],
+  ['llama.cpp','https://github.com/ggml-org/llama.cpp','Inference & serving','Repo',['mle','aie'],'Run quantised models on a laptop.'],
+  ['SGLang','https://github.com/sgl-project/sglang','Inference & serving','Repo',['mle'],'Fast serving with structured generation.'],
+  ['Unsloth','https://github.com/unslothai/unsloth','Fine-tuning','Repo',['mle'],'Faster, lower-memory LoRA fine-tuning, with free notebooks.'],
+  ['Hugging Face TRL','https://github.com/huggingface/trl','Fine-tuning','Repo',['mle'],'SFT, DPO and GRPO training in a few lines.'],
+  ['Hugging Face smol course','https://github.com/huggingface/smol-course','Fine-tuning','Course',['mle'],'Practical course on aligning small models.'],
+  ['nanochat (Karpathy)','https://github.com/karpathy/nanochat','Deep learning','Repo',['mle'],'Train a small ChatGPT-style model end to end.'],
+  ['nanoGPT (Karpathy)','https://github.com/karpathy/nanoGPT','Deep learning','Repo',['mle'],'The simplest repo for training GPTs.'],
+  ['LLM course (Maxime Labonne)','https://github.com/mlabonne/llm-course','LLM basics','Course',['mle','aie'],'A roadmap with notebooks from fundamentals to deployment.'],
+  ['AI Engineering book resources (Chip Huyen)','https://github.com/chiphuyen/aie-book','Production','Book',['aie','aipm'],'Free companion notes and resources for the book.'],
+  ['DeepLearning.AI short courses','https://www.deeplearning.ai/short-courses/','Agents','Course',[],'One-hour courses, many built with the teams behind the tools.']
 ];
 
 /* Projects: [title, level, roles, what it is, what it proves, stack] */
@@ -778,7 +854,13 @@ const PJ = [
   ['LLM + verifier search loop','Advanced',['mle','aie'],'A mini AlphaEvolve: generate code, score it automatically, evolve the best.','Research taste and systems thinking.','Python, a fast evaluator'],
   ['Eval platform for a team','Advanced',['aie','aipm'],'Datasets, graders, CI runs and a dashboard of regressions.','You raise the bar for a whole team.','Inspect or custom, CI'],
   ['Context engine for long tasks','Advanced',['aie'],'Compaction, memory notes and sub-agents for tasks over 100 steps.','Context engineering in practice.','Any model API, a tracing tool'],
-  ['AI strategy report for one industry','Advanced',['cons','aipm'],'A 10-page report with use cases, costs, risks and a roadmap.','A credible point of view.','Research, interviews, a deck']
+  ['AI strategy report for one industry','Advanced',['cons','aipm'],'A 10-page report with use cases, costs, risks and a roadmap.','A credible point of view.','Research, interviews, a deck'],
+  ['MCP server for a real API','Starter',['aie','fde'],'Wrap a public API (GitHub, Notion, a weather API) as an MCP server and use it from a chat client.','You can connect models to real systems safely.','MCP SDK, Python or TypeScript'],
+  ['Run a model locally and benchmark it','Starter',['mle','aie'],'Run a small open model with llama.cpp and compare quality, speed and memory across quantisation levels.','You understand the cost and quality trade-offs.','llama.cpp, a small eval set'],
+  ['Eval suite in CI','Intermediate',['aie','aipm'],'Add promptfoo or DeepEval tests to an LLM app so every pull request shows a pass rate.','You ship changes with evidence.','promptfoo or DeepEval, GitHub Actions'],
+  ['Long context vs RAG shoot-out','Intermediate',['aie','mle','aipm'],'Answer questions over a 300-page document with full long context and with RAG; compare accuracy, latency and cost.','You choose architecture with data.','Gemini or Claude, a vector store, an eval set'],
+  ['Self-optimising prompt pipeline','Advanced',['aie','mle'],'Replace a hand-written prompt with a DSPy program and show the metric improve after optimisation.','You treat prompts as code you can optimise.','DSPy, a labelled dataset'],
+  ['Traced production agent','Advanced',['aie','fde'],'Deploy an agent with full tracing, cost per run, and a dashboard of failures you fixed.','You can run AI in production, not just demo it.','Langfuse, any agent framework']
 ];
 
 /* Interview questions: [role or 'all', round, question, answer] */
@@ -805,6 +887,16 @@ const QB = [
   ['ana','SQL','Find each user\'s second purchase date.','Use ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY purchased_at) and filter where the row number equals 2.'],
   ['ana','Stats','An A/B test shows +3% conversion with p = 0.04. Ship it?','Check it was pre-registered, sample size and duration, novelty effects, guardrail metrics and multiple comparisons. If clean, yes, and keep monitoring.'],
   ['ana','Case','How would you check if LLM-labelled tickets are accurate?','Hand-label a random sample, compute precision and recall per label, inspect confusion, refine the prompt or labels, and re-check on a fresh sample.'],
+  ['aie','System design','What is MCP and when would you use it instead of plain function calling?','MCP standardises how tools, data and prompts are exposed to any model or client. Use it when the same tools must work across apps or agents, or when other teams provide tools. For a single app with a few functions, plain function calling is simpler.'],
+  ['aie','Concepts','Long context or RAG: how do you decide?','Long context is simpler and can be more accurate for a few large documents, but costs more per call and is slower. RAG scales to huge corpora, keeps cost low and allows permissions and freshness. Measure both on your eval set; context caching can change the maths.'],
+  ['aie','Evals','How do you evaluate a RAG system?','Separate retrieval and generation. Retrieval: recall@k and MRR on labelled question-to-passage pairs. Generation: faithfulness to retrieved context, answer relevance and correctness, using code checks and a calibrated LLM judge. Track latency and cost too.'],
+  ['aie','Concepts','What is prompt caching and when does it help?','The provider stores the processed prefix of a prompt so repeated calls with the same prefix are cheaper and faster. It helps with long system prompts, documents or tool definitions reused across many requests. Put stable content first and variable content last.'],
+  ['aie','Safety','How do you defend an agent against prompt injection?','Treat tool outputs and retrieved text as untrusted data, keep instructions and data separate, restrict tools to least privilege, require confirmation for risky actions, filter outputs, and red-team with injection test cases in your eval suite.'],
+  ['mle','Concepts','What is quantisation and what does it cost you?','Storing weights (and sometimes activations) in fewer bits, like INT8 or 4-bit, to cut memory and speed up inference. The cost is some quality loss, which depends on the method and model; always re-run your evals after quantising.'],
+  ['mle','Concepts','Explain DPO in one minute.','Direct Preference Optimisation trains a model on pairs of preferred and rejected answers with a simple classification-style loss, skipping the separate reward model and RL loop of RLHF. It is simpler and more stable, and widely used for alignment fine-tuning.'],
+  ['aipm','Product sense','How would you price an AI feature with variable cost per use?','Estimate cost per task at the 50th and 95th percentile, set usage tiers or credits so heavy users pay more, keep a margin buffer for model price changes, and track gross margin per user after launch.'],
+  ['fde','Customer','A pilot is technically working but the customer is not using it. What do you do?','Talk to the actual users, watch them work, find the friction (trust, workflow fit, latency, access), fix the top blocker, add a champion, and agree on one usage metric to review weekly.'],
+  ['ana','Case','How would you measure whether an AI writing assistant saves time?','Define the task, measure time-to-complete and edit distance before and after with a control group, check quality with blind reviews, and watch for adoption and retention, not just one-off usage.'],
   ['all','Behavioural','Tell me about an AI project that didn\'t work.','Use STAR: the goal, what you tried, how you measured it, why it failed, and what you changed. Show you learned from evals, not opinions.']
 ];
 
@@ -872,7 +964,7 @@ Happy to share more or do a quick call. Thanks for your time.
 
 const STATUSES = ['Wishlist','Applied','Screen','Interview','Offer','Rejected'];
 const STATUS_COLORS = ['#c9b8ec','#4f7df5','#f7e27c','#d3e0bd','#3f9d5b','#f5b9b4'];
-const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['interview','Interview'],['tracker','Tracker'],['pro','Go Pro']];
+const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['interview','Interview'],['tracker','Tracker'],['contribute','Contribute'],['pro','Go Pro']];
 
 /* =========================================================
    STATE (localStorage)
@@ -1189,7 +1281,7 @@ function locked(content, what) {
 function renderPricing() {
   $('#curSeg').replaceChildren(...[['usd','USD'],['inr','INR']].map(([k, l]) => el('button', {'aria-pressed': String(ui.cur === k), onclick: () => { ui.cur = state.cur = k; save(); renderPro(); }}, l)));
   const p = CONFIG.prices[ui.cur];
-  const free = ['Roadmaps for 6 roles','12 company playbooks','Curated free resources','Project ideas and tracker',`${CONFIG.freeJobs} fresh roles a week`,`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
+  const free = ['Roadmaps for 6 roles',`${PB.length} company playbooks`,'Curated free resources','Project ideas and tracker',`${CONFIG.freeJobs} fresh roles a week`,`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
   const pro = ['Full weekly job feed with "why you fit"','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
   const card = (name, amt, per, list, btn, opts = {}) => el('div', {class:'price' + (opts.best ? ' best' : '')},
     opts.tag ? el('span', {class:'tagline', text:opts.tag}) : null,
@@ -1433,18 +1525,96 @@ function renderVersus() {
 function renderPro() { renderVersus(); renderPricing(); renderProFeature(); }
 
 /* =========================================================
+   CONTRIBUTE
+   ========================================================= */
+const CB = {
+  res: {label:'Resource', arr:'RES', fields:[['title','Title','Building effective agents'],['url','Link to the original','https://'],['topic','Topic',null,'topic'],['format','Format',null,'format'],['note','One-line note','Workflows vs agents, and when to use each.',null,true]]},
+  pb: {label:'Playbook', arr:'PB', fields:[['co','Company','Anthropic'],['topic','What they are known for','Context engineering'],['tag','Filter tag',null,'tag'],['why','Why it matters for getting hired','Two sentences.',null,true,'textarea'],['learn','What to learn (one per line)','Concept one\nConcept two',null,true,'textarea'],['links','Links (title | url, one per line)','Primary source | https://...',null,true,'textarea']]},
+  pj: {label:'Project', arr:'PJ', fields:[['title','Project title','Eval suite in CI'],['level','Level',null,'level'],['what','What you build','Add LLM tests so every PR shows a pass rate.',null,true],['proves','What it proves','You ship changes with evidence.',null,true],['stack','Stack','promptfoo, GitHub Actions',null,true]]},
+  qb: {label:'Interview question', arr:'QB', fields:[['round','Round',null,'round'],['q','Question','When would you use an agent instead of a workflow?',null,true,'textarea'],['a','Model answer (2 to 4 sentences)','The key ideas a strong candidate would say.',null,true,'textarea']]}
+};
+ui.cbType = 'res'; ui.cbRoles = [];
+const jsStr = v => "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'";
+const jsArr = a => '[' + a.map(jsStr).join(',') + ']';
+function cbOptions(kind) {
+  if (kind === 'topic') return [...new Set(RES.map(r => r[2]))].sort();
+  if (kind === 'format') return ['Course','Docs','Article','Video','Book','Podcast','Repo'];
+  if (kind === 'tag') return [...new Set(PB.map(p => p.tag))];
+  if (kind === 'level') return ['Starter','Intermediate','Advanced'];
+  if (kind === 'round') return [...new Set(QB.map(q => q[1]))];
+  return [];
+}
+function renderContribute() {
+  $('#cbSeg').replaceChildren(...Object.entries(CB).map(([k, v]) => el('button', {'aria-pressed': String(ui.cbType === k), type:'button', onclick: () => { ui.cbType = k; ui.cbRoles = []; renderContribute(); }}, v.label)));
+  const t = CB[ui.cbType];
+  $('#cbArr').textContent = t.arr;
+  $('#cbFields').replaceChildren(...t.fields.map(([id, label, ph, opts, wide, kind]) => {
+    const input = opts ? el('select', {id:'cb-' + id}, cbOptions(opts).map(o => el('option', {value:o, text:o})), opts === 'topic' ? el('option', {value:'__new', text:'Something else…'}) : null)
+      : kind === 'textarea' ? el('textarea', {id:'cb-' + id, rows: id === 'learn' || id === 'links' ? 4 : 3, placeholder:ph})
+      : el('input', {id:'cb-' + id, placeholder:ph, type: id === 'url' ? 'url' : 'text'});
+    const f = el('div', {class:'field', style: wide ? 'grid-column:1/-1' : ''}, el('label', {for:'cb-' + id, text:label}), input);
+    if (opts === 'topic') { const other = el('input', {id:'cb-topicNew', placeholder:'New topic name', hidden:true, style:'margin-top:8px'}); input.addEventListener('change', () => other.hidden = input.value !== '__new'); f.append(other); }
+    return f;
+  }));
+  renderCbRoles();
+  $('#cbErr').textContent = ''; $('#cbActions').hidden = true; $('#cbOut').textContent = 'Fill in the form to see your entry here.';
+}
+function renderCbRoles() {
+  const roles = ui.cbType === 'qb' ? [['all','Any role'], ...ROLES.map(r => [r.id, r.name])] : ROLES.map(r => [r.id, r.name]);
+  $('#cbRoles').replaceChildren(...roles.map(([id, name]) => el('button', {type:'button', class:'chip' + (ui.cbRoles.includes(id) ? ' sage' : ''), style:'border:1px solid var(--line);cursor:pointer', 'aria-pressed': String(ui.cbRoles.includes(id)),
+    onclick: () => { if (ui.cbType === 'qb') ui.cbRoles = [id]; else ui.cbRoles = ui.cbRoles.includes(id) ? ui.cbRoles.filter(x => x !== id) : [...ui.cbRoles, id]; renderCbRoles(); }}, (ui.cbRoles.includes(id) ? '✓ ' : '+ ') + name)));
+}
+function cbBuild() {
+  const v = id => ($('#cb-' + id)?.value || '').trim();
+  const t = CB[ui.cbType]; const missing = t.fields.filter(([id]) => !v(id)).map(f => f[1]);
+  if (missing.length) return {err: 'Please fill in: ' + missing.join(', ') + '.'};
+  if (ui.cbType === 'qb' && !ui.cbRoles.length) return {err: 'Pick a role (or "Any role").'};
+  if (ui.cbType === 'res') {
+    if (!safeUrl(v('url'))) return {err: 'The link must start with https://'};
+    if (RES.some(r => r[1].replace(/\/$/, '') === v('url').replace(/\/$/, ''))) return {err: 'That link is already on the list. Thanks!'};
+    const topic = v('topic') === '__new' ? v('topicNew') : v('topic'); if (!topic) return {err: 'Name the new topic.'};
+    return {code: `[${jsStr(v('title'))},${jsStr(v('url'))},${jsStr(topic)},${jsStr(v('format'))},${jsArr(ui.cbRoles)},${jsStr(v('note'))}],`, title: v('title')};
+  }
+  if (ui.cbType === 'pb') {
+    const links = v('links').split('\n').map(l => l.split('|').map(x => x.trim())).filter(l => l[0]);
+    if (!links.length || links.some(l => l.length < 2 || !safeUrl(l[1]))) return {err: 'Write each link as: title | https://...'};
+    const learn = v('learn').split('\n').map(x => x.trim()).filter(Boolean);
+    const mono = v('co').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    return {code: `{co:${jsStr(v('co'))}, topic:${jsStr(v('topic'))}, mono:${jsStr(mono)}, c:'#e6eedb', roles:${jsArr(ui.cbRoles)}, tag:${jsStr(v('tag'))},\n why:${jsStr(v('why'))},\n learn:${jsArr(learn)},\n links:[${links.map(([a, b]) => `[${jsStr(a)},${jsStr(b)}]`).join(',')}]},`, title: v('co') + ': ' + v('topic')};
+  }
+  if (ui.cbType === 'pj') return {code: `[${jsStr(v('title'))},${jsStr(v('level'))},${jsArr(ui.cbRoles)},${jsStr(v('what'))},${jsStr(v('proves'))},${jsStr(v('stack'))}],`, title: v('title')};
+  return {code: `[${jsStr(ui.cbRoles[0])},${jsStr(v('round'))},${jsStr(v('q'))},${jsStr(v('a'))}],`, title: v('q').slice(0, 60)};
+}
+$('#cbForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const r = cbBuild(); if (r.err) { $('#cbErr').textContent = r.err; $('#cbActions').hidden = true; return; }
+  const t = CB[ui.cbType]; $('#cbErr').textContent = ''; $('#cbOut').textContent = r.code; $('#cbActions').hidden = false;
+  const base = 'https://github.com/' + CONFIG.repo;
+  const body = `**Type:** ${t.label} (add to \`${t.arr}\` in index.html)\n\n\`\`\`js\n${r.code}\n\`\`\`\n\n_Submitted from the site's Add to the list form._`;
+  $('#cbIssue').href = `${base}/issues/new?title=${encodeURIComponent(`Add ${t.label.toLowerCase()}: ${r.title}`)}&body=${encodeURIComponent(body)}&labels=content`;
+  $('#cbEdit').href = `${base}/edit/main/index.html`;
+});
+$('#cbForm').addEventListener('reset', () => { ui.cbRoles = []; setTimeout(renderContribute); });
+$('#cbCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#cbOut').textContent); toast('Entry copied'); } catch { toast('Copy failed. Select the text instead.'); } });
+function addOne(type) { ui.cbType = type; ui.cbRoles = []; renderContribute(); state.tab = 'contribute'; save(); renderTabs(); showView(); document.querySelector('main').scrollIntoView({behavior:'smooth'}); }
+
+/* =========================================================
    BOOT
    ========================================================= */
-function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); }
+function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); }
 if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
 const jump = tab => { state.tab = tab; save(); renderTabs(); showView(); document.querySelector('main').scrollIntoView({behavior:'smooth'}); };
 $('#ctaStart').addEventListener('click', () => jump('roadmap'));
 $('#ctaPro').addEventListener('click', () => jump('pro'));
 $('#ctaPlay').addEventListener('click', () => jump('playbooks'));
+document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); addOne(b.dataset.add); }));
 (() => {
   const pts = []; for (let i = 0; i < 36; i++) { const r = i % 2 ? 43 : 50, a = Math.PI * i / 18; pts.push((50 + r * Math.cos(a)).toFixed(2) + ',' + (50 + r * Math.sin(a)).toFixed(2)); }
   $('#stickerStar').setAttribute('points', pts.join(' '));
+  document.querySelectorAll('.pbCount').forEach(n => n.textContent = PB.length);
+  document.querySelectorAll('.pbMore').forEach(n => n.textContent = PB.length - 4);
+  document.querySelector('.marquee').setAttribute('aria-label', 'Playbooks from ' + [...new Set(PB.map(p => p.co))].join(', '));
   const items = PB.map(p => [el('span', {}, p.co, el('em', {text:p.topic})), el('span', {class:'star', text:'✦'})]).flat();
   $('#marquee').append(...items, ...items.map(n => n.cloneNode(true)));
 })();
