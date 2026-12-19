@@ -1653,7 +1653,7 @@ function resumeBox(onChange, opts = {}) {
             el('div', {class:'row'}, el('button', {class:'btn sm', type:'button', onclick: () => input.click()}, 'Replace'), el('button', {class:'btn sm ghost-rose', type:'button', onclick: () => { resume.name = ''; resume.text = ''; localStorage.removeItem(RES_KEY); draw(); onChange && onChange(); }}, 'Remove')))
         : el('div', {class:'drop', tabindex:'0', role:'button', 'aria-label':'Upload your resume', onclick: () => input.click(), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } }},
             el('span', {style:'font-size:30px', text:'📄'}), el('b', {text:'Upload your resume'}), el('span', {class:'small muted', text:'PDF, Word (.docx) or text. Drop it here or click. It never leaves your browser.'})),
-      input, msg, paste);
+      input, msg, opts.paste === false ? null : paste);
   };
   box.addEventListener('dragover', e => { e.preventDefault(); box.classList.add('over'); });
   box.addEventListener('dragleave', () => box.classList.remove('over'));
@@ -1675,8 +1675,11 @@ function matchResume(text, job) {
   const kws = (job.kw || []).filter(([l]) => termRx(l));
   const has = l => termRx(l)[1].test(text);
   const hit = kws.filter(([l]) => has(l)), miss = kws.filter(([l]) => !has(l));
-  const total = kws.reduce((s, k) => s + k[1], 0) || 1;
-  const kwScore = hit.reduce((s, k) => s + k[1], 0) / total;
+  // Hard skills count more than soft ones; a gentle curve so a strong partial match isn't punished
+  const GW = {'Ways of working':0.5, Customer:0.8, Product:0.9};
+  const wt = ([l, w]) => w * (GW[termRx(l)[2]] || 1.5);
+  const total = kws.reduce((s, k) => s + wt(k), 0) || 1;
+  const kwScore = Math.pow(hit.reduce((s, k) => s + wt(k), 0) / total, 0.75);
   const titleWords = String(job.title).toLowerCase().replace(/[^a-z0-9+ ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(senior|junior|staff|principal|lead|manager|engineer|the|and|for|with|iii|ii)$/.test(w));
   const low = text.toLowerCase(); const titleHit = titleWords.filter(w => low.includes(w));
   const titleScore = titleWords.length ? titleHit.length / titleWords.length : 0.5;
@@ -1689,7 +1692,8 @@ function matchResume(text, job) {
   const years = [...text.matchAll(/(19|20)\d{2}/g)].map(m => +m[0]).filter(y => y <= new Date().getFullYear());
   const span = years.length ? new Date().getFullYear() - Math.min(...years) : 0;
   const tips = [];
-  if (miss.length) tips.push(`Add the missing keywords you really have, inside the bullet where you used them: ${miss.slice(0, 4).map(m => m[0]).join(', ')}. Recruiters and ATS filters search for these exact words.`);
+  const topMiss = [...miss].sort((a, b) => wt(b) - wt(a));
+  if (miss.length) tips.push(`Add the missing keywords you really have, inside the bullet where you used them: ${topMiss.slice(0, 4).map(m => m[0]).join(', ')}. Recruiters and ATS filters search for these exact words.`);
   if (titleScore < 0.5) tips.push(`Echo the job title. Put "${job.title.replace(/\s*[-–,(].*$/, '')}" or the closest honest version in your headline or summary.`);
   if (metrics < 4) tips.push(`Only ${metrics} number${metrics === 1 ? '' : 's'} found. Add results to your bullets: % improved, latency cut, users served, money saved.`);
   for (const [s, ok] of Object.entries(sections)) if (!ok) tips.push(`Add a clear "${s[0].toUpperCase() + s.slice(1)}" section heading so ATS parsers find it.`);
@@ -1699,7 +1703,7 @@ function matchResume(text, job) {
   if (words > 1100) tips.push(`Your resume is ${words} words. Cut to one or two pages and lead with the work closest to this job.`);
   if (words < 250) tips.push(`Your resume is short (${words} words). Add 3 to 5 bullets per role with what you built and the result.`);
   const groups = {}; for (const [l] of miss) { const g = termRx(l)[2]; (groups[g] = groups[g] || []).push(l); }
-  return {score, hit, miss, tips, groups, metrics, sections, words};
+  return {score, hit, miss: topMiss, tips, groups, metrics, sections, words};
 }
 
 ui.matchSrc = ui.matchSrc || ''; ui.matchJD = ''; ui.matchJDTitle = '';
