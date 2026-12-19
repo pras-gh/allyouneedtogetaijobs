@@ -29,13 +29,13 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 - **Apply:** job boards (global + India), resume and portfolio checklists, outreach templates with one-click copy
 - **Interview:** typical rounds per role and a randomised question drill with answers
 - **Tracker:** application tracker with a funnel view and CSV export (stored in your browser only)
-- **Go Pro ($9/month or $29 lifetime, ₹399 / ₹1,499 in India):** a weekly job feed with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
+- **Go Pro ($9/month or $29/year, ₹399/month or ₹1,499/year in India):** a weekly job feed with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
 
 ## Turning on payments
 
 Everything Pro is configured in the `CONFIG` block at the top of the script in `index.html`:
 
-1. Create two products (monthly and lifetime) in Lemon Squeezy (or Gumroad, or Razorpay payment pages for India) and paste the checkout links into `CONFIG.checkout`. Until you do, the buy buttons send people to the waitlist.
+1. Create two subscription products (monthly and yearly) in Lemon Squeezy (or Gumroad, or Razorpay payment pages for India) and paste the checkout links into `CONFIG.checkout`. Until you do, the buy buttons send people to the waitlist.
 2. Licenses: with Lemon Squeezy, turn on license keys for both products. The site checks keys against Lemon Squeezy's public license API. For other providers, put keys you issue into `CONFIG.manualKeys`.
 3. Waitlist: create a free Formspree or Tally form and paste its endpoint into `CONFIG.waitlistEndpoint`.
 4. Community: paste your Discord, WhatsApp or Slack invite into `CONFIG.communityUrl`. Only Pro users see it.

@@ -506,14 +506,14 @@ const CONFIG = {
   // Checkout links from Lemon Squeezy, Gumroad or Razorpay payment pages.
   // Leave empty and the buy buttons send people to the waitlist instead.
   checkout: {
-    usd: { monthly: '', lifetime: '' },   // e.g. 'https://yourstore.lemonsqueezy.com/buy/xxxx'
-    inr: { monthly: '', lifetime: '' }    // e.g. 'https://rzp.io/l/xxxx'
+    usd: { monthly: '', yearly: '' },   // e.g. 'https://yourstore.lemonsqueezy.com/buy/xxxx'
+    inr: { monthly: '', yearly: '' }    // e.g. 'https://rzp.io/l/xxxx'
   },
   // What a typical bootcamp or cohort charges, shown struck through in the hero
   bootcampPrice: { usd: '$60', inr: '₹5,000' },
   prices: {
-    usd: { monthly: '$9', lifetime: '$29', symbol: '$' },
-    inr: { monthly: '₹399', lifetime: '₹1,499', symbol: '₹' }
+    usd: { monthly: '$9', yearly: '$29', symbol: '$' },
+    inr: { monthly: '₹399', yearly: '₹1,499', symbol: '₹' }
   },
   // 'lemonsqueezy' checks license keys against Lemon Squeezy's public license API.
   // Anything else accepts keys listed in manualKeys (fine for a small first batch).
@@ -1269,7 +1269,7 @@ function paywall(what) {
   return el('div', {class:'paywall'}, el('div', {},
     el('span', {class:'badge-pro', style:'justify-self:center', text:'PRO'}),
     el('b', {text:'Unlock ' + what}),
-    el('p', {class:'small muted', style:'margin:0', text:`${p.monthly}/month or ${p.lifetime} once. Cancel any time.`}),
+    el('p', {class:'small muted', style:'margin:0', text:`${p.monthly}/month or ${p.yearly}/year (save ${yearlySaving(p)}%). Cancel any time.`}),
     el('button', {class:'btn primary', onclick: () => buy('monthly')}, `Get Pro for ${p.monthly}`),
     el('button', {class:'btn sm', onclick: () => { state.tab = 'pro'; save(); renderTabs(); showView(); window.scrollTo({top: $('#pricing').offsetTop - 120, behavior:'smooth'}); }}, 'See what\'s included')));
 }
@@ -1278,6 +1278,8 @@ function locked(content, what) {
   return box;
 }
 
+const priceNum = s => Number(String(s).replace(/[^0-9.]/g, ''));
+const yearlySaving = p => Math.round(100 * (1 - priceNum(p.yearly) / (12 * priceNum(p.monthly))));
 function renderPricing() {
   $('#curSeg').replaceChildren(...[['usd','USD'],['inr','INR']].map(([k, l]) => el('button', {'aria-pressed': String(ui.cur === k), onclick: () => { ui.cur = state.cur = k; save(); renderPro(); }}, l)));
   const p = CONFIG.prices[ui.cur];
@@ -1292,7 +1294,7 @@ function renderPricing() {
   $('#pricing').replaceChildren(
     card('Free', CONFIG.prices[ui.cur].symbol + '0', 'forever', free.map(t => [t]), el('button', {class:'btn', onclick: () => { state.tab = 'roadmap'; save(); renderTabs(); showView(); window.scrollTo({top:0, behavior:'smooth'}); }}, 'Start free')),
     card('Pro monthly', p.monthly, '/ month', pro.map(t => [t]), el('button', {class:'btn primary', onclick: () => buy('monthly')}, isPro() ? 'You have Pro' : `Get Pro for ${p.monthly}`), {best:true, tag:'Most popular'}),
-    card('Pro lifetime', p.lifetime, 'one time', [...pro.map(t => [t]), ['Every future update']], el('button', {class:'btn dark', onclick: () => buy('lifetime')}, `Pay ${p.lifetime} once`), {tag:'Best value'}));
+    card('Pro yearly', p.yearly, '/ year', [[`Save ${yearlySaving(p)}% vs monthly`], ...pro.map(t => [t])], el('button', {class:'btn dark', onclick: () => buy('yearly')}, `Get a year for ${p.yearly}`), {tag:`Best value · save ${yearlySaving(p)}%`}));
   $('#licMsg').textContent = state.license ? 'Pro is unlocked on this browser.' : '';
 }
 
