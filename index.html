@@ -1436,7 +1436,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 Object.assign(ui, {cur: state.cur || (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Calcutta' || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Kolkata' ? 'inr' : 'usd'), proTab:'jobs', mockIdx:-1, mockResult:null, resumeResult:null, pjOpen:0});
 state.skills ||= []; state.rubric ||= {}; state.mock ||= {day:'', n:0, scores:[]};
 
-function goWaitlist(msg) { state.tab = 'pro'; save(); renderTabs(); showView(); $('#waitlist').scrollIntoView({behavior:'smooth', block:'center'}); $('#wlEmail').focus({preventScroll:true}); if (msg) toast(msg); }
+function goWaitlist(msg) {
+  if (!waitlistOn()) return toast('Checkout opens very soon. Please check back!');
+  state.tab = 'pro'; save(); renderTabs(); showView(); $('#waitlist').scrollIntoView({behavior:'smooth', block:'center'}); $('#wlEmail').focus({preventScroll:true}); if (msg) toast(msg); }
 function buy(plan) {
   let url = safeUrl(CONFIG.checkout[ui.cur][plan]);
   // With accounts on, buy while logged in so the payment webhook can switch Pro on for this email
@@ -1499,15 +1501,35 @@ $('#licForm').addEventListener('submit', async e => {
   if (ok) { state.license = key; save(); renderAll(); toast('Pro unlocked'); }
   else msg.textContent = 'That key didn\'t work. Copy it exactly from your receipt email.';
 });
+/* Waitlist: saved in Supabase (public.waitlist) when accounts are connected, else posted to CONFIG.waitlistEndpoint.
+   With neither, the waitlist card is hidden so visitors never see a broken form. */
+const waitlistOn = () => authOn() || !!CONFIG.waitlistEndpoint;
+async function joinWaitlist(email, source = 'site') {
+  email = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return {ok:false, msg:'Please enter a valid email.'};
+  if (authOn()) {
+    let tries = 0; while (!auth.sb && !auth.ready && tries++ < 20) await new Promise(r => setTimeout(r, 150));   // wait for the client to load
+    if (auth.sb) {
+      const {error} = await auth.sb.from('waitlist').insert({email, role: roleName(state.role), source});
+      if (!error || /duplicate|unique|23505/i.test(error.message + (error.code || ''))) return {ok:true, again: !!error};
+      if (!CONFIG.waitlistEndpoint) return {ok:false, msg:'Something went wrong. Please try again in a minute.'};
+    }
+  }
+  if (CONFIG.waitlistEndpoint) {
+    try {
+      const r = await fetch(CONFIG.waitlistEndpoint, {method:'POST', headers:{Accept:'application/json'}, body: new URLSearchParams({email, role: roleName(state.role), source})});
+      if (r.ok) return {ok:true};
+    } catch {}
+  }
+  return {ok:false, msg:'Something went wrong. Please try again in a minute.'};
+}
 $('#wlForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const email = $('#wlEmail').value.trim(); const msg = $('#wlMsg');
-  if (!CONFIG.waitlistEndpoint) { msg.textContent = 'The waitlist isn\'t connected yet. Please check back soon.'; return; }
-  try {
-    const r = await fetch(CONFIG.waitlistEndpoint, {method:'POST', headers:{Accept:'application/json'}, body: new URLSearchParams({email, role: roleName(state.role), source:'aijobs'})});
-    if (!r.ok) throw 0;
-    msg.textContent = 'You\'re on the list. Watch your inbox for the first job drop.'; e.target.reset();
-  } catch { msg.textContent = 'Something went wrong. Please try again.'; }
+  const msg = $('#wlMsg'); const btn = e.target.querySelector('button'); btn.disabled = true; msg.textContent = 'Adding you…';
+  const r = await joinWaitlist($('#wlEmail').value, 'pro-waitlist'); btn.disabled = false;
+  if (!r.ok) return msg.textContent = r.msg;
+  msg.textContent = r.again ? 'You\'re already on the list. We\'ll be in touch soon.' : 'You\'re on the list! Watch your inbox for early-bird pricing.';
+  e.target.reset(); track('join_waitlist');
 });
 
 /* ---- feature: job feed ---- */
@@ -2234,7 +2256,7 @@ $('#refForm').addEventListener('submit', async e => {
   const row = {display_name:v('name'), company:v('co'), team:v('team'), roles:ui.rfRoles, location:v('loc'), levels:v('lvl'), looking_for:v('look')};
   if (!refLive()) {
     if (!/^\S+@\S+\.\S+$/.test(v('email'))) return err.textContent = 'Add your email so we can send your wizard invite.';
-    if (!CONFIG.waitlistEndpoint) return err.textContent = 'Wizard sign-ups open very soon. Please check back!';
+    if (!waitlistOn()) return err.textContent = 'Wizard sign-ups open very soon. Please check back!';
     err.textContent = 'Sending…';
     try {
       const r = await fetch(CONFIG.waitlistEndpoint, {method:'POST', headers:{Accept:'application/json'}, body: new URLSearchParams({...row, roles: row.roles.join(','), email:v('email'), source:'aijobs-wizard'})});
@@ -2388,8 +2410,8 @@ ui.admQ = '';
 async function renderAdmin() {
   const box = $('#adminBody'); if (!box) return;
   if (!access.admin) return box.replaceChildren(el('p', {class:'muted', text:'Admins only.'}));
-  const [ents, res] = await Promise.all([auth.sb.from('entitlements').select('*').order('updated_at', {ascending:false}), auth.sb.rpc('experiment_results')]);
-  const rows = ents.data || []; const results = res.data || [];
+  const [ents, res, wl] = await Promise.all([auth.sb.from('entitlements').select('*').order('updated_at', {ascending:false}), auth.sb.rpc('experiment_results'), auth.sb.from('waitlist').select('*').order('created_at', {ascending:false})]);
+  const rows = ents.data || []; const results = res.data || []; const waiting = wl.data || [];
   const v = id => $('#' + id).value.trim();
   // Grant form
   const grant = el('form', {class:'white grid', style:'gap:12px'},
@@ -2466,9 +2488,17 @@ async function renderAdmin() {
       el('div', {class:'row'}, el('button', {class:'btn sm', onclick: async () => { const {error} = await auth.sb.from('experiments').update({enabled:!x.enabled}).eq('key', x.key); if (error) return toast('Couldn\'t update'); await loadAccess(); renderAdmin(); }}, x.enabled ? 'Pause' : 'Resume')));
   });
   box.replaceChildren(
-    el('div', {class:'stats', style:'margin-bottom:18px'}, ...[['💳', counts.paid, 'Paying users'], ['🎁', counts.granted, 'Granted Pro'], ['🧪', counts.flagged, 'Beta testers'], ['🔬', access.experiments.filter(x => x.enabled).length, 'Tests running']].map(([e, n, l]) => el('div', {class:'stat'}, el('span', {style:'font-size:30px', text:e}), el('div', {}, el('b', {text:String(n)}), el('em', {text:l}))))),
+    el('div', {class:'stats', style:'margin-bottom:18px'}, ...[['💳', counts.paid, 'Paying users'], ['🎁', counts.granted, 'Granted Pro'], ['📬', waiting.length, 'On the waitlist'], ['🔬', access.experiments.filter(x => x.enabled).length, 'Tests running']].map(([e, n, l]) => el('div', {class:'stat'}, el('span', {style:'font-size:30px', text:e}), el('div', {}, el('b', {text:String(n)}), el('em', {text:l}))))),
     el('div', {class:'grid g2', style:'align-items:start'}, grant,
       el('div', {class:'white grid', style:'gap:12px'}, el('h3', {class:'h', style:'font-size:26px', text:`Who has access (${rows.length})`}), q, listBox)),
+    el('div', {class:'white grid', style:'gap:12px;margin-top:18px'},
+      el('div', {class:'row', style:'justify-content:space-between'}, el('h3', {class:'h', style:'font-size:26px', text:`Waitlist (${waiting.length})`}),
+        waiting.length ? el('button', {class:'btn sm dark', onclick: () => {
+          const csv = 'email,role,source,joined\n' + waiting.map(w => [w.email, w.role, w.source, w.created_at].map(x => '"' + String(x || '').replace(/"/g, '""') + '"').join(',')).join('\n');
+          const a = el('a', {href: URL.createObjectURL(new Blob([csv], {type:'text/csv'})), download:'waitlist.csv'}); document.body.append(a); a.click(); a.remove(); }}, 'Download CSV') : null),
+      waiting.length ? el('div', {class:'grid g3', style:'gap:8px'}, waiting.slice(0, 60).map(w => el('div', {class:'card', style:'padding:10px 14px;gap:2px'}, el('b', {style:'font-size:14px;word-break:break-all', text:w.email}), el('span', {class:'small muted', text:[w.role, w.source, String(w.created_at || '').slice(0, 10)].filter(Boolean).join(' · ')}))))
+        : el('p', {class:'muted', style:'margin:0', text:'No one yet. Sign-ups from the Go Pro page land here.'}),
+      waiting.length > 60 ? el('p', {class:'small muted', style:'margin:0', text:`Showing the newest 60. Download the CSV for all ${waiting.length}.`}) : null),
     el('div', {class:'white grid', style:'gap:12px;margin-top:18px'}, el('h3', {class:'h', style:'font-size:26px', text:'A/B tests'}),
       el('p', {class:'small muted', style:'margin:0', text:'Signed-in users are split by a stable hash of their account, so they always see the same variant. Wired into the page: hero_cta (A = today\'s wording, B = "Get hired faster with Pro", C = price-led). Events logged: exposed, click_pro_cta, view_pricing, click_buy, pro_unlocked.'}),
       expForm, el('div', {class:'grid g3'}, expCards.length ? expCards : [el('p', {class:'muted', text:'No tests yet.'})])));
@@ -2495,6 +2525,7 @@ document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click',
   const items = PB.map(p => [el('span', {}, p.co, el('em', {text:p.topic})), el('span', {class:'star', text:'✦'})]).flat();
   $('#marquee').append(...items, ...items.map(n => n.cloneNode(true)));
 })();
+$('#waitlist').hidden = !waitlistOn();
 renderTabs(); showView(); renderAll(); initAuth(); loadJobs();
 async function loadJobs() {
   try {

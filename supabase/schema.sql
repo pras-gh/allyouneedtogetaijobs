@@ -176,3 +176,19 @@ create or replace function public.experiment_results() returns setof public.exp_
 $$;
 revoke all on function public.experiment_results() from public;
 grant execute on function public.experiment_results() to authenticated;
+
+-- =========================================================
+-- Waitlist: anyone can join (no login needed); only admins can read it.
+-- =========================================================
+create table if not exists public.waitlist (
+  email      text primary key check (email = lower(email) and email like '%_@_%.__%' and char_length(email) <= 200),
+  role       text not null default '' check (char_length(role) <= 60),
+  source     text not null default 'site' check (char_length(source) <= 40),
+  created_at timestamptz not null default now()
+);
+alter table public.waitlist enable row level security;
+revoke all on public.waitlist from anon, authenticated;
+grant insert (email, role, source) on public.waitlist to anon, authenticated;
+create policy "anyone can join the waitlist" on public.waitlist for insert to anon, authenticated with check (true);
+create policy "admins read the waitlist" on public.waitlist for select using (public.is_admin());
+grant select on public.waitlist to authenticated;

@@ -40,7 +40,7 @@ Everything Pro is configured in the `CONFIG` block at the top of the script in `
 
 1. Create two subscription products (monthly and yearly) in Lemon Squeezy (or Gumroad, or Razorpay payment pages for India) and paste the checkout links into `CONFIG.checkout`. Until you do, the buy buttons send people to the waitlist.
 2. Licenses: with Lemon Squeezy, turn on license keys for both products. The site checks keys against Lemon Squeezy's public license API. For other providers, put keys you issue into `CONFIG.manualKeys`.
-3. Waitlist: create a free Formspree or Tally form and paste its endpoint into `CONFIG.waitlistEndpoint`.
+3. Waitlist: once accounts are connected (see below), sign-ups are saved in Supabase (`public.waitlist`) and listed in **Admin → Waitlist**, with a CSV download. If you'd rather use a Formspree or Tally form, paste its endpoint into `CONFIG.waitlistEndpoint`. If neither is set up, the waitlist form stays hidden.
 4. Community: paste your Discord, WhatsApp or Slack invite into `CONFIG.communityUrl`. Only Pro users see it.
 
 To preview everything as a Pro user, open `index.html?pro=preview`.
