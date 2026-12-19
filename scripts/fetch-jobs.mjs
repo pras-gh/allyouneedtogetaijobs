@@ -1,0 +1,130 @@
+// Pulls current AI job postings from the public job-board APIs that companies use for their own
+// careers pages (Greenhouse, Lever, Ashby), keeps roles in India or remote that fit one of the
+// site's six roles, and writes jobs.json. Run by .github/workflows/jobs.yml every day.
+// Usage: node scripts/fetch-jobs.mjs   (Node 20+, no dependencies)
+import { writeFile, readFile } from 'node:fs/promises';
+
+// [display name, ATS, board id]. A board that fails or has moved is skipped and logged.
+// To add a company: find its careers page URL (boards.greenhouse.io/<id>, jobs.lever.co/<id> or jobs.ashbyhq.com/<id>).
+export const COMPANIES = [
+  ['Anthropic', 'greenhouse', 'anthropic'],
+  ['Google DeepMind', 'greenhouse', 'deepmind'],
+  ['Databricks', 'greenhouse', 'databricks'],
+  ['Scale AI', 'greenhouse', 'scaleai'],
+  ['Stripe', 'greenhouse', 'stripe'],
+  ['Vercel', 'greenhouse', 'vercel'],
+  ['xAI', 'greenhouse', 'xai'],
+  ['Glean', 'greenhouse', 'gleanwork'],
+  ['AssemblyAI', 'greenhouse', 'assemblyai'],
+  ['Postman', 'greenhouse', 'postman'],
+  ['Together AI', 'greenhouse', 'togetherai'],
+  ['Runway', 'greenhouse', 'runwayml'],
+  ['Cerebras', 'greenhouse', 'cerebrassystems'],
+  ['CoreWeave', 'greenhouse', 'coreweave'],
+  ['Groww', 'greenhouse', 'groww'],
+  ['PhonePe', 'greenhouse', 'phonepe'],
+  ['Mistral AI', 'lever', 'mistral'],
+  ['Palantir', 'lever', 'palantir'],
+  ['Meesho', 'lever', 'meesho'],
+  ['CRED', 'lever', 'cred'],
+  ['Zeta', 'lever', 'zeta'],
+  ['OpenAI', 'ashby', 'openai'],
+  ['Cohere', 'ashby', 'cohere'],
+  ['Perplexity', 'ashby', 'perplexity'],
+  ['ElevenLabs', 'ashby', 'elevenlabs'],
+  ['LangChain', 'ashby', 'langchain'],
+  ['Cursor', 'ashby', 'cursor'],
+  ['Replit', 'ashby', 'replit'],
+  ['Modal', 'ashby', 'modal'],
+  ['Pinecone', 'ashby', 'pinecone'],
+  ['Notion', 'ashby', 'notion'],
+  ['Supabase', 'ashby', 'supabase'],
+  ['Sierra', 'ashby', 'sierra'],
+  ['Harvey', 'ashby', 'harvey'],
+  ['Sarvam AI', 'ashby', 'sarvam'],
+  ['Hugging Face', 'ashby', 'huggingface']
+];
+
+// Same skill names as SKILLS in index.html
+const SKILL_RX = [
+  ['Python', /\bpython\b/i], ['TypeScript', /\btypescript\b/i], ['SQL', /\bsql\b/i], ['RAG', /\bRAG\b|retrieval/], ['Agents', /\bagent/i],
+  ['Evals', /\bevals?\b|evaluation/i], ['Fine-tuning', /fine-?tun|post-training|\bRLHF\b/i], ['PyTorch', /pytorch/i], ['Serving', /inference|serving|latency/i],
+  ['CUDA', /\bcuda\b|\bgpu kernel|triton\b/i], ['Voice', /\bvoice\b|speech|\baudio\b/i], ['Product', /product manag|roadmap|\bPRD\b/i], ['Strategy', /strategy|stakeholder|go-to-market/i]
+];
+// First match wins. Titles that match none are not AI-career roles we cover (sales, legal, recruiting...).
+const ROLE_RX = [
+  ['fde', /forward[- ]deployed|solutions? (engineer|architect)|customer engineer|deployment (engineer|strategist)|field engineer|implementation engineer|applied (ai )?engineer.*customer/i],
+  ['aipm', /product manager|product lead|head of product|group product/i],
+  ['ana', /data scientist|data analyst|analytics|business intelligence|data engineer|insights/i],
+  ['cons', /consultant|strategist|transformation|engagement manager|ai advisor|solutions consultant/i],
+  ['mle', /machine learning|\bml\b|research (engineer|scientist)|inference|training|pre-?training|post-?training|deep learning|computer vision|\bnlp\b|model|cuda|gpu|kernel/i],
+  ['aie', /\bai\b|llm|genai|generative|agent|applied|software engineer|full[- ]?stack|backend|platform engineer|developer/i]
+];
+const SKIP_RX = /recruit|sales|account (executive|manager)|legal|counsel|finance|accountant|payroll|office|executive assistant|marketing|design(er)?\b|security officer|facilities|people partner|hr\b|talent/i;
+const INDIA_RX = /india|bengaluru|bangalore|mumbai|delhi|gurgaon|gurugram|noida|hyderabad|pune|chennai|kolkata|ahmedabad/i;
+const REMOTE_RX = /remote|anywhere|distributed/i;
+
+const strip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ');
+const day = d => { const t = new Date(d); return isNaN(t) ? '' : t.toISOString().slice(0, 10); };
+async function getJSON(url) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'aijobs-feed/1.0', Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function fromBoard([name, ats, id]) {
+  if (ats === 'greenhouse') {
+    const d = await getJSON(`https://boards-api.greenhouse.io/v1/boards/${id}/jobs?content=true`);
+    return d.jobs.map(j => ({ title: j.title, loc: j.location?.name || '', url: j.absolute_url, posted: day(j.first_published || j.updated_at), text: strip(j.content), pay: '' }));
+  }
+  if (ats === 'lever') {
+    const d = await getJSON(`https://api.lever.co/v0/postings/${id}?mode=json`);
+    return d.map(j => ({ title: j.text, loc: [j.categories?.location, ...(j.categories?.allLocations || []), j.workplaceType === 'remote' ? 'Remote' : ''].filter(Boolean).join(' · '), url: j.hostedUrl, posted: day(j.createdAt), text: j.descriptionPlain + ' ' + strip(j.additionalPlain), pay: j.salaryRange ? `${j.salaryRange.currency} ${j.salaryRange.min}–${j.salaryRange.max}` : '' }));
+  }
+  const d = await getJSON(`https://api.ashbyhq.com/posting-api/job-board/${id}?includeCompensation=true`);
+  return d.jobs.filter(j => j.isListed !== false).map(j => ({ title: j.title, loc: [j.location, ...(j.secondaryLocations || []).map(s => s.location), j.isRemote ? 'Remote' : ''].filter(Boolean).join(' · '), url: j.jobUrl, posted: day(j.publishedAt), text: j.descriptionPlain || strip(j.descriptionHtml), pay: j.compensation?.compensationTierSummary || '' }));
+}
+const shortLoc = loc => {
+  const parts = [...new Set(loc.split(/\s*[·;|]\s*|\s*,\s*(?=[A-Z][a-z]+\s*(?:$|[·;|]))/).map(s => s.trim()).filter(Boolean))];
+  const india = parts.filter(p => INDIA_RX.test(p)); const remote = parts.find(p => REMOTE_RX.test(p));
+  return [...india.slice(0, 2), remote].filter(Boolean).join(' · ').slice(0, 60) || loc.slice(0, 60);
+};
+
+export function pick(name, raw) {
+  const out = [];
+  for (const j of raw) {
+    if (!j.url || !/^https:\/\//.test(j.url) || !j.title || SKIP_RX.test(j.title)) continue;
+    const india = INDIA_RX.test(j.loc);
+    // Remote roles tied to another region ("Remote - US", "Remote, Europe") aren't open to most of our readers
+    const remote = REMOTE_RX.test(j.loc) && !/remote[^·]{0,20}\b(us|usa|united states|canada|uk|united kingdom|europe|emea|americas|north america|latam)\b|\b(us|usa|canada|uk|europe|emea)\b[^·]{0,6}remote/i.test(j.loc);
+    if (!india && !remote) continue;
+    const role = (ROLE_RX.find(([, rx]) => rx.test(j.title)) || [])[0];
+    if (!role) continue;
+    const blob = j.title + ' ' + (j.text || '');
+    const skills = SKILL_RX.filter(([, rx]) => rx.test(blob)).map(([s]) => s).slice(0, 6);
+    out.push([j.title.trim().slice(0, 90), name, shortLoc(j.loc), String(j.pay || '').slice(0, 40), j.posted || '', role, skills.length ? skills : ['Python'], j.url, india ? 'india' : 'remote']);
+  }
+  return out;
+}
+
+async function main() {
+  const all = []; const report = [];
+  const results = await Promise.allSettled(COMPANIES.map(fromBoard));
+  results.forEach((r, i) => {
+    const [name, ats, id] = COMPANIES[i];
+    if (r.status === 'rejected') { report.push(`✗ ${name} (${ats}/${id}): ${r.reason.message}`); return; }
+    const kept = pick(name, r.value); all.push(...kept);
+    report.push(`✓ ${name}: ${r.value.length} open, ${kept.length} kept`);
+  });
+  console.log(report.join('\n'));
+  // Newest first, at most 25 per company so one big board doesn't drown the rest, 300 in total.
+  all.sort((a, b) => b[4].localeCompare(a[4]));
+  const per = {}; const jobs = all.filter(j => (per[j[1]] = (per[j[1]] || 0) + 1) <= 25).slice(0, 300);
+  if (jobs.length < 10) {
+    let prev = 0; try { prev = JSON.parse(await readFile('jobs.json', 'utf8')).jobs.length; } catch {}
+    if (prev > jobs.length) { console.error(`Only ${jobs.length} jobs found (had ${prev}). Keeping the old file.`); process.exit(1); }
+  }
+  const companies = new Set(jobs.map(j => j[1])).size;
+  await writeFile('jobs.json', JSON.stringify({ updated: new Date().toISOString(), companies, jobs }, null, 0) + '\n');
+  console.log(`Wrote ${jobs.length} jobs from ${companies} companies.`);
+}
+if (import.meta.url === `file://${process.argv[1]}`) main();
