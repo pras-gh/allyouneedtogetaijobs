@@ -74,22 +74,6 @@ h1.hook{font-size:clamp(58px,9.6vw,138px);line-height:.92;letter-spacing:-.005em
 .marquee span em{font-style:normal;font-family:var(--body);font-size:15px;color:#b9bec6;text-transform:none;margin-left:8px}
 .marquee .star{color:var(--sun);padding:0}
 @keyframes scroll{to{transform:translateX(-50%)}}
-.made-by{margin-top:56px;background:var(--sage);border-radius:32px;padding:34px 0 26px;overflow:hidden}
-.made-by .made-head{padding:0 34px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
-.made-by .made-head p{margin:6px 0 0;max-width:560px;color:#3d4436}
-.logo-marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.logo-marquee .track{display:flex;align-items:center;gap:22px;width:max-content;animation:scroll 32s linear infinite reverse;padding:6px 0}
-.logo-marquee:hover .track{animation-play-state:paused}
-.logo-chip{display:inline-flex;align-items:center;justify-content:center;height:84px;min-width:220px;padding:0 34px;background:#fff;border-radius:24px;color:#1b1d1f;white-space:nowrap;filter:grayscale(1);opacity:.85;transition:opacity .2s}
-.logo-chip:hover{opacity:1}
-.logo-chip img{max-height:40px;max-width:180px}
-.wm-paypal{font-family:'Fira Sans',sans-serif;font-weight:700;font-style:italic;font-size:36px;letter-spacing:-.02em}
-.wm-wesco{font-family:'Fira Sans',sans-serif;font-weight:700;font-size:32px;letter-spacing:.14em}
-.wm-agency{font-family:var(--head);font-size:30px;text-transform:uppercase}
-.wm-agency i,.wm-yc i{font-style:normal;font-family:var(--body);font-size:15px;font-weight:600;color:var(--mute);margin-left:8px;text-transform:none;letter-spacing:0}
-.wm-yc{font-family:'Fira Sans',sans-serif;font-weight:700;font-size:32px}
-.made-by .fine{padding:0 34px}
-@media (prefers-reduced-motion:reduce){.logo-marquee .track{animation:none;flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){.sticker,.sticker div,.marquee .track{animation:none}.scribble path{animation:none;stroke-dashoffset:0}.hand{animation:none;opacity:1}}
 .role-pick{position:relative;justify-self:end;text-align:right}
 .bubble{display:inline-flex;align-items:center;gap:10px;background:var(--lav);border:0;border-radius:999px;padding:16px 26px;font-size:22px;font-weight:600;cursor:pointer;position:relative}
@@ -271,9 +255,6 @@ textarea.big:focus{border-color:var(--blue)}
   .hero-side{flex-direction:column}
   .sticker{display:none}
   .marquee span{font-size:18px}
-  .logo-chip{height:64px;min-width:150px;padding:0 20px}
-  .wm-paypal,.wm-yc{font-size:26px}.wm-wesco{font-size:22px}.wm-agency{font-size:22px}
-  .made-by .made-head,.made-by .fine{padding:0 20px}
 }
 </style>
 </head>
@@ -470,15 +451,6 @@ textarea.big:focus{border-color:var(--blue)}
   </section>
 </main>
 
-<section class="made-by" aria-labelledby="madeByTitle">
-  <div class="made-head">
-    <div><h2 id="madeByTitle">Made by people from</h2>
-    <p>Built by people who've worked at PayPal and Wesco, founded an AI agency, and built products at YC startups. We made what we wished we'd had.</p></div>
-  </div>
-  <div class="logo-marquee"><div class="track" id="builders"></div></div>
-  <p class="fine">Company names and logos belong to their owners. They show where our team has worked; no affiliation or endorsement is implied.</p>
-</section>
-
 <footer>
   <span>Progress and applications are saved in your browser only. Nothing is sent anywhere.</span>
   <span>Add a resource: edit the <code>RES</code>, <code>PB</code>, <code>PJ</code> or <code>QB</code> arrays and open a pull request.</span>
@@ -515,15 +487,6 @@ const CONFIG = {
   // Free limits
   freeJobs: 3, freeMockPerDay: 2, freeProjects: 1
 };
-
-/* "Made by people from" strip. To use an official logo, drop an SVG in logos/ and set logo:'logos/file.svg'
-   (check each company's brand guidelines first). Without a logo, a plain wordmark is shown. */
-const BUILDERS = [
-  {name:'PayPal', cls:'wm-paypal', text:'PayPal', logo:''},
-  {name:'Wesco', cls:'wm-wesco', text:'WESCO', logo:''},
-  {name:'AI agency founders', cls:'wm-agency', text:'AI agency', sub:'founders', logo:''},
-  {name:'YC startups', cls:'wm-yc', text:'YC', sub:'startups', logo:''}
-];
 
 /* Fresh job feed. Update every week. Keep each listing linked to the original post.
    [title, company, location, salary, posted (YYYY-MM-DD), role id, skills, url, sample?] */
@@ -1484,10 +1447,6 @@ $('#ctaPlay').addEventListener('click', () => jump('playbooks'));
   $('#stickerStar').setAttribute('points', pts.join(' '));
   const items = PB.map(p => [el('span', {}, p.co, el('em', {text:p.topic})), el('span', {class:'star', text:'✦'})]).flat();
   $('#marquee').append(...items, ...items.map(n => n.cloneNode(true)));
-  const chip = b => el('span', {class:'logo-chip', title:b.name}, safeUrl(b.logo) || /^logos\//.test(b.logo || '') ? el('img', {src:b.logo, alt:b.name}) : el('span', {class:b.cls}, b.text, b.sub ? el('i', {text:b.sub}) : null));
-  const set = [...BUILDERS, ...BUILDERS, ...BUILDERS].map(chip);
-  $('#builders').append(...set, ...set.map(n => { const c = n.cloneNode(true); c.setAttribute('aria-hidden', 'true'); return c; }));
-  $('#builders').setAttribute('aria-label', 'Our team has worked at: ' + BUILDERS.map(b => b.name).join(', '));
 })();
 renderTabs(); showView(); renderAll();
 </script>
