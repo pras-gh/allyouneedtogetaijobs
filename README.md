@@ -29,7 +29,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 - **Apply:** job boards (global + India), resume and portfolio checklists, outreach templates with one-click copy
 - **Interview:** typical rounds per role and a randomised question drill with answers
 - **Tracker:** application tracker with a funnel view and CSV export (stored in your browser only)
-- **Go Pro ($9/month or $29/year, ₹399/month or ₹1,499/year in India):** a weekly job feed with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
+- **Go Pro ($9/month or $29/year, ₹399/month or ₹1,799/year in India):** a weekly job feed with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
 
 ## Turning on payments
 
