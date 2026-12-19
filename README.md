@@ -28,6 +28,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 - **Build:** portfolio projects from starter to advanced, each listing what it proves
 - **Apply:** job boards (global + India), resume and portfolio checklists, outreach templates with one-click copy
 - **Interview:** typical rounds per role and a randomised question drill with answers
+- **Referral Wizards:** people working at companies put up a card saying who they'd refer, and job seekers ask them for a referral. Wizards earn karma, level up from Apprentice to Archmage, and unlock a mystery surprise with their first referral. Emails are never shown publicly.
 - **Tracker:** application tracker with a funnel view and CSV export (stored in your browser only)
 - **Go Pro ($9/month or $29/year, ₹399/month or ₹1,799/year in India):** a weekly job feed with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
 
@@ -63,6 +64,22 @@ Without any setup, progress is saved in the visitor's browser. To let people log
 To see who signed up (for example to send invites by hand), open the `club_members` view in the Supabase table editor.
 
 When someone logs in on a new device, their saved and local progress are merged: roadmap ticks, tracker entries, project checklists and skills from both are kept.
+
+## Referral Wizards
+
+The **Referrals** tab has three parts:
+
+- **Find a wizard:** a public board of people who can refer, filtered by role and searchable by company or city. Seekers log in and send an ask with the job link, a resume or LinkedIn link and three lines on why they fit. Free accounts get 1 ask every 30 days and Pro gets 5. The database also caps everyone at 5, so the limit holds even if someone edits the page.
+- **Become a wizard:** a form for people inside companies, with the blessings they get: a glowing badge, karma for each referral (`CONFIG.karmaPerReferral`, 108 by default), the referral bonus most companies pay, a fast track into the club and a mystery surprise.
+- **My desk:** a wizard's asks with Refer or Pass buttons and a reply-by-email link, their karma and level, a pause switch for their card, and the status of every ask the user has sent.
+
+**Privacy.** Wizards' emails are never shown to anyone. A seeker's email is visible only to the wizard they asked, and the form tells them so. The public board is the `referral_board` view, which shows only the card fields and a referral count.
+
+**Turning it on.** It uses the same Supabase project as accounts. The tables are already in [`supabase/schema.sql`](supabase/schema.sql); if you ran an older copy, run the file again. Until accounts are connected, the board shows example cards and the wizard form posts to `CONFIG.waitlistEndpoint`.
+
+**Setting the surprise.** `CONFIG.wizardSurprise` is the text a wizard sees after their first referral. It promises a shout-out, a year of Pro and a thank-you by default. Change it to whatever you will actually send. To see who has earned it, query `referral_requests` where `status = 'referred'` in Supabase.
+
+**Getting told about new asks.** Wizards see a "new asks" note when they log in. To email them as asks arrive, add a Supabase **Database Webhook** on inserts into `referral_requests` that calls your email tool (Resend, Zapier or Make).
 
 ## Contribute
 
