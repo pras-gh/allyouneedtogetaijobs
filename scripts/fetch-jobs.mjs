@@ -26,8 +26,6 @@ export const COMPANIES = [
   ['Perplexity', 'ashby', 'perplexity'],
   ['ElevenLabs', 'ashby', 'elevenlabs'],
   ['LangChain', 'ashby', 'langchain'],
-  ['Cursor', 'ashby', 'anysphere'],
-  ['Mistral AI', 'ashby', 'mistral'],
   ['Runway', 'ashby', 'runway'],
   ['Replit', 'ashby', 'replit'],
   ['Modal', 'ashby', 'modal'],
@@ -57,6 +55,8 @@ const ROLE_RX = [
 const SKIP_RX = /recruit|sales|account (executive|manager)|legal|counsel|finance|accountant|payroll|office|executive assistant|marketing|design(er)?\b|security officer|facilities|people partner|hr\b|talent/i;
 const INDIA_RX = /india|bengaluru|bangalore|mumbai|delhi|gurgaon|gurugram|noida|hyderabad|pune|chennai|kolkata|ahmedabad/i;
 const REMOTE_RX = /remote|anywhere|distributed/i;
+// Remote roles tied to another country or region aren't open to most of our readers
+const ELSEWHERE_RX = /\b(us|usa|u\.s\.|united states|canada|uk|united kingdom|europe|emea|eu|americas|north america|latam|germany|france|spain|netherlands|ireland|poland|australia|japan|brazil|mexico|california|new york|texas|washington|seattle|san francisco|travel[- ]required)\b/i;
 
 const strip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ');
 const day = d => { const t = new Date(d); return isNaN(t) ? '' : t.toISOString().slice(0, 10); };
@@ -79,8 +79,11 @@ async function fromBoard([name, ats, id]) {
 }
 const shortLoc = loc => {
   const parts = [...new Set(loc.split(/\s*[·;|]\s*|\s*,\s*(?=[A-Z][a-z]+\s*(?:$|[·;|]))/).map(s => s.trim()).filter(Boolean))];
-  const india = parts.filter(p => INDIA_RX.test(p)); const remote = parts.find(p => REMOTE_RX.test(p));
-  return [...india.slice(0, 2), remote].filter(Boolean).join(' · ').slice(0, 60) || loc.slice(0, 60);
+  const remote = parts.find(p => REMOTE_RX.test(p));
+  let india = parts.filter(p => INDIA_RX.test(p) && p !== remote);
+  if (india.length > 1) india = india.filter(p => !/^india$/i.test(p));   // "Bengaluru · India" -> "Bengaluru"
+  const city = p => p.replace(/bangalore/i, 'Bengaluru').replace(/,?\s*india$/i, '').trim() || 'India';
+  return [...new Set([...india.slice(0, 2).map(city), remote])].filter(Boolean).join(' · ').slice(0, 60) || loc.slice(0, 60);
 };
 
 export function pick(name, raw) {
@@ -89,7 +92,7 @@ export function pick(name, raw) {
     if (!j.url || !/^https:\/\//.test(j.url) || !j.title || SKIP_RX.test(j.title)) continue;
     const india = INDIA_RX.test(j.loc);
     // Remote roles tied to another region ("Remote - US", "Remote, Europe") aren't open to most of our readers
-    const remote = REMOTE_RX.test(j.loc) && !/remote[^·]{0,20}\b(us|usa|united states|canada|uk|united kingdom|europe|emea|americas|north america|latam)\b|\b(us|usa|canada|uk|europe|emea)\b[^·]{0,6}remote/i.test(j.loc);
+    const remote = REMOTE_RX.test(j.loc) && !ELSEWHERE_RX.test(j.loc);
     if (!india && !remote) continue;
     const role = (ROLE_RX.find(([, rx]) => rx.test(j.title)) || [])[0];
     if (!role) continue;
