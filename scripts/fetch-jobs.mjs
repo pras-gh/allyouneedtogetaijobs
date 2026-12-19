@@ -56,7 +56,7 @@ const SKIP_RX = /recruit|sales|account (executive|manager)|legal|counsel|finance
 const INDIA_RX = /india|bengaluru|bangalore|mumbai|delhi|gurgaon|gurugram|noida|hyderabad|pune|chennai|kolkata|ahmedabad/i;
 const REMOTE_RX = /remote|anywhere|distributed/i;
 // Remote roles tied to another country or region aren't open to most of our readers
-const ELSEWHERE_RX = /\b(us|usa|u\.s\.|united states|canada|uk|united kingdom|europe|emea|eu|americas|north america|latam|germany|france|spain|netherlands|ireland|poland|australia|japan|brazil|mexico|california|new york|texas|washington|seattle|san francisco|travel[- ]required)\b/i;
+const ELSEWHERE_RX = /\b(us|usa|u\.s\.|united states|canada|uk|united kingdom|europe|emea|eu|americas|north america|latam|germany|france|spain|netherlands|ireland|poland|australia|japan|brazil|mexico|california|new york|texas|washington|seattle|san francisco|ontario|toronto|amer|denmark|sweden|switzerland|singapore|israel|korea|china|travel[- ]required)\b/i;
 
 const strip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ');
 const day = d => { const t = new Date(d); return isNaN(t) ? '' : t.toISOString().slice(0, 10); };
