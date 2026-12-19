@@ -294,10 +294,15 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
   .funnel{grid-template-columns:repeat(3,1fr)}
   .form{grid-template-columns:1fr 1fr}
 }
-@media (max-width:760px){
+/* Ten tabs need about 1260px on one row; below that they fold into the Menu button */
+@media (max-width:1259px){
   .menu-btn{display:block}
-  .tabs{display:none;position:absolute;top:calc(100% + 8px);left:0;right:0;background:var(--sage);border-radius:20px;padding:10px;flex-direction:column}
+  .tabs{display:none;position:absolute;top:calc(100% + 8px);right:0;left:auto;width:min(300px,100%);background:var(--sage);border-radius:20px;padding:10px;flex-direction:column;box-shadow:0 12px 30px rgba(0,0,0,.12)}
   .tabs.open{display:flex}
+  .tab{text-align:left}
+}
+@media (max-width:760px){
+  .tabs{left:0;width:auto}
   .g2,.g3,.g4,.stats,.form{grid-template-columns:1fr}
   .panel{padding:18px;border-radius:24px}
   .progress{display:none}
