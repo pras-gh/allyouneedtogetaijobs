@@ -232,6 +232,24 @@ textarea.big:focus{border-color:var(--blue)}
 .note{font-size:13px;color:var(--mute);background:#fff8d6;border-radius:12px;padding:10px 14px}
 
 #pricing{grid-template-columns:repeat(3,1fr)}
+/* auth + club */
+.auth-btn{border:0;background:var(--ink);color:#fff;border-radius:999px;padding:9px 18px;cursor:pointer;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;margin-left:8px}
+.auth-btn .av{width:26px;height:26px;border-radius:50%;background:var(--lav);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:13px;margin:-4px 0 -4px -10px}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#9aa0a6;display:inline-block}
+.sync-dot.ok{background:#5ad17a}.sync-dot.busy{background:var(--sun)}.sync-dot.err{background:#e5483d}
+dialog.auth{border:0;border-radius:28px;padding:0;max-width:460px;width:calc(100% - 32px);box-shadow:0 30px 80px rgba(0,0,0,.25)}
+dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
+.auth-in{padding:30px;display:grid;gap:14px}
+.auth-in h3.h{font-size:34px}
+.auth-x{position:absolute;top:14px;right:14px;border:0;background:var(--card);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.club{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;background:var(--lav);border-radius:28px;padding:22px 28px;margin:0 0 30px;position:relative;overflow:hidden}
+.club .seal{width:84px;height:84px;border-radius:50%;background:var(--ink);color:var(--sun);display:grid;place-items:center;font-family:var(--head);font-size:30px;transform:rotate(-8deg);box-shadow:0 0 0 6px rgba(255,255,255,.5)}
+.club b{font-family:var(--head);font-weight:400;font-size:clamp(28px,2.6vw,48px);text-transform:uppercase;display:block;line-height:1}
+.club p{margin:6px 0 0;max-width:760px}
+.club-card{background:var(--ink);color:#fff;border-radius:20px;padding:18px;display:grid;gap:8px}
+.club-card b{font-family:var(--head);font-weight:400;font-size:26px;color:var(--sun);text-transform:uppercase}
+@media (max-width:760px){.club{grid-template-columns:1fr}.club .seal{display:none}.auth-btn .lbl{display:none}.auth-btn{padding:9px 12px}}
 @media (max-width:1000px){
   #pricing{grid-template-columns:1fr}
   .stats{grid-template-columns:repeat(2,1fr)}
@@ -271,6 +289,7 @@ textarea.big:focus{border-color:var(--blue)}
   </a>
   <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="tabs">Menu</button>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav>
+  <button class="auth-btn" id="authBtn"></button>
 </header>
 
 <section class="hero">
@@ -304,6 +323,21 @@ textarea.big:focus{border-color:var(--blue)}
 </section>
 
 <div class="marquee" aria-label="Playbooks from Anthropic, OpenAI, Cursor, Perplexity, Vercel, LangChain, ElevenLabs, Google DeepMind, Stripe, Hugging Face, Microsoft and NVIDIA"><div class="track" id="marquee" aria-hidden="true"></div></div>
+
+<section class="club" id="club">
+  <div class="seal" aria-hidden="true">TIC</div>
+  <div>
+    <b id="clubName">The Inference Club</b>
+    <p id="clubText">An invite-only circle for people shipping AI: job leads before they're posted, project reviews and monthly builder sessions. Log in to save your progress across devices and get your invite.</p>
+  </div>
+  <button class="btn dark" id="clubBtn">Get my invite</button>
+</section>
+
+<dialog class="auth" id="authDlg" aria-labelledby="authTitle">
+  <button class="auth-x" id="authClose" aria-label="Close">×</button>
+  <div class="auth-in" id="authBody"></div>
+</dialog>
+
 
 <section class="stats" id="stats"></section>
 
@@ -525,6 +559,15 @@ const CONFIG = {
   communityUrl: '',
   // GitHub repo that the in-page Add to the list form sends suggestions to
   repo: 'pras-gh/allyouneedtogetaijobs',
+  // Accounts (optional). From Supabase: Project Settings > API. The anon key is safe to publish;
+  // row level security in supabase/schema.sql keeps each user's data private.
+  supabaseUrl: '',          // e.g. 'https://abcd1234.supabase.co'
+  supabaseAnonKey: '',
+  supabaseJs: 'https://esm.sh/@supabase/supabase-js@2',
+  authProviders: ['email', 'google'],   // remove 'google' if you don't set it up
+  // The invite-only group signed-in users are invited to
+  clubName: 'The Inference Club',
+  clubInviteUrl: '',        // WhatsApp, Discord or Slack invite shown to signed-in users
   // Free limits
   freeJobs: 3, freeMockPerDay: 2, freeProjects: 1
 };
@@ -971,7 +1014,7 @@ const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],
    ========================================================= */
 const LS = 'aijobs.v1';
 const state = Object.assign({role:'aie', tab:'roadmap', done:{}, apps:[], open:{}}, JSON.parse(localStorage.getItem(LS) || '{}'));
-const save = () => localStorage.setItem(LS, JSON.stringify(state));
+const save = () => { localStorage.setItem(LS, JSON.stringify(state)); queueSync(); };
 const ui = {resType:null, resTopic:null, lvl:'All', board:'global', pbTag:'All', qRound:'All', qIdx:-1, showAns:false};
 
 /* helpers */
@@ -1599,6 +1642,121 @@ $('#cbCopy').addEventListener('click', async () => { try { await navigator.clipb
 function addOne(type) { ui.cbType = type; ui.cbRoles = []; renderContribute(); state.tab = 'contribute'; save(); renderTabs(); showView(); document.querySelector('main').scrollIntoView({behavior:'smooth'}); }
 
 /* =========================================================
+   ACCOUNTS (Supabase): optional. Without keys, everything stays on this device.
+   ========================================================= */
+const auth = {sb:null, user:null, sync:'off', ready:false, timer:null, sent:false};
+const authOn = () => !!(CONFIG.supabaseUrl && CONFIG.supabaseAnonKey);
+function setSync(s) { auth.sync = s; renderAuthBtn(); if ($('#authDlg').open) renderAuthDlg(); }
+function queueSync() {
+  if (!auth.sb || !auth.user) return;
+  clearTimeout(auth.timer); setSync('busy');
+  auth.timer = setTimeout(pushProgress, 1200);
+}
+function syncedState() { const {tab, ...rest} = state; return rest; }
+async function pushProgress() {
+  if (!auth.sb || !auth.user) return;
+  const {error} = await auth.sb.from('progress').upsert({user_id: auth.user.id, data: syncedState(), updated_at: new Date().toISOString()});
+  setSync(error ? 'err' : 'ok');
+}
+function mergeState(remote) {
+  const byId = new Map(); for (const a of [...(remote.apps || []), ...state.apps]) byId.set(a.id, {...byId.get(a.id), ...a});
+  const rub = {...(remote.rubric || {})}; for (const [k, v] of Object.entries(state.rubric || {})) rub[k] = {...rub[k], ...v};
+  Object.assign(state, remote, {
+    done: {...(remote.done || {}), ...state.done},
+    apps: [...byId.values()].sort((a, b) => b.id - a.id),
+    rubric: rub,
+    skills: [...new Set([...(remote.skills || []), ...(state.skills || [])])],
+    license: state.license || remote.license || undefined,
+    tab: state.tab
+  });
+}
+async function pullProgress() {
+  setSync('busy');
+  const {data, error} = await auth.sb.from('progress').select('data').eq('user_id', auth.user.id).maybeSingle();
+  if (error) return setSync('err');
+  if (data && data.data) { mergeState(data.data); localStorage.setItem(LS, JSON.stringify(state)); renderTabs(); showView(); renderAll(); toast('Progress synced to your account'); }
+  await pushProgress();
+}
+async function onSession(session) {
+  const prev = auth.user && auth.user.id; auth.user = session ? session.user : null;
+  if (auth.user && auth.user.id !== prev) await pullProgress();
+  if (!auth.user) setSync('off');
+  renderAuthBtn(); renderClub(); if ($('#authDlg').open) renderAuthDlg();
+}
+async function initAuth() {
+  renderAuthBtn(); renderClub();
+  if (!authOn()) return;
+  try {
+    const m = await import(CONFIG.supabaseJs);
+    auth.sb = m.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey);
+    const {data} = await auth.sb.auth.getSession();
+    auth.ready = true;
+    await onSession(data.session);
+    auth.sb.auth.onAuthStateChange((_e, s) => { onSession(s); });
+  } catch (e) { console.warn('Login unavailable:', e); auth.sb = null; }
+  renderAuthBtn();
+}
+function renderAuthBtn() {
+  const b = $('#authBtn'); const u = auth.user;
+  b.replaceChildren(...(u
+    ? [el('span', {class:'av', text:(u.email || '?')[0].toUpperCase()}), el('span', {class:'sync-dot ' + ({ok:'ok', busy:'busy', err:'err'}[auth.sync] || ''), title:'Sync: ' + auth.sync}), el('span', {class:'lbl', text:'Account'})]
+    : [el('span', {class:'lbl', text:'Log in'}), el('span', {'aria-hidden':'true', text:'→'})]));
+  b.setAttribute('aria-label', u ? 'Your account' : 'Log in to save your progress');
+}
+function renderClub() {
+  $('#clubName').textContent = CONFIG.clubName;
+  const inv = safeUrl(CONFIG.clubInviteUrl);
+  if (auth.user) {
+    $('#clubText').textContent = `You're on the list. Your progress now syncs to ${auth.user.email}.` + (inv ? ' Your invite is ready.' : ' Your invite will arrive by email.');
+    $('#clubBtn').textContent = inv ? 'Open my invite' : 'My account';
+  } else {
+    $('#clubText').textContent = 'An invite-only circle for people shipping AI: job leads before they\'re posted, project reviews and monthly builder sessions. Log in to save your progress across devices and get your invite.';
+    $('#clubBtn').textContent = 'Get my invite';
+  }
+}
+function renderAuthDlg() {
+  const body = $('#authBody'); const u = auth.user; const inv = safeUrl(CONFIG.clubInviteUrl);
+  if (!authOn() || !auth.sb) {
+    return body.replaceChildren(el('h3', {class:'h', id:'authTitle', text:'Accounts are coming soon'}),
+      el('p', {class:'muted', style:'margin:0', text: authOn() ? 'We couldn\'t reach the login service. Check your connection and try again.' : `Soon you'll be able to log in, sync your progress across devices and get your invite to ${CONFIG.clubName}. Until then, everything is saved on this device.`}),
+      el('button', {class:'btn', onclick: () => $('#authDlg').close()}, 'Got it'));
+  }
+  if (u) {
+    const syncText = {ok:'Synced', busy:'Syncing…', err:'Sync failed. We\'ll retry on your next change.', off:'Not synced'}[auth.sync];
+    return body.replaceChildren(
+      el('h3', {class:'h', id:'authTitle', text:'Your account'}),
+      el('div', {class:'row'}, el('span', {class:'sync-dot ' + ({ok:'ok', busy:'busy', err:'err'}[auth.sync] || '')}), el('span', {class:'small', text:`${u.email} · ${syncText}`})),
+      el('div', {class:'club-card'}, el('b', {text:CONFIG.clubName}),
+        el('span', {class:'small', style:'color:#c9ccd1', text: inv ? 'You\'re in. Join the group to meet other builders, get early job leads and project reviews.' : 'You\'re on the invite list. Watch your inbox for your invite.'}),
+        inv ? el('a', {class:'btn yellow sm', href:inv, target:'_blank', rel:'noopener noreferrer', style:'justify-self:start'}, 'Open my invite') : null),
+      el('div', {class:'row'},
+        el('button', {class:'btn sm', onclick: () => { pushProgress(); }}, 'Sync now'),
+        el('button', {class:'btn sm ghost-rose', onclick: async () => { await auth.sb.auth.signOut(); $('#authDlg').close(); toast('Logged out. Progress stays on this device.'); }}, 'Log out')));
+  }
+  const email = el('input', {type:'email', required:true, placeholder:'you@email.com', 'aria-label':'Email', autocomplete:'email'});
+  const msg = el('p', {class:'small', style:'margin:0'});
+  const form = el('form', {class:'row'}, email, el('button', {class:'btn primary', type:'submit'}, 'Email me a link'));
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); if (!email.value.trim()) return;
+    msg.textContent = 'Sending…';
+    const {error} = await auth.sb.auth.signInWithOtp({email: email.value.trim(), options:{emailRedirectTo: location.origin + location.pathname}});
+    msg.textContent = error ? 'Couldn\'t send the link: ' + error.message : `Check ${email.value.trim()} for your sign-in link. You can close this.`;
+  });
+  body.replaceChildren(
+    el('h3', {class:'h', id:'authTitle', text:'Save your progress'}),
+    el('p', {class:'muted', style:'margin:0', text:`Log in to keep your roadmap, tracker and Pro access on every device, and get your invite to ${CONFIG.clubName}.`}),
+    CONFIG.authProviders.includes('google') ? el('button', {class:'btn dark', style:'justify-content:center', onclick: () => auth.sb.auth.signInWithOAuth({provider:'google', options:{redirectTo: location.origin + location.pathname}})}, 'Continue with Google') : null,
+    CONFIG.authProviders.includes('google') ? el('div', {class:'or', text:'or'}) : null,
+    form, msg,
+    el('p', {class:'fine', style:'margin:0', text:'No password needed. We only use your email to sign you in and send your club invite.'}));
+}
+function openAuth() { renderAuthDlg(); $('#authDlg').showModal(); }
+$('#authBtn').addEventListener('click', openAuth);
+$('#authClose').addEventListener('click', () => $('#authDlg').close());
+$('#authDlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#clubBtn').addEventListener('click', () => { const inv = safeUrl(CONFIG.clubInviteUrl); if (auth.user && inv) window.open(inv, '_blank', 'noopener'); else openAuth(); });
+
+/* =========================================================
    BOOT
    ========================================================= */
 function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); }
@@ -1618,7 +1776,7 @@ document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click',
   const items = PB.map(p => [el('span', {}, p.co, el('em', {text:p.topic})), el('span', {class:'star', text:'✦'})]).flat();
   $('#marquee').append(...items, ...items.map(n => n.cloneNode(true)));
 })();
-renderTabs(); showView(); renderAll();
+renderTabs(); showView(); renderAll(); initAuth();
 </script>
 </body>
 </html>

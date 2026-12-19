@@ -49,6 +49,21 @@ Pro checks run in the browser, so a determined user can get around them. That's 
 
 GitHub Pages: Settings → Pages → Deploy from branch → `main` / root.
 
+## Accounts and The Inference Club
+
+Without any setup, progress is saved in the visitor's browser. To let people log in and sync progress across devices, and to collect members for **The Inference Club** (the invite-only group signed-in users are invited to), connect a free Supabase project:
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. In the **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). It creates the `progress` table with row-level security, so each user can only read their own data.
+3. Go to **Project Settings → API**, copy the Project URL and the `anon` public key, and paste them into `CONFIG.supabaseUrl` and `CONFIG.supabaseAnonKey` in `index.html`. The anon key is meant to be public.
+4. Go to **Authentication → URL Configuration**, set **Site URL** to your live site (for example your Vercel domain), and add it under **Redirect URLs**.
+5. Email magic links work out of the box. For **Google**, enable it under **Authentication → Providers** with a Google OAuth client ID and secret. If you skip that, remove `'google'` from `CONFIG.authProviders`.
+6. Put your group invite link (WhatsApp, Discord or Slack) in `CONFIG.clubInviteUrl`. Signed-in users see it. To rename the club, change `CONFIG.clubName`.
+
+To see who signed up (for example to send invites by hand), open the `club_members` view in the Supabase table editor.
+
+When someone logs in on a new device, their saved and local progress are merged: roadmap ticks, tracker entries, project checklists and skills from both are kept.
+
 ## Contribute
 
 Every resource, playbook, project and interview question lives in an array near the top of the script in `index.html`. To add one, copy the matching example below, paste it into the array, fill it in, and open a pull request. Please:
