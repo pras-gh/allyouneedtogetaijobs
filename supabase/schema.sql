@@ -1,4 +1,5 @@
--- Run this once in Supabase: SQL Editor > New query > paste > Run.
+-- Run in Supabase: SQL Editor > New query > paste > Run.
+-- Safe to run again: it creates what is missing and never drops a table or deletes data.
 -- One row per user holding their saved progress (roadmap, tracker, Pro key, settings).
 
 create table if not exists public.progress (
@@ -10,9 +11,13 @@ create table if not exists public.progress (
 alter table public.progress enable row level security;
 
 -- Each signed-in user can only see and change their own row.
+drop policy if exists "read own progress" on public.progress;
 create policy "read own progress"   on public.progress for select using (auth.uid() = user_id);
+drop policy if exists "insert own progress" on public.progress;
 create policy "insert own progress" on public.progress for insert with check (auth.uid() = user_id);
+drop policy if exists "update own progress" on public.progress;
 create policy "update own progress" on public.progress for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "delete own progress" on public.progress;
 create policy "delete own progress" on public.progress for delete using (auth.uid() = user_id);
 
 -- Handy view for sending club invites: everyone who has signed in, newest first.
@@ -43,6 +48,7 @@ create table if not exists public.referrers (
 );
 alter table public.referrers enable row level security;
 -- Wizards manage only their own cards. Nobody else can read this table directly.
+drop policy if exists "wizards manage own cards" on public.referrers;
 create policy "wizards manage own cards" on public.referrers for all
   using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
@@ -74,17 +80,30 @@ $$;
 revoke all on function public.wizard_is_open(uuid) from public;
 grant execute on function public.wizard_is_open(uuid) to authenticated;
 
+-- How many asks the signed-in person sent in the last 30 days. Runs as the owner, because a rule on
+-- referral_requests can't read referral_requests itself (Postgres stops that as infinite recursion).
+create or replace function public.my_recent_asks() returns int
+  language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.referral_requests q
+  where q.seeker_id = auth.uid() and q.created_at > now() - interval '30 days'
+$$;
+revoke all on function public.my_recent_asks() from public;
+grant execute on function public.my_recent_asks() to authenticated;
+
+drop policy if exists "seekers see own asks" on public.referral_requests;
 create policy "seekers see own asks" on public.referral_requests for select
   using (auth.uid() = seeker_id);
+drop policy if exists "wizards see asks to them" on public.referral_requests;
 create policy "wizards see asks to them" on public.referral_requests for select
   using (exists (select 1 from public.referrers r where r.id = referrer_id and r.user_id = auth.uid()));
 -- At most 5 asks per person every 30 days (the site lets free accounts send 1).
+drop policy if exists "seekers ask open wizards" on public.referral_requests;
 create policy "seekers ask open wizards" on public.referral_requests for insert
   with check (
     auth.uid() = seeker_id
     and public.wizard_is_open(referrer_id)
-    and (select count(*) from public.referral_requests q
-         where q.seeker_id = auth.uid() and q.created_at > now() - interval '30 days') < 5);
+    and public.my_recent_asks() < 5);
+drop policy if exists "wizards answer asks" on public.referral_requests;
 create policy "wizards answer asks" on public.referral_requests for update
   using (exists (select 1 from public.referrers r where r.id = referrer_id and r.user_id = auth.uid()))
   with check (exists (select 1 from public.referrers r where r.id = referrer_id and r.user_id = auth.uid()));
@@ -115,6 +134,7 @@ create or replace function public.is_admin() returns boolean
 $$;
 revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to authenticated;
+drop policy if exists "admins see admins" on public.admins;
 create policy "admins see admins" on public.admins for select using (public.is_admin());
 
 create table if not exists public.entitlements (
@@ -131,8 +151,10 @@ create table if not exists public.entitlements (
 alter table public.entitlements enable row level security;
 -- Everyone can read only their own row; only admins can change anything.
 -- Purchases are written by the payment webhook with the service role key, which bypasses these rules.
+drop policy if exists "read own access" on public.entitlements;
 create policy "read own access" on public.entitlements for select
   using (email = lower(auth.jwt() ->> 'email') or public.is_admin());
+drop policy if exists "admins manage access" on public.entitlements;
 create policy "admins manage access" on public.entitlements for all
   using (public.is_admin()) with check (public.is_admin());
 
@@ -145,7 +167,9 @@ create table if not exists public.experiments (
   created_at  timestamptz not null default now()
 );
 alter table public.experiments enable row level security;
+drop policy if exists "anyone reads experiments" on public.experiments;
 create policy "anyone reads experiments" on public.experiments for select using (true);
+drop policy if exists "admins manage experiments" on public.experiments;
 create policy "admins manage experiments" on public.experiments for all
   using (public.is_admin()) with check (public.is_admin());
 
@@ -161,7 +185,9 @@ create table if not exists public.exp_events (
 alter table public.exp_events enable row level security;
 revoke insert on public.exp_events from anon, authenticated;
 grant insert (experiment, variant, event) on public.exp_events to authenticated;
+drop policy if exists "users log own events" on public.exp_events;
 create policy "users log own events" on public.exp_events for insert with check (auth.uid() = user_id);
+drop policy if exists "admins read events" on public.exp_events;
 create policy "admins read events" on public.exp_events for select using (public.is_admin());
 
 -- Results per experiment and variant: people exposed and people who did each event.
@@ -189,6 +215,24 @@ create table if not exists public.waitlist (
 alter table public.waitlist enable row level security;
 revoke all on public.waitlist from anon, authenticated;
 grant insert (email, role, source) on public.waitlist to anon, authenticated;
+drop policy if exists "anyone can join the waitlist" on public.waitlist;
 create policy "anyone can join the waitlist" on public.waitlist for insert to anon, authenticated with check (true);
+drop policy if exists "admins read the waitlist" on public.waitlist;
 create policy "admins read the waitlist" on public.waitlist for select using (public.is_admin());
 grant select on public.waitlist to authenticated;
+
+-- =========================================================
+-- Data API access. Since 2026 Supabase no longer grants the site's roles access to new tables
+-- automatically, so each table lists what the browser (anon / authenticated) and the payment
+-- webhook (service_role) may touch. Row level security above still decides which rows.
+-- =========================================================
+grant select, insert, update, delete on public.progress to authenticated;
+grant select, insert, update, delete on public.referrers to authenticated;
+grant select on public.referral_requests to authenticated;
+grant select on public.admins to authenticated;
+grant select, insert, update, delete on public.entitlements to authenticated;
+grant select on public.experiments to anon, authenticated;
+grant insert, update, delete on public.experiments to authenticated;
+grant select on public.exp_events to authenticated;
+grant all on public.progress, public.referrers, public.referral_requests, public.admins,
+  public.entitlements, public.experiments, public.exp_events, public.waitlist to service_role;
