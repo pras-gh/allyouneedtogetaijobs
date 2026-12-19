@@ -28,6 +28,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 - **Build:** portfolio projects from starter to advanced, each listing what it proves
 - **Apply:** job boards (global + India), resume and portfolio checklists, outreach templates with one-click copy
 - **Interview:** typical rounds per role and a randomised question drill with answers
+- **Resume vs job match:** upload a resume (PDF, Word or text, read in the browser and never uploaded) and score it against any job in the feed or a pasted job description. It shows the match %, the keywords found and missing (grouped, with the ones the job stresses most marked), and fixes such as metrics, section headings, links and years. Free users see the score and the top 3 missing keywords; Pro sees everything. Every job card has a **Check my match** button.
 - **Referral Wizards:** people working at companies put up a card saying who they'd refer, and job seekers ask them for a referral. Wizards earn karma, level up from Apprentice to Archmage, and unlock a mystery surprise with their first referral. Emails are never shown publicly.
 - **Tracker:** application tracker with a funnel view and CSV export (stored in your browser only)
 - **Go Pro ($9/month or $29/year, ₹399/month or ₹1,799/year in India):** a daily feed of real AI jobs (India and remote) with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
