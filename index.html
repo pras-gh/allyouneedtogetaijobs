@@ -276,10 +276,10 @@ textarea.big:focus{border-color:var(--blue)}
     <h1 class="hook">Not your <span class="scratch">regular<svg class="scribble" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path d="M6 62 C60 40 90 70 140 48 S230 30 260 56 S350 38 394 46 M14 78 C80 60 150 84 220 62 S330 58 390 66"/></svg><span class="hand" aria-hidden="true">real</span></span><br>AI course.</h1>
     <p class="hook2">Learn from the <mark>people building it.</mark></p>
     <div class="versus" id="versus"></div>
-    <p>See how the teams at Anthropic, OpenAI, Cursor, Perplexity and 8 more actually ship AI, using their own engineering posts. Then pick a role, learn in order, build proof and get hired.</p>
+    <p>See how the teams at Anthropic, OpenAI, Cursor, Perplexity and <span class="pbMore">11</span> more actually ship AI, using their own engineering posts. Then pick a role, learn in order, build proof and get hired.</p>
     <div class="hero-cta">
       <button class="btn dark" id="ctaStart">Start free</button>
-      <button class="btn" id="ctaPlay">See the 12 playbooks</button>
+      <button class="btn" id="ctaPlay">See the <span class="pbCount">15</span> playbooks</button>
       <button class="btn yellow" id="ctaPro">Go Pro: jobs, reviews, mock interviews</button>
     </div>
     <p class="fine">Curated from public engineering blogs, docs and talks. Not affiliated with or endorsed by these companies.</p>
@@ -287,7 +287,7 @@ textarea.big:focus{border-color:var(--blue)}
   <div class="hero-side">
     <div class="sticker" aria-hidden="true">
       <svg viewBox="0 0 100 100"><polygon id="stickerStar" fill="#c9b8ec"/></svg>
-      <div><b>12</b><span>playbooks from<br>real AI teams</span></div>
+      <div><b class="pbCount">15</b><span>playbooks from<br>real AI teams</span></div>
     </div>
     <div class="role-pick">
       <div class="role-label">I'm aiming for</div>
@@ -716,6 +716,19 @@ const PB = [
    why:'Cost and latency decide whether an AI product survives. NVIDIA\'s guides cover the techniques every serving team uses: quantisation, batching, KV cache and speculative decoding.',
    learn:['Quantisation (FP8, INT4) trade-offs','In-flight batching and paged KV cache','Speculative decoding','Measuring throughput vs latency'],
    links:[['Mastering LLM techniques: inference optimization','https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization/'],['TensorRT-LLM on GitHub','https://github.com/NVIDIA/TensorRT-LLM'],['NVIDIA Dynamo','https://github.com/ai-dynamo/dynamo']]}
+,
+  {co:'Anthropic', topic:'Model Context Protocol (MCP)', mono:'A', c:'#f1d9c4', roles:['aie','fde'], tag:'Agents',
+   why:'MCP is an open standard for plugging tools and data into any model or agent. Knowing how to build and secure an MCP server is quickly becoming a baseline skill for AI and forward-deployed engineers.',
+   learn:['Servers, clients, tools, resources and prompts','Wrapping an internal API as an MCP server','Auth and permission boundaries','Testing tools with an inspector'],
+   links:[['Model Context Protocol docs','https://modelcontextprotocol.io/'],['Reference servers on GitHub','https://github.com/modelcontextprotocol/servers'],['Claude cookbooks','https://github.com/anthropics/claude-cookbooks']]},
+  {co:'Meta', topic:'Open-weight Llama models', mono:'M', c:'#d6e3f7', roles:['mle','aie'], tag:'Open source',
+   why:'Open-weight models let you fine-tune, self-host and control cost and data. Llama is the family most teams start with, so knowing how to run, adapt and evaluate it is directly hireable.',
+   learn:['Model cards, licenses and acceptable use','Running locally vs serving at scale','Fine-tuning and evaluating a small model','Safety tooling around open models'],
+   links:[['Llama docs','https://www.llama.com/docs/overview/'],['meta-llama/llama-models on GitHub','https://github.com/meta-llama/llama-models'],['llama.cpp for local inference','https://github.com/ggml-org/llama.cpp']]},
+  {co:'Google', topic:'Gemini long context and multimodal', mono:'G', c:'#e6eedb', roles:['aie','aipm','fde'], tag:'Multimodal',
+   why:'Very long context windows and native video, audio and image input change how you design products: sometimes you can skip RAG and pass the whole document. Learn when that wins and when it does not.',
+   learn:['Long context vs retrieval trade-offs','Video, audio and image understanding','Context caching for cost','Structured output and function calling'],
+   links:[['Gemini API docs','https://ai.google.dev/gemini-api/docs'],['Gemini cookbook on GitHub','https://github.com/google-gemini/cookbook']]}
 ];
 
 /* Resources: [title, url, topic, format, roles (empty = all), note] */
@@ -756,7 +769,29 @@ const RES = [
   ['ElevenLabs docs','https://elevenlabs.io/docs','Voice & multimodal','Docs',['aie','fde'],'Speech, voices and agents.'],
   ['AutoGen docs','https://microsoft.github.io/autogen/stable/','Agents','Docs',['aie','fde'],'Multi-agent framework.'],
   ['Papers with Code: trending','https://paperswithcode.com/','Research','Docs',['mle'],'Papers with implementations.'],
-  ['Latent Space podcast','https://www.latent.space/','Research','Podcast',['aie','aipm'],'The AI engineer podcast.']
+  ['Latent Space podcast','https://www.latent.space/','Research','Podcast',['aie','aipm'],'The AI engineer podcast.'],
+  ['Anthropic courses','https://github.com/anthropics/courses','Prompting & context','Course',['aie','fde','aipm'],'Free notebooks: API basics, prompting, tool use, evals.'],
+  ['Claude cookbooks','https://github.com/anthropics/claude-cookbooks','Agents','Repo',['aie','fde'],'Runnable recipes for RAG, tools, agents and more.'],
+  ['OpenAI Agents SDK','https://github.com/openai/openai-agents-python','Agents','Repo',['aie','fde'],'Lightweight multi-agent framework with handoffs and tracing.'],
+  ['MCP reference servers','https://github.com/modelcontextprotocol/servers','Agents','Repo',['aie','fde'],'Read real MCP servers before writing your own.'],
+  ['Microsoft: AI Agents for Beginners','https://github.com/microsoft/ai-agents-for-beginners','Agents','Course',[],'Lessons on agent patterns, tools and multi-agent design.'],
+  ['Microsoft: Generative AI for Beginners','https://github.com/microsoft/generative-ai-for-beginners','LLM basics','Course',[],'21 lessons from prompts to RAG and fine-tuning.'],
+  ['Gemini cookbook','https://github.com/google-gemini/cookbook','Voice & multimodal','Repo',['aie','fde'],'Long context, video, audio and function calling examples.'],
+  ['DSPy','https://github.com/stanfordnlp/dspy','Prompting & context','Repo',['aie','mle'],'Program and optimise prompts instead of hand-tuning them.'],
+  ['Ragas','https://github.com/explodinggradients/ragas','Evals','Repo',['aie','fde'],'Metrics for RAG: faithfulness, relevance, recall.'],
+  ['promptfoo','https://github.com/promptfoo/promptfoo','Evals','Repo',['aie','aipm'],'Test prompts and models in CI, plus red-teaming.'],
+  ['DeepEval','https://github.com/confident-ai/deepeval','Evals','Repo',['aie'],'Pytest-style unit tests for LLM outputs.'],
+  ['Langfuse','https://github.com/langfuse/langfuse','Production','Repo',['aie','fde'],'Open-source tracing, prompt management and evals.'],
+  ['llama.cpp','https://github.com/ggml-org/llama.cpp','Inference & serving','Repo',['mle','aie'],'Run quantised models on a laptop.'],
+  ['SGLang','https://github.com/sgl-project/sglang','Inference & serving','Repo',['mle'],'Fast serving with structured generation.'],
+  ['Unsloth','https://github.com/unslothai/unsloth','Fine-tuning','Repo',['mle'],'Faster, lower-memory LoRA fine-tuning, with free notebooks.'],
+  ['Hugging Face TRL','https://github.com/huggingface/trl','Fine-tuning','Repo',['mle'],'SFT, DPO and GRPO training in a few lines.'],
+  ['Hugging Face smol course','https://github.com/huggingface/smol-course','Fine-tuning','Course',['mle'],'Practical course on aligning small models.'],
+  ['nanochat (Karpathy)','https://github.com/karpathy/nanochat','Deep learning','Repo',['mle'],'Train a small ChatGPT-style model end to end.'],
+  ['nanoGPT (Karpathy)','https://github.com/karpathy/nanoGPT','Deep learning','Repo',['mle'],'The simplest repo for training GPTs.'],
+  ['LLM course (Maxime Labonne)','https://github.com/mlabonne/llm-course','LLM basics','Course',['mle','aie'],'A roadmap with notebooks from fundamentals to deployment.'],
+  ['AI Engineering book resources (Chip Huyen)','https://github.com/chiphuyen/aie-book','Production','Book',['aie','aipm'],'Free companion notes and resources for the book.'],
+  ['DeepLearning.AI short courses','https://www.deeplearning.ai/short-courses/','Agents','Course',[],'One-hour courses, many built with the teams behind the tools.']
 ];
 
 /* Projects: [title, level, roles, what it is, what it proves, stack] */
@@ -778,7 +813,13 @@ const PJ = [
   ['LLM + verifier search loop','Advanced',['mle','aie'],'A mini AlphaEvolve: generate code, score it automatically, evolve the best.','Research taste and systems thinking.','Python, a fast evaluator'],
   ['Eval platform for a team','Advanced',['aie','aipm'],'Datasets, graders, CI runs and a dashboard of regressions.','You raise the bar for a whole team.','Inspect or custom, CI'],
   ['Context engine for long tasks','Advanced',['aie'],'Compaction, memory notes and sub-agents for tasks over 100 steps.','Context engineering in practice.','Any model API, a tracing tool'],
-  ['AI strategy report for one industry','Advanced',['cons','aipm'],'A 10-page report with use cases, costs, risks and a roadmap.','A credible point of view.','Research, interviews, a deck']
+  ['AI strategy report for one industry','Advanced',['cons','aipm'],'A 10-page report with use cases, costs, risks and a roadmap.','A credible point of view.','Research, interviews, a deck'],
+  ['MCP server for a real API','Starter',['aie','fde'],'Wrap a public API (GitHub, Notion, a weather API) as an MCP server and use it from a chat client.','You can connect models to real systems safely.','MCP SDK, Python or TypeScript'],
+  ['Run a model locally and benchmark it','Starter',['mle','aie'],'Run a small open model with llama.cpp and compare quality, speed and memory across quantisation levels.','You understand the cost and quality trade-offs.','llama.cpp, a small eval set'],
+  ['Eval suite in CI','Intermediate',['aie','aipm'],'Add promptfoo or DeepEval tests to an LLM app so every pull request shows a pass rate.','You ship changes with evidence.','promptfoo or DeepEval, GitHub Actions'],
+  ['Long context vs RAG shoot-out','Intermediate',['aie','mle','aipm'],'Answer questions over a 300-page document with full long context and with RAG; compare accuracy, latency and cost.','You choose architecture with data.','Gemini or Claude, a vector store, an eval set'],
+  ['Self-optimising prompt pipeline','Advanced',['aie','mle'],'Replace a hand-written prompt with a DSPy program and show the metric improve after optimisation.','You treat prompts as code you can optimise.','DSPy, a labelled dataset'],
+  ['Traced production agent','Advanced',['aie','fde'],'Deploy an agent with full tracing, cost per run, and a dashboard of failures you fixed.','You can run AI in production, not just demo it.','Langfuse, any agent framework']
 ];
 
 /* Interview questions: [role or 'all', round, question, answer] */
@@ -805,6 +846,16 @@ const QB = [
   ['ana','SQL','Find each user\'s second purchase date.','Use ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY purchased_at) and filter where the row number equals 2.'],
   ['ana','Stats','An A/B test shows +3% conversion with p = 0.04. Ship it?','Check it was pre-registered, sample size and duration, novelty effects, guardrail metrics and multiple comparisons. If clean, yes, and keep monitoring.'],
   ['ana','Case','How would you check if LLM-labelled tickets are accurate?','Hand-label a random sample, compute precision and recall per label, inspect confusion, refine the prompt or labels, and re-check on a fresh sample.'],
+  ['aie','System design','What is MCP and when would you use it instead of plain function calling?','MCP standardises how tools, data and prompts are exposed to any model or client. Use it when the same tools must work across apps or agents, or when other teams provide tools. For a single app with a few functions, plain function calling is simpler.'],
+  ['aie','Concepts','Long context or RAG: how do you decide?','Long context is simpler and can be more accurate for a few large documents, but costs more per call and is slower. RAG scales to huge corpora, keeps cost low and allows permissions and freshness. Measure both on your eval set; context caching can change the maths.'],
+  ['aie','Evals','How do you evaluate a RAG system?','Separate retrieval and generation. Retrieval: recall@k and MRR on labelled question-to-passage pairs. Generation: faithfulness to retrieved context, answer relevance and correctness, using code checks and a calibrated LLM judge. Track latency and cost too.'],
+  ['aie','Concepts','What is prompt caching and when does it help?','The provider stores the processed prefix of a prompt so repeated calls with the same prefix are cheaper and faster. It helps with long system prompts, documents or tool definitions reused across many requests. Put stable content first and variable content last.'],
+  ['aie','Safety','How do you defend an agent against prompt injection?','Treat tool outputs and retrieved text as untrusted data, keep instructions and data separate, restrict tools to least privilege, require confirmation for risky actions, filter outputs, and red-team with injection test cases in your eval suite.'],
+  ['mle','Concepts','What is quantisation and what does it cost you?','Storing weights (and sometimes activations) in fewer bits, like INT8 or 4-bit, to cut memory and speed up inference. The cost is some quality loss, which depends on the method and model; always re-run your evals after quantising.'],
+  ['mle','Concepts','Explain DPO in one minute.','Direct Preference Optimisation trains a model on pairs of preferred and rejected answers with a simple classification-style loss, skipping the separate reward model and RL loop of RLHF. It is simpler and more stable, and widely used for alignment fine-tuning.'],
+  ['aipm','Product sense','How would you price an AI feature with variable cost per use?','Estimate cost per task at the 50th and 95th percentile, set usage tiers or credits so heavy users pay more, keep a margin buffer for model price changes, and track gross margin per user after launch.'],
+  ['fde','Customer','A pilot is technically working but the customer is not using it. What do you do?','Talk to the actual users, watch them work, find the friction (trust, workflow fit, latency, access), fix the top blocker, add a champion, and agree on one usage metric to review weekly.'],
+  ['ana','Case','How would you measure whether an AI writing assistant saves time?','Define the task, measure time-to-complete and edit distance before and after with a control group, check quality with blind reviews, and watch for adoption and retention, not just one-off usage.'],
   ['all','Behavioural','Tell me about an AI project that didn\'t work.','Use STAR: the goal, what you tried, how you measured it, why it failed, and what you changed. Show you learned from evals, not opinions.']
 ];
 
@@ -1189,7 +1240,7 @@ function locked(content, what) {
 function renderPricing() {
   $('#curSeg').replaceChildren(...[['usd','USD'],['inr','INR']].map(([k, l]) => el('button', {'aria-pressed': String(ui.cur === k), onclick: () => { ui.cur = state.cur = k; save(); renderPro(); }}, l)));
   const p = CONFIG.prices[ui.cur];
-  const free = ['Roadmaps for 6 roles','12 company playbooks','Curated free resources','Project ideas and tracker',`${CONFIG.freeJobs} fresh roles a week`,`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
+  const free = ['Roadmaps for 6 roles',`${PB.length} company playbooks`,'Curated free resources','Project ideas and tracker',`${CONFIG.freeJobs} fresh roles a week`,`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
   const pro = ['Full weekly job feed with "why you fit"','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
   const card = (name, amt, per, list, btn, opts = {}) => el('div', {class:'price' + (opts.best ? ' best' : '')},
     opts.tag ? el('span', {class:'tagline', text:opts.tag}) : null,
@@ -1445,6 +1496,9 @@ $('#ctaPlay').addEventListener('click', () => jump('playbooks'));
 (() => {
   const pts = []; for (let i = 0; i < 36; i++) { const r = i % 2 ? 43 : 50, a = Math.PI * i / 18; pts.push((50 + r * Math.cos(a)).toFixed(2) + ',' + (50 + r * Math.sin(a)).toFixed(2)); }
   $('#stickerStar').setAttribute('points', pts.join(' '));
+  document.querySelectorAll('.pbCount').forEach(n => n.textContent = PB.length);
+  document.querySelectorAll('.pbMore').forEach(n => n.textContent = PB.length - 4);
+  document.querySelector('.marquee').setAttribute('aria-label', 'Playbooks from ' + [...new Set(PB.map(p => p.co))].join(', '));
   const items = PB.map(p => [el('span', {}, p.co, el('em', {text:p.topic})), el('span', {class:'star', text:'✦'})]).flat();
   $('#marquee').append(...items, ...items.map(n => n.cloneNode(true)));
 })();

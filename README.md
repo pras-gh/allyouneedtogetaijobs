@@ -21,6 +21,9 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
   - Hugging Face's open-source ecosystem
   - Microsoft's AutoGen and multi-agent systems
   - NVIDIA's inference optimization
+  - Anthropic's Model Context Protocol (MCP)
+  - Meta's open-weight Llama models
+  - Google's Gemini long context and multimodal
 - **Learn:** curated free resources by topic, with search and a format / topic filter
 - **Build:** portfolio projects from starter to advanced, each listing what it proves
 - **Apply:** job boards (global + India), resume and portfolio checklists, outreach templates with one-click copy
@@ -48,4 +51,52 @@ GitHub Pages: Settings → Pages → Deploy from branch → `main` / root.
 
 ## Contribute
 
-Add a resource, playbook, project or interview question by editing the arrays near the bottom of `index.html` (`RES`, `PB`, `PJ`, `QB`, `JOBS`) and opening a pull request. Please link to the original source.
+Every resource, playbook, project and interview question lives in an array near the top of the script in `index.html`. To add one, copy the matching example below, paste it into the array, fill it in, and open a pull request. Please:
+
+- Link to the **original source** (the company's own blog, docs or repo), not a summary of it.
+- Only add things that are **free** to read or use.
+- Use role ids from this list: `aie` (AI engineer), `mle` (ML engineer), `aipm` (AI product manager), `fde` (forward-deployed / solutions engineer), `cons` (AI consultant), `ana` (data / AI analyst).
+- Open `index.html` in a browser and check that your entry shows up before you open the PR.
+
+### `RES`: a learning resource
+
+`[title, url, topic, format, roles, one-line note]`. An empty roles list `[]` means it's for every role. Reuse an existing topic if one fits. Format is one of `Course`, `Docs`, `Article`, `Video`, `Book`, `Podcast` or `Repo`.
+
+```js
+['Building effective agents','https://www.anthropic.com/engineering/building-effective-agents','Agents','Article',['aie','fde'],'Workflows vs agents, and when to use each.'],
+```
+
+### `PB`: a company playbook
+
+One card in the Playbooks tab. `mono` is the 1 to 2 letter badge, `c` is its background colour, and `tag` is the filter it appears under.
+
+```js
+{co:'Company', topic:'What they are known for', mono:'C', c:'#e6eedb', roles:['aie','mle'], tag:'Agents',
+ why:'Two sentences on why this matters for getting hired.',
+ learn:['Concept one','Concept two','Concept three','Concept four'],
+ links:[['Primary source title','https://company.com/blog/post'],['Docs or repo','https://github.com/company/repo']]},
+```
+
+### `PJ`: a portfolio project
+
+`[title, level, roles, what you build, what it proves, stack]`. Level is `Starter`, `Intermediate` or `Advanced`.
+
+```js
+['Eval suite in CI','Intermediate',['aie','aipm'],'Add LLM tests to an app so every pull request shows a pass rate.','You ship changes with evidence.','promptfoo or DeepEval, GitHub Actions'],
+```
+
+### `QB`: an interview question
+
+`[role, round, question, model answer]`. Use `'all'` for questions any role might get. Keep the answer to 2 to 4 sentences: the key ideas a strong candidate would say.
+
+```js
+['aie','System design','When would you use an agent instead of a fixed workflow?','When steps can\'t be predicted in advance and the task benefits from tool choice. Prefer workflows for predictable tasks: they are cheaper, faster and easier to test.'],
+```
+
+### `JOBS`: a job listing (for the Pro feed)
+
+`[title, company, location, salary, posted date, role, skills, url, sample]`. Link to the original posting, and set the last value to `false` for real listings.
+
+```js
+['AI engineer, RAG platform','Acme AI','Bengaluru · hybrid','₹35–55 LPA','2026-12-15','aie',['Python','RAG','Evals'],'https://example.com/jobs/123',false],
+```
