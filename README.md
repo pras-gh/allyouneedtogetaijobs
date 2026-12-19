@@ -30,7 +30,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 - **Interview:** typical rounds per role and a randomised question drill with answers
 - **Referral Wizards:** people working at companies put up a card saying who they'd refer, and job seekers ask them for a referral. Wizards earn karma, level up from Apprentice to Archmage, and unlock a mystery surprise with their first referral. Emails are never shown publicly.
 - **Tracker:** application tracker with a funnel view and CSV export (stored in your browser only)
-- **Go Pro ($9/month or $29/year, ₹399/month or ₹1,799/year in India):** a weekly job feed with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
+- **Go Pro ($9/month or $29/year, ₹399/month or ₹1,799/year in India):** a daily feed of real AI jobs (India and remote) with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
 
 ## Turning on payments
 
@@ -40,7 +40,6 @@ Everything Pro is configured in the `CONFIG` block at the top of the script in `
 2. Licenses: with Lemon Squeezy, turn on license keys for both products. The site checks keys against Lemon Squeezy's public license API. For other providers, put keys you issue into `CONFIG.manualKeys`.
 3. Waitlist: create a free Formspree or Tally form and paste its endpoint into `CONFIG.waitlistEndpoint`.
 4. Community: paste your Discord, WhatsApp or Slack invite into `CONFIG.communityUrl`. Only Pro users see it.
-5. Every week, replace the example listings in `JOBS` with real roles, each linked to the original post.
 
 To preview everything as a Pro user, open `index.html?pro=preview`.
 
@@ -75,7 +74,7 @@ The **Referrals** tab has three parts:
 
 **Privacy.** Wizards' emails are never shown to anyone. A seeker's email is visible only to the wizard they asked, and the form tells them so. The public board is the `referral_board` view, which shows only the card fields and a referral count.
 
-**Turning it on.** It uses the same Supabase project as accounts. The tables are already in [`supabase/schema.sql`](supabase/schema.sql); if you ran an older copy, run the file again. Until accounts are connected, the board shows example cards and the wizard form posts to `CONFIG.waitlistEndpoint`.
+**Turning it on.** It uses the same Supabase project as accounts. The tables are already in [`supabase/schema.sql`](supabase/schema.sql); if you ran an older copy, run the file again. Until accounts are connected, the board invites people to become the first wizard, and the wizard form posts to `CONFIG.waitlistEndpoint`.
 
 **Setting the surprise.** `CONFIG.wizardSurprise` is the text a wizard sees after their first referral. It promises a shout-out, a year of Pro and a thank-you by default. Change it to whatever you will actually send. To see who has earned it, query `referral_requests` where `status = 'referred'` in Supabase.
 
@@ -125,10 +124,14 @@ One card in the Playbooks tab. `mono` is the 1 to 2 letter badge, `c` is its bac
 ['aie','System design','When would you use an agent instead of a fixed workflow?','When steps can\'t be predicted in advance and the task benefits from tool choice. Prefer workflows for predictable tasks: they are cheaper, faster and easier to test.'],
 ```
 
-### `JOBS`: a job listing (for the Pro feed)
+### Job feed: add a company
 
-`[title, company, location, salary, posted date, role, skills, url, sample]`. Link to the original posting, and set the last value to `false` for real listings.
+The job feed is not edited by hand. Every day at 06:00 IST, [`.github/workflows/jobs.yml`](.github/workflows/jobs.yml) runs [`scripts/fetch-jobs.mjs`](scripts/fetch-jobs.mjs). The script reads the public job boards that companies use for their own careers pages (Greenhouse, Lever and Ashby). It keeps roles in India or open to remote that fit one of the six roles, and commits `jobs.json`. Every listing links straight to the company's own posting.
+
+To add a company, find its careers page and add one line to `COMPANIES` in the script:
 
 ```js
-['AI engineer, RAG platform','Acme AI','Bengaluru · hybrid','₹35–55 LPA','2026-12-15','aie',['Python','RAG','Evals'],'https://example.com/jobs/123',false],
+['Acme AI', 'greenhouse', 'acmeai'],   // boards.greenhouse.io/acmeai, jobs.lever.co/acmeai or jobs.ashbyhq.com/acmeai
 ```
+
+You can also run it by hand from **Actions → Refresh job feed → Run workflow**. A board that fails or has moved is skipped, and the run log says so. If a run finds far fewer jobs than before, it keeps the old file.

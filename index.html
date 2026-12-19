@@ -681,20 +681,11 @@ const CONFIG = {
   freeJobs: 3, freeMockPerDay: 2, freeProjects: 1
 };
 
-/* Fresh job feed. Update every week. Keep each listing linked to the original post.
-   [title, company, location, salary, posted (YYYY-MM-DD), role id, skills, url, sample?] */
-const JOBS = [
-  ['AI engineer, RAG platform','Example: Series A search startup','Bengaluru · hybrid','₹35–55 LPA','2026-12-15','aie',['Python','RAG','Evals'],'https://wellfound.com/jobs',true],
-  ['Applied AI engineer, agents','Example: devtools company','Remote (India)','$60–90k','2026-12-14','aie',['TypeScript','Agents','Evals'],'https://www.workatastartup.com/',true],
-  ['ML engineer, inference','Example: AI infra startup','Remote (global)','$120–160k','2026-12-13','mle',['PyTorch','Serving','CUDA'],'https://aijobs.net/',true],
-  ['Forward-deployed engineer','Example: enterprise AI vendor','Mumbai · onsite','₹40–60 LPA','2026-12-12','fde',['Python','RAG','Agents'],'https://www.linkedin.com/jobs/',true],
-  ['AI product manager','Example: fintech scale-up','Gurugram · hybrid','₹45–70 LPA','2026-12-12','aipm',['Product','Evals','SQL'],'https://www.instahyre.com/',true],
-  ['ML engineer, fraud','Example: payments company','Bengaluru · hybrid','₹30–50 LPA','2026-12-11','mle',['Python','PyTorch','SQL'],'https://www.naukri.com/',true],
-  ['Voice AI engineer','Example: support automation startup','Remote (India)','₹25–40 LPA','2026-12-10','aie',['Python','Voice','Agents'],'https://cutshort.io/jobs',true],
-  ['AI consultant','Example: strategy boutique','Delhi NCR · hybrid','₹20–35 LPA','2026-12-09','cons',['Product','Strategy','SQL'],'https://www.linkedin.com/jobs/',true],
-  ['Data / AI analyst','Example: consumer app','Bengaluru · onsite','₹15–25 LPA','2026-12-09','ana',['SQL','Python','Evals'],'https://www.hirist.tech/',true],
-  ['Fine-tuning engineer','Example: open-model lab','Remote (global)','$100–140k','2026-12-08','mle',['PyTorch','Fine-tuning','Evals'],'https://huggingface.co/',true]
-];
+/* Job feed. Real postings from company careers pages are loaded from jobs.json, which
+   .github/workflows/jobs.yml refreshes every day (see scripts/fetch-jobs.mjs to add companies).
+   Row: [title, company, location, salary, posted (YYYY-MM-DD), role id, skills, url, 'india' | 'remote'] */
+const JOBS = [];
+const jobsMeta = {state:'loading', updated:null, companies:0};
 const SKILLS = ['Python','TypeScript','SQL','RAG','Agents','Evals','Fine-tuning','PyTorch','Serving','CUDA','Voice','Product','Strategy'];
 
 /* Words a resume for each role should contain */
@@ -1435,8 +1426,8 @@ const yearlySaving = p => Math.round(100 * (1 - priceNum(p.yearly) / (12 * price
 function renderPricing() {
   $('#curSeg').replaceChildren(...[['usd','USD'],['inr','INR']].map(([k, l]) => el('button', {'aria-pressed': String(ui.cur === k), onclick: () => { ui.cur = state.cur = k; save(); renderPro(); }}, l)));
   const p = CONFIG.prices[ui.cur];
-  const free = ['Roadmaps for 6 roles',`${PB.length} company playbooks`,'Curated free resources','Project ideas and tracker',`${CONFIG.freeJobs} fresh roles a week`,`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
-  const pro = ['Full weekly job feed with "why you fit"','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
+  const free = ['Roadmaps for 6 roles',`${PB.length} company playbooks`,'Curated free resources','Project ideas and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
+  const pro = ['Full daily job feed with "why you fit"','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
   const card = (name, amt, per, list, btn, opts = {}) => el('div', {class:'price' + (opts.best ? ' best' : '')},
     opts.tag ? el('span', {class:'tagline', text:opts.tag}) : null,
     el('div', {class:'co muted small', style:'text-transform:uppercase;letter-spacing:.08em', text:name}),
@@ -1480,7 +1471,7 @@ $('#wlForm').addEventListener('submit', async e => {
 function fitFor(job) {
   const have = job[6].filter(s => state.skills.includes(s));
   const roleMatch = job[5] === state.role;
-  const pct = Math.round(100 * (0.35 * roleMatch + 0.65 * have.length / job[6].length));
+  const pct = Math.round(100 * (0.35 * roleMatch + 0.65 * have.length / Math.max(1, job[6].length)));
   return {pct, have, gap: job[6].filter(s => !state.skills.includes(s)), roleMatch};
 }
 function featJobs() {
@@ -1489,14 +1480,18 @@ function featJobs() {
     el('div', {class:'small', style:'font-weight:600;margin-bottom:10px', text:'Your skills (used for the fit score)'}),
     el('div', {class:'pills'}, SKILLS.map(s => el('button', {class:'chip' + (state.skills.includes(s) ? ' sage' : ''), style:'border:1px solid var(--line);cursor:pointer', 'aria-pressed': String(state.skills.includes(s)),
       onclick: () => { state.skills = state.skills.includes(s) ? state.skills.filter(x => x !== s) : [...state.skills, s]; save(); renderProFeature(); }}, (state.skills.includes(s) ? '✓ ' : '+ ') + s))));
-  const jobs = JOBS.map(j => [j, fitFor(j)]).sort((a, b) => b[1].pct - a[1].pct || b[0][4].localeCompare(a[0][4]));
+  const where = ui.jobWhere || 'all';
+  const jobs = JOBS.filter(j => where === 'all' || j[8] === where).map(j => [j, fitFor(j)]).sort((a, b) => b[1].pct - a[1].pct || b[0][4].localeCompare(a[0][4]));
+  const whereSeg = el('div', {class:'row', style:'justify-content:space-between;margin-bottom:14px'},
+    el('div', {class:'seg'}, [['all','India + remote'],['india','India'],['remote','Remote']].map(([k, l]) => el('button', {'aria-pressed': String(where === k), onclick: () => { ui.jobWhere = k; renderProFeature(); }}, l))),
+    el('span', {class:'small muted', text: jobsMeta.state === 'ok' ? `${JOBS.length} open roles from ${jobsMeta.companies} companies' careers pages · updated ${jobsMeta.updated}` : ''}));
   const cardFor = ([j, f]) => {
     const url = safeUrl(j[7]);
     return el('div', {class:'card'},
       el('div', {class:'row', style:'justify-content:space-between;align-items:flex-start'},
         el('div', {}, el('h3', {text:j[0]}), el('div', {class:'small muted', text:j[1]})),
         el('div', {style:'text-align:right'}, el('div', {class:'fit', text:f.pct + '%'}), el('div', {class:'small muted', text:'fit'}))),
-      el('div', {class:'meta'}, el('span', {text:'📍 ' + j[2]}), el('span', {text:'💰 ' + j[3]}), el('span', {text:'🗓 ' + j[4]})),
+      el('div', {class:'meta'}, el('span', {text:'📍 ' + j[2]}), j[3] ? el('span', {text:'💰 ' + j[3]}) : null, j[4] ? el('span', {text:'🗓 ' + j[4]}) : null),
       el('div', {class:'pills'},
         f.roleMatch ? el('span', {class:'chip lav', text:'Matches your role'}) : null,
         f.have.map(s => el('span', {class:'chip sage', text:'✓ ' + s})),
@@ -1505,7 +1500,8 @@ function featJobs() {
   };
   const shown = isPro() ? jobs : jobs.slice(0, CONFIG.freeJobs);
   wrap.append(skillRow);
-  if (JOBS.every(j => j[8])) wrap.append(el('p', {class:'note', text:'These are example listings that show the format. Replace JOBS in index.html with real roles each week, each linked to its original post.'}));
+  wrap.append(whereSeg);
+  if (!jobs.length) { wrap.append(el('p', {class:'note', text: jobsMeta.state === 'loading' ? 'Loading fresh roles…' : jobsMeta.state === 'err' ? 'We couldn\'t load the job feed just now. Please refresh in a minute.' : 'No open roles match this filter right now. Try another one.'})); return wrap; }
   wrap.append(el('div', {class:'grid g2'}, shown.map(cardFor)));
   if (!isPro() && jobs.length > shown.length) wrap.append(el('div', {style:'margin-top:16px'}, locked(el('div', {class:'grid g2'}, jobs.slice(shown.length, shown.length + 4).map(cardFor)), `${jobs.length - shown.length} more roles`)));
   return wrap;
@@ -1872,15 +1868,6 @@ $('#clubBtn').addEventListener('click', () => { const inv = safeUrl(CONFIG.clubI
    REFERRAL WIZARDS: people inside companies offer referrals, job seekers ask.
    Live data needs accounts (Supabase + supabase/schema.sql). Without them, example cards show.
    ========================================================= */
-/* Example cards, shown until real wizards sign up. [name, company, team, roles, location, level, what they look for, referrals made] */
-const WIZ_SAMPLES = [
-  ['Aarav','Example: AI search startup','Applied AI, RAG platform',['aie','mle'],'Bengaluru · hybrid','2–5 yrs','A shipped RAG app with eval numbers in the README. Bonus if you wrote about what broke.',4],
-  ['Meera','Example: payments company','ML platform, fraud models',['mle','ana'],'Mumbai · hybrid','Any level','Clean SQL, one model you took to production, and a clear story about the metric it moved.',11],
-  ['Kabir','Example: devtools unicorn','Agents team, developer experience',['aie','fde'],'Remote (India)','Freshers welcome','An agent you built that does a real job end to end. Show me the traces.',1],
-  ['Sara','Example: enterprise AI vendor','Forward-deployed engineering',['fde','cons'],'Delhi NCR · onsite','2–5 yrs','You can talk to a customer and write Python in the same afternoon.',2],
-  ['Ishaan','Example: consumer app','AI product, growth',['aipm','ana'],'Bengaluru · onsite','5+ yrs','A PRD for an AI feature with an eval plan. Tell me how you\'d know it works.',0],
-  ['Nora','Example: open-model lab','Inference and fine-tuning',['mle'],'Remote (global)','5+ yrs','Benchmarks you ran yourself: latency, cost, quality. Numbers beat adjectives.',6]
-].map(([display_name, company, team, roles, location, levels, looking_for, referred], i) => ({id:'sample-' + i, display_name, company, team, roles, location, levels, looking_for, referred, sample:true}));
 
 /* The blessings wizards get. Edit freely. */
 const WIZ_PERKS = [
@@ -1935,7 +1922,7 @@ function wizCard(w) {
   const asked = myAsks().some(a => a.referrer_id === w.id);
   return el('article', {class:'card wiz' + ((w.referred || 0) > 0 ? ' glow' : '')},
     el('div', {class:'wiz-top'}, el('div', {class:'wiz-av', 'aria-hidden':'true', text:(w.display_name || '?')[0].toUpperCase()}),
-      el('div', {}, el('b', {text:w.display_name}), el('div', {class:'pills', style:'margin-top:4px'}, el('span', {class:'chip lav', text:`${icon} ${lvl}`}), w.sample ? el('span', {class:'chip sun', text:'Example'}) : null))),
+      el('div', {}, el('b', {text:w.display_name}), el('div', {class:'pills', style:'margin-top:4px'}, el('span', {class:'chip lav', text:`${icon} ${lvl}`})))),
     el('h3', {text:w.company}),
     el('div', {class:'meta'}, el('span', {text:w.team}), w.location ? el('span', {text:'📍 ' + w.location}) : null, el('span', {text:'🎓 ' + w.levels})),
     el('div', {class:'pills'}, (w.roles || []).filter(r => ROLES.some(x => x.id === r)).map(r => el('span', {class:'chip sage', text:roleName(r)}))),
@@ -1947,17 +1934,20 @@ function wizCard(w) {
 }
 
 function renderRefBoard() {
-  const live = refLive() && ref.board && ref.board.length;
-  const list = live ? ref.board : WIZ_SAMPLES;
+  const list = (refLive() && ref.board) || [];
   const note = $('#refNote');
-  note.hidden = !!live && !ref.err;
-  note.textContent = ref.err || (refLive() ? 'The first wizards are on their way. These example cards show how it works. Work somewhere good? Become a wizard and be first on the board.' : 'Wizards are on their way. These example cards show how it works.');
+  note.hidden = !ref.err; note.textContent = ref.err;
   const sel = $('#refRole');
   if (!sel.options.length) { sel.append(el('option', {value:'all', text:'All roles'}), ...ROLES.map(r => el('option', {value:r.id, text:r.name}))); sel.addEventListener('change', () => { ui.refRole = sel.value; renderRefBoard(); }); $('#refQ').addEventListener('input', e => { ui.refQ = e.target.value; renderRefBoard(); }); }
   const q = ui.refQ.trim().toLowerCase();
   const shown = list.filter(w => (ui.refRole === 'all' || (w.roles || []).includes(ui.refRole)) && (!q || [w.company, w.team, w.location, w.display_name].join(' ').toLowerCase().includes(q)));
   $('#refCount').textContent = `${shown.length} wizard${shown.length === 1 ? '' : 's'}`;
-  $('#refBoard').replaceChildren(...(shown.length ? shown.map(wizCard) : [el('p', {class:'muted', text:'No wizards match yet. Try another role or city.'})]));
+  const first = el('div', {class:'white', style:'grid-column:1/-1;display:grid;gap:10px;justify-items:start;text-align:left'},
+    el('span', {style:'font-size:40px', text:'🧙'}),
+    el('b', {class:'h', style:'font-size:30px', text: list.length ? 'No wizards match yet' : 'The first wizard\'s chair is empty'}),
+    el('p', {class:'muted', style:'margin:0;max-width:640px', text: list.length ? 'Try another role or city, or check back soon. New wizards join every week.' : (refLive() ? 'The board just opened. Working somewhere good? Take the first card and you\'re on the Wall of Wizards from day one.' : 'The referral board opens soon. Working somewhere good? Sign up now and be the first wizard on it.')}),
+    el('button', {class:'btn yellow', onclick: () => { ui.refView = 'give'; renderRefer(); }}, 'Become a wizard 🪄'));
+  $('#refBoard').replaceChildren(...(shown.length ? shown.map(wizCard) : [first]));
   const top = [...list].filter(w => w.referred > 0).sort((a, b) => b.referred - a.referred).slice(0, 5);
   $('#refWall').hidden = !top.length;
   $('#refWall').replaceChildren(el('b', {text:'Wall of Wizards'}), ...top.map(w => el('span', {class:'wz', text:`${wizLevel(w.referred)[2]} ${w.display_name} · ${w.referred} referral${w.referred === 1 ? '' : 's'}`})));
@@ -1965,7 +1955,6 @@ function renderRefBoard() {
 
 function refDialog(...kids) { $('#refBody').replaceChildren(...kids); if (!$('#refDlg').open) $('#refDlg').showModal(); }
 function askWizard(w) {
-  if (w.sample) return toast('That\'s an example wizard. Real ones show up here soon.');
   if (!refLive()) return openAuth();
   if (!auth.user) { toast('Log in first so the wizard can reply to you'); return openAuth(); }
   if (asksThisMonth() >= askLimit()) {
@@ -2120,7 +2109,17 @@ document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click',
   const items = PB.map(p => [el('span', {}, p.co, el('em', {text:p.topic})), el('span', {class:'star', text:'✦'})]).flat();
   $('#marquee').append(...items, ...items.map(n => n.cloneNode(true)));
 })();
-renderTabs(); showView(); renderAll(); initAuth();
+renderTabs(); showView(); renderAll(); initAuth(); loadJobs();
+async function loadJobs() {
+  try {
+    const r = await fetch('jobs.json', {cache:'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    const ok = j => Array.isArray(j) && typeof j[0] === 'string' && typeof j[1] === 'string' && Array.isArray(j[6]) && safeUrl(j[7]);
+    JOBS.splice(0, JOBS.length, ...(d.jobs || []).filter(ok));
+    Object.assign(jobsMeta, {state:'ok', updated: String(d.updated || '').slice(0, 10), companies: d.companies || new Set(JOBS.map(j => j[1])).size});
+  } catch (e) { console.warn('Job feed unavailable:', e); jobsMeta.state = 'err'; }
+  renderProFeature();
+}
 </script>
 </body>
 </html>
