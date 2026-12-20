@@ -843,7 +843,7 @@ const JD_TERMS = /*TERMS*/[
 ["Stakeholder management","stakeholder","Ways of working"],["Communication","communicat|presentation|writing","Ways of working"],["Leadership","\\blead(ership)?\\b|mentor|manag(e|ing) (a )?team","Ways of working"],["Startup","startup|fast[- ]paced|0 ?(to|->) ?1|zero to one","Ways of working"],["Cross-functional","cross[- ]functional","Ways of working"],["Ownership","ownership|end[- ]to[- ]end","Ways of working"],["Open source","open[- ]source","Ways of working"],["Research","\\bresearch\\b|publications|papers|neurips|icml|acl","Ways of working"]
 ]/*END*/;
 
-/* Job feed. Real postings from company careers pages are loaded from jobs.json, which
+/* Job feed. Real postings from company careers pages and the Bengaluru jobs sheet are loaded from jobs.json, which
    .github/workflows/jobs.yml refreshes every day (see scripts/fetch-jobs.mjs to add companies).
    Row: [title, company, location, salary, posted (YYYY-MM-DD), role id, skills, url, 'india' | 'remote',
         keywords from the job description as [label, weight], years of experience asked (0 if none)] */
@@ -1695,7 +1695,7 @@ function featJobs() {
   const jobs = JOBS.filter(j => where === 'all' || j[8] === where).map(j => [j, fitFor(j)]).sort((a, b) => b[1].pct - a[1].pct || b[0][4].localeCompare(a[0][4]));
   const whereSeg = el('div', {class:'row', style:'justify-content:space-between;margin-bottom:14px'},
     el('div', {class:'seg'}, [['all','India + remote'],['india','India'],['remote','Remote']].map(([k, l]) => el('button', {'aria-pressed': String(where === k), onclick: () => { ui.jobWhere = k; renderProFeature(); }}, l))),
-    el('span', {class:'small muted', text: jobsMeta.state === 'ok' ? `${JOBS.length} open roles from ${jobsMeta.companies} companies' careers pages · updated ${jobsMeta.updated}` : ''}));
+    el('span', {class:'small muted', text: jobsMeta.state === 'ok' ? `${JOBS.length} open roles from ${jobsMeta.companies} companies · updated ${jobsMeta.updated}` : ''}));
   const cardFor = ([j, f]) => {
     const url = safeUrl(j[7]);
     return el('div', {class:'card'},
