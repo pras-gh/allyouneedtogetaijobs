@@ -123,8 +123,31 @@ export async function fromSheet() {
     if (r.ok) rows.push(...parseSheet(await r.text()));
   }
   const kept = rows.filter(j => SHEET_DOMAINS.includes(j.domain));
-  console.log(`✓ Google Sheet: ${rows.length} jobs, ${kept.length} in IT and tech domains`);
-  return kept;
+  // The sheet has no descriptions. Its Apply links are myjobb.ai jobs, and blrjobs.in (same jobs, same ids,
+  // robots.txt allows /job/) has each one's JobPosting data. A job it reports closed (410) is dropped.
+  const open = []; let next = 0, closed = 0, described = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (next < kept.length) {
+      const j = kept[next++];
+      const id = (j.url.match(/\/(\d{5,})(?:[/?#]|$)/) || [])[1];
+      if (id) {
+        try {
+          const r = await fetch(`https://blrjobs.in/job/${id}/`, { headers: { 'User-Agent': 'aijobs-feed/1.0' }, signal: AbortSignal.timeout(30000) });
+          if (r.status === 404 || r.status === 410) { closed++; continue; }
+          if (r.ok) {
+            const html = await r.text();
+            const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => { try { return JSON.parse(m[1]); } catch { return null; } }).find(d => d && d['@type'] === 'JobPosting');
+            if (ld?.validThrough && new Date(ld.validThrough) < new Date()) { closed++; continue; }
+            if (ld?.description) { j.text = strip(ld.description); described++; }
+            if (!j.years && ld?.experienceRequirements?.monthsOfExperience) j.years = Math.round(ld.experienceRequirements.monthsOfExperience / 12);
+          }
+        } catch { /* keep the row without a description */ }
+      }
+      open.push(j);
+    }
+  }));
+  console.log(`✓ Google Sheet: ${rows.length} jobs, ${kept.length} in IT and tech domains, ${closed} closed, ${described} with descriptions`);
+  return open;
 }
 
 const shortLoc = loc => {
