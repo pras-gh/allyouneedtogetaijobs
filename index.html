@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="format-detection" content="telephone=no">
 <title>All you need to get AI jobs</title>
 <meta name="description" content="One place to pick an AI role, learn the right skills in order, build proof, find openings, prepare for interviews and track applications.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,6 +20,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none !important}
 html{scroll-behavior:smooth;scroll-padding-top:100px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;overflow-x:clip;font-family:var(--body);color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5}
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -34,6 +37,7 @@ h3{margin:0}
 .logo{display:flex;align-items:center;gap:10px;font-family:var(--head);font-size:26px;text-decoration:none;white-space:nowrap}
 .logo svg{flex:none}
 .tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.form.f2{grid-template-columns:1fr 1fr}
 .tab{border:0;background:transparent;padding:9px 15px;border-radius:999px;cursor:pointer;color:#4a4f45;font-weight:500;font-size:15px}
 .tab:hover{background:rgba(255,255,255,.5)}
 .tab[aria-selected=true]{background:var(--ink);color:#fff}
@@ -63,9 +67,10 @@ h1.hook{font-size:clamp(58px,8.4vw,210px);line-height:.92;letter-spacing:-.005em
 .versus .arrow{font-family:'Caveat',cursive;font-size:30px;color:#e5483d}
 .fine{font-size:13px !important;color:var(--mute);margin-top:12px !important}
 .hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:26px}
-.sticker{position:relative;width:clamp(220px,20vw,420px);aspect-ratio:1;display:grid;place-items:center;text-align:center;animation:spin 40s linear infinite}
+.sticker{position:relative;width:clamp(220px,20vw,420px);aspect-ratio:1;display:grid;place-items:center;text-align:center}
 .sticker svg{position:absolute;inset:0;width:100%;height:100%}
-.sticker div{position:relative;transform:rotate(-10deg);animation:spin 40s linear infinite reverse}
+.sticker polygon{transform-box:view-box;transform-origin:50% 50%;animation:spin 40s linear infinite}
+.sticker div{position:relative;transform:rotate(-10deg)}
 .sticker b{display:block;font-family:var(--head);font-weight:400;font-size:clamp(64px,6.5vw,150px);line-height:.9}
 .sticker span{font-family:var(--head);text-transform:uppercase;font-size:clamp(18px,1.5vw,32px);line-height:1.05;display:block}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -76,7 +81,7 @@ h1.hook{font-size:clamp(58px,8.4vw,210px);line-height:.92;letter-spacing:-.005em
 .marquee span em{font-style:normal;font-family:var(--body);font-size:15px;color:#b9bec6;text-transform:none;margin-left:8px}
 .marquee .star{color:var(--sun);padding:0}
 @keyframes scroll{to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.sticker,.sticker div,.marquee .track{animation:none}.scribble path{animation:none;stroke-dashoffset:0}.hand{animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sticker polygon,.marquee .track{animation:none}.scribble path{animation:none;stroke-dashoffset:0}.hand{animation:none;opacity:1}}
 .role-pick{position:relative;justify-self:end;text-align:right}
 .bubble{display:inline-flex;align-items:center;gap:10px;background:var(--lav);border:0;border-radius:999px;padding:16px 26px;font-size:22px;font-weight:600;cursor:pointer;position:relative}
 .bubble:after{content:"";position:absolute;right:-26px;top:-28px;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:34px solid var(--lav-d);transform:rotate(38deg)}
@@ -303,13 +308,15 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
 }
 /* Ten tabs need about 1260px on one row; below that they fold into the Menu button */
 @media (max-width:1259px){
-  .menu-btn{display:block}
-  .tabs{display:none;position:absolute;top:calc(100% + 8px);right:0;left:auto;width:min(300px,100%);background:var(--sage);border-radius:20px;padding:10px;flex-direction:column;box-shadow:0 12px 30px rgba(0,0,0,.12)}
-  .tabs.open{display:flex}
-  .tab{text-align:left}
+  html{scroll-padding-top:136px}
+  .bar{flex-wrap:wrap;row-gap:8px;padding:10px 10px 8px 18px}
+  .bar .auth-btn{margin-left:auto}
+  .tabs{order:3;flex:1 1 100%;margin:0 -10px 0 -18px;padding:0 10px 2px 18px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;overscroll-behavior-x:contain;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 28px),transparent)}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;white-space:nowrap;scroll-snap-align:center;background:rgba(255,255,255,.45)}
 }
 @media (max-width:760px){
-  .tabs{left:0;width:auto}
   .g2,.g3,.g4,.stats,.form{grid-template-columns:1fr}
   .panel{padding:18px;border-radius:24px}
   .progress{display:none}
@@ -319,6 +326,130 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
   .hero-side{flex-direction:column}
   .sticker{display:none}
   .marquee span{font-size:18px}
+}
+/* ---------- Phones and tablets ---------- */
+/* Respect the notch / home indicator on iPhone and Android edge-to-edge screens */
+.wrap{padding-left:max(clamp(16px,3vw,56px),env(safe-area-inset-left));padding-right:max(clamp(16px,3vw,56px),env(safe-area-inset-right));padding-bottom:max(80px,calc(40px + env(safe-area-inset-bottom)))}
+.toast{bottom:calc(24px + env(safe-area-inset-bottom))}
+button,a,select,label,.tab{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@supports not (overflow:clip){body{overflow-x:hidden}}
+select.btn{max-width:100%;text-overflow:ellipsis}
+.grid > *{min-width:0}
+.row input{min-width:0}
+/* Touch screens: fingers need ~44px targets (Apple HIG / Material 48dp). Mouse users keep the compact sizes. */
+@media (pointer:coarse){
+  .tab,.btn,.seg button,.auth-btn,.menu-btn{min-height:44px}
+  .btn.sm{min-height:40px}
+  .tab,.btn.sm{display:inline-flex;align-items:center}
+  button.chip{min-height:36px;padding:6px 12px}
+  .links a{padding:9px 0 3px}
+  .pop button{min-height:44px}
+  .check{padding:14px}
+  .check input{width:22px;height:22px}
+  .round{width:44px;height:44px}
+  .marquee:hover .track{animation-play-state:running}
+}
+/* Tablets (iPad portrait, Android tablets) */
+@media (min-width:761px) and (max-width:1000px){
+  .hero{margin-top:28px}
+  .hero-side{align-items:center}
+  .wiz h3{font-size:24px}
+}
+/* Phones */
+@media (max-width:760px){
+  .wrap{padding-top:10px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  .bar{top:max(8px,env(safe-area-inset-top));border-radius:20px}
+  .logo{font-size:22px}.logo svg{width:28px;height:28px}
+  html{scroll-padding-top:128px}
+  .hero{margin:22px 0 14px;gap:20px}
+  .kicker{font-size:12.5px;padding:6px 12px;margin-bottom:14px}
+  h1.hook{font-size:clamp(46px,15vw,72px)}
+  .hook2{font-size:clamp(26px,8vw,40px) !important}
+  .hero p{font-size:16px}
+  .versus{gap:8px 10px;margin-top:18px}
+  .versus .them,.versus .us{padding:8px 14px;border-radius:16px}
+  .versus s,.versus b{font-size:32px}
+  .versus small{font-size:12px}
+  .versus .arrow{font-size:24px}
+  .hero-cta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .hero-cta .btn{justify-content:center;text-align:center;padding:12px 14px}
+  .hero-cta .btn.yellow{grid-column:1/-1}
+  .role-pick{width:100%}
+  .bubble{width:100%;justify-content:space-between;font-size:20px;padding:14px 22px}
+  .role-pick .pop{min-width:0;width:100%}
+  .marquee{margin:0 0 20px;padding:11px 0}
+  .club{padding:20px;gap:14px;margin-bottom:20px;border-radius:24px}
+  .club .btn{justify-content:center}
+  /* stats: compact 2x2 instead of four tall rows */
+  .stats{grid-template-columns:1fr 1fr;gap:10px;margin:0 0 20px}
+  .stat{flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:22px}
+  .burst{width:50px;height:50px}.burst span{font-size:20px}
+  .stat b{font-size:21px}
+  .stat em{font-size:13px;line-height:1.3}
+  h2{font-size:30px}
+  .panel{padding:16px 14px;border-radius:24px}
+  .panel-head{margin-bottom:16px;gap:12px}
+  .white{padding:16px;border-radius:20px}
+  .stage{padding:16px;border-radius:20px}
+  .stage h3.h{font-size:24px}
+  .pb{padding:16px;border-radius:20px}
+  .card{padding:16px}
+  .qcard{padding:20px;border-radius:22px;min-height:0}
+  .qcard .q{font-size:20px}
+  .price{padding:20px;border-radius:22px}
+  .price .amt{font-size:48px}
+  /* most people buy the recommended plan: show it first on a phone */
+  #pricing .price.best{order:-1}
+  .form.f2{grid-template-columns:1fr}
+  button.chip{white-space:normal;text-align:left}
+  /* segmented controls: one swipeable row instead of a wrapped blob */
+  .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:none;white-space:nowrap}
+  .controls{gap:10px}
+  .controls > .seg,.panel-head > .seg{max-width:100%}
+  /* iOS zooms into any field under 16px: keep every field at 16px */
+  input,select,textarea,textarea.big,.search input,td select{font-size:16px}
+  .search{padding:11px 16px}
+  /* tracker table becomes cards */
+  #appTable,#appTable tbody{display:block}
+  #appTable thead{display:none}
+  #appTable tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;background:#fff;border-radius:16px;padding:14px;margin-bottom:8px}
+  #appTable td{background:none;padding:0;border-radius:0 !important;text-align:left;white-space:normal}
+  #appTable td:nth-child(1){grid-column:1;font-size:16px}
+  #appTable td:nth-child(2){grid-column:1}
+  #appTable td:nth-child(3){grid-column:1}
+  #appTable td:nth-child(4){grid-column:2;grid-row:1 / span 3;align-self:center}
+  #appTable td:nth-child(5){grid-column:1 / -1}
+  #appTable td:nth-child(6){grid-column:1 / -1}
+  #appTable td:nth-child(6) .btn{width:100%;justify-content:center}
+  #appTable td.empty{grid-column:1 / -1}
+  .funnel{gap:8px}
+  .fstep{padding:10px 6px;border-radius:14px}
+  .fstep b{font-size:28px}
+  .desk-k{padding:18px}
+  .desk-k .big{font-size:52px}
+  .wiz h3{font-size:22px}
+  .paywall > div{margin:0 12px;padding:20px}
+  footer{margin-top:32px}
+  /* dialogs slide up from the bottom like a native sheet */
+  dialog.auth{margin:auto 0 0;width:100%;max-width:100%;border-radius:26px 26px 0 0;max-height:92vh;max-height:92dvh;overflow:auto}
+  dialog.auth[open]{animation:sheet .22s ease-out}
+  .auth-in{padding:26px 20px calc(24px + env(safe-area-inset-bottom))}
+  .auth-in h3.h{font-size:30px;padding-right:40px}
+}
+@keyframes sheet{from{transform:translateY(40px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){dialog.auth[open]{animation:none}}
+/* Phones turned sideways: there's little height, so the header scrolls away */
+@media (max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .bar{position:relative;top:0}
+  html{scroll-padding-top:12px}
+}
+/* Very small phones (iPhone SE 1st gen, small Androids) */
+@media (max-width:360px){
+  .hero-cta{grid-template-columns:1fr}
+  .stat b{font-size:19px}
+  .funnel{grid-template-columns:repeat(2,1fr)}
 }
 </style>
 </head>
@@ -517,7 +648,7 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
       </div>
       <div class="grid g2">
         <form class="white" id="cbForm" novalidate>
-          <div class="form" id="cbFields" style="grid-template-columns:1fr 1fr"></div>
+          <div class="form f2" id="cbFields"></div>
           <div class="field" style="margin-top:14px"><label>For which roles?</label><div class="pills" id="cbRoles"></div></div>
           <p class="small" id="cbErr" style="color:#c2413a;margin:12px 0 0"></p>
           <div class="row" style="margin-top:16px"><button class="btn primary" type="submit">Build my entry</button><button class="btn" type="reset">Clear</button></div>
@@ -552,7 +683,7 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
         <div class="wall" id="refWall"></div>
         <div class="controls">
           <label class="search"><span aria-hidden="true">🔮</span><input id="refQ" placeholder="Company, team or city" aria-label="Search wizards"></label>
-          <select class="btn" id="refRole" aria-label="Filter by role" style="flex:0 0 auto"></select>
+          <select class="btn" id="refRole" aria-label="Filter by role"></select>
           <span class="small muted" id="refCount"></span>
         </div>
         <p class="note" id="refNote" hidden></p>
@@ -573,7 +704,7 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
         <div class="grid g2" style="margin-top:22px">
           <form class="white" id="refForm" novalidate>
             <h3 class="h" style="font-size:28px;margin-bottom:14px">Open a door</h3>
-            <div class="form" style="grid-template-columns:1fr 1fr">
+            <div class="form f2">
               <div class="field"><label for="rf-name">Your wizard name</label><input id="rf-name" maxlength="40" placeholder="First name is plenty"></div>
               <div class="field"><label for="rf-co">Where you work</label><input id="rf-co" maxlength="80" placeholder="Company"></div>
               <div class="field" style="grid-column:1/-1"><label for="rf-team">Teams or roles you can refer for</label><input id="rf-team" maxlength="120" placeholder="Applied AI, platform, any engineering role"></div>
@@ -1189,6 +1320,9 @@ function renderTabs() {
   const nav = $('#tabs'); nav.replaceChildren();
   for (const [id, label] of TABS) nav.append(el('button', {class:'tab' + (id === 'pro' ? ' pro-tab' : ''), role:'tab', 'aria-selected': String(state.tab === id), 'aria-controls':'v-' + id,
     onclick: () => go(id)}, label));
+  // On phones and tablets the tabs are a sideways-scrolling strip: keep the open one in view
+  const on = nav.querySelector('[aria-selected=true]');
+  if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
 }
 // Open a section and bring the visitor to it. The address bar gets #tab so the link can be shared.
 function go(tab, scroll = true) {
@@ -2428,7 +2562,7 @@ async function renderAdmin() {
   // Grant form
   const grant = el('form', {class:'white grid', style:'gap:12px'},
     el('h3', {class:'h', style:'font-size:26px', text:'Give someone access'}),
-    el('div', {class:'form', style:'grid-template-columns:1fr 1fr'},
+    el('div', {class:'form f2'},
       el('div', {class:'field', style:'grid-column:1/-1'}, el('label', {for:'ad-emails', text:'Emails (one per line or comma-separated)'}), el('textarea', {id:'ad-emails', rows:3, placeholder:'friend@gmail.com, tester@startup.in'})),
       el('div', {class:'field'}, el('label', {for:'ad-kind', text:'Give them'}), el('select', {id:'ad-kind'}, el('option', {value:'grant', text:'Pro (gift / team)'}), el('option', {value:'beta', text:'Pro + beta features'}), el('option', {value:'flags', text:'Only beta features or a test variant'}))),
       el('div', {class:'field'}, el('label', {for:'ad-until', text:'Until (leave empty for no end)'}), el('input', {id:'ad-until', type:'date'})),
