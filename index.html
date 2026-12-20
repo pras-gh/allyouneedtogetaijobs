@@ -1188,8 +1188,19 @@ const extLink = (href, label, cls) => el('a', {href, target:'_blank', rel:'noope
 function renderTabs() {
   const nav = $('#tabs'); nav.replaceChildren();
   for (const [id, label] of TABS) nav.append(el('button', {class:'tab' + (id === 'pro' ? ' pro-tab' : ''), role:'tab', 'aria-selected': String(state.tab === id), 'aria-controls':'v-' + id,
-    onclick: () => { state.tab = id; save(); nav.classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded','false'); renderTabs(); showView(); }}, label));
+    onclick: () => go(id)}, label));
 }
+// Open a section and bring the visitor to it. The address bar gets #tab so the link can be shared.
+function go(tab, scroll = true) {
+  state.tab = tab; save();
+  $('#tabs').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded','false');
+  renderTabs(); showView();
+  if (scroll) document.querySelector('main').scrollIntoView({behavior:'smooth', block:'start'});
+  if (location.hash !== '#' + tab) history.replaceState(null, '', location.pathname + location.search + '#' + tab);
+}
+// A link like /#refer opens that section. Login links (#access_token=...) are left alone.
+const hashTab = () => { const h = decodeURIComponent(location.hash.slice(1)); return TABS.some(([id]) => id === h) ? h : null; };
+window.addEventListener('hashchange', () => { const t = hashTab(); if (t) go(t); });
 function showView() {
   for (const v of document.querySelectorAll('main > .view')) v.hidden = v.id !== 'v-' + state.tab || !TABS.some(([id]) => id === state.tab);
   if (state.tab === 'pro' && typeof track === 'function') track('view_pricing');
@@ -2509,9 +2520,10 @@ async function renderAdmin() {
    BOOT
    ========================================================= */
 function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); }
+const startTab = hashTab(); if (startTab) state.tab = startTab;
 if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
-const jump = tab => { state.tab = tab; save(); renderTabs(); showView(); document.querySelector('main').scrollIntoView({behavior:'smooth'}); };
+const jump = tab => go(tab);
 $('#ctaStart').addEventListener('click', () => jump('roadmap'));
 $('#ctaPro').addEventListener('click', () => { track('click_pro_cta'); jump('pro'); });
 $('#ctaPlay').addEventListener('click', () => jump('playbooks'));
@@ -2528,6 +2540,7 @@ document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click',
 })();
 $('#waitlist').hidden = !waitlistOn();
 renderTabs(); showView(); renderAll(); initAuth(); loadJobs();
+if (startTab) requestAnimationFrame(() => document.querySelector('main').scrollIntoView({block:'start'}));
 async function loadJobs() {
   try {
     const r = await fetch('jobs.json', {cache:'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status);
