@@ -233,6 +233,14 @@ footer{margin-top:48px;color:var(--mute);font-size:14px;display:flex;justify-con
 .score-ring span{width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;font-family:var(--head);font-size:34px}
 .fix{display:flex;gap:10px;padding:12px 14px;border-radius:14px;background:var(--card);font-size:15px}
 .fix.good{background:#eef6e8}.fix.bad{background:#fdecea}
+.gap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.gap-learn{background:none;border:0;padding:4px 0;font:inherit;font-size:14px;color:var(--blue,#4f7df5);cursor:pointer;text-align:left;text-decoration:none}
+.gap-learn:hover span{text-decoration:underline}
+.plan-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;border-radius:14px;background:var(--card)}
+.plan-row.done b{text-decoration:line-through;opacity:.6}
+.plan-check{display:flex;align-items:baseline;gap:4px 10px;flex:1 1 0;min-width:0;flex-wrap:wrap;cursor:pointer}
+.plan-check input{width:18px;height:18px;margin:0;flex:none;align-self:center}
+.flash{outline:3px solid #4f7df5;outline-offset:3px;transition:outline-color .4s}
 textarea.big{width:100%;min-height:200px;border:1px solid var(--line);border-radius:18px;padding:14px 16px;outline:0;resize:vertical;font-size:15px}
 textarea.big:focus{border-color:var(--blue)}
 .note{font-size:13px;color:var(--mute);background:#fff8d6;border-radius:12px;padding:10px 14px}
@@ -527,6 +535,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
         <div><h2>Roadmap</h2><p class="muted" id="roadmapIntro"></p></div>
         <button class="btn sm" id="resetRoadmap">Reset this role's progress</button>
       </div>
+      <div id="myPlan" hidden style="margin-bottom:16px"></div>
       <div id="roadmap"></div>
     </div>
   </section>
@@ -1276,7 +1285,7 @@ const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],
    STATE (localStorage)
    ========================================================= */
 const LS = 'aijobs.v1';
-const state = Object.assign({role:'aie', tab:'roadmap', done:{}, apps:[], open:{}}, JSON.parse(localStorage.getItem(LS) || '{}'));
+const state = Object.assign({role:'aie', tab:'roadmap', done:{}, apps:[], open:{}, plan:[]}, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => { localStorage.setItem(LS, JSON.stringify(state)); queueSync(); };
 const ui = {resType:null, resTopic:null, lvl:'All', board:'global', pbTag:'All', qRound:'All', qIdx:-1, showAns:false};
 
@@ -1379,6 +1388,7 @@ function renderStats() {
    ========================================================= */
 function renderRoadmap() {
   $('#roadmapIntro').textContent = `Four stages on the ${roleName(state.role)} path. Tick items as you go; progress saves in this browser.`;
+  renderPlan();
   const box = $('#roadmap'); box.replaceChildren();
   ROADMAP[state.role].forEach((st, si) => {
     const key = `${state.role}.${si}`; const open = state.open[key] !== false;
@@ -1391,8 +1401,8 @@ function renderRoadmap() {
         el('span', {class:'progress'}, bar)),
       el('div', {class:'stage-body grid g2'}, st.items.map(([t, d], ii) => {
         const k = `${key}.${ii}`; const cb = el('input', {type:'checkbox'}); cb.checked = !!state.done[k];
-        cb.addEventListener('change', () => { if (cb.checked) state.done[k] = 1; else delete state.done[k]; save(); renderRoadmap(); renderStats(); });
-        return el('label', {class:'check' + (cb.checked ? ' done' : '')}, cb, el('div', {}, el('div', {class:'t', text:t}), el('div', {class:'d', text:d})));
+        cb.addEventListener('change', () => { if (cb.checked) state.done[k] = 1; else delete state.done[k]; save(); renderRoadmap(); renderStats(); renderPlan(); });
+        return el('label', {class:'check' + (cb.checked ? ' done' : ''), 'data-k':k}, cb, el('div', {}, el('div', {class:'t', text:t}), el('div', {class:'d', text:d})));
       })));
     box.append(stage);
   });
@@ -1579,7 +1589,7 @@ $('#clearBtn').addEventListener('click', () => {
 const params = new URLSearchParams(location.search);
 const isPro = () => !!state.license || accessActive() || params.get('pro') === 'preview';
 const today = () => new Date().toISOString().slice(0, 10);
-Object.assign(ui, {cur: state.cur || (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Calcutta' || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Kolkata' ? 'inr' : 'usd'), proTab:'jobs', mockIdx:-1, mockResult:null, resumeResult:null, pjOpen:0});
+Object.assign(ui, {cur: state.cur || (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Calcutta' || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Kolkata' ? 'inr' : 'usd'), proTab:'foryou', mockIdx:-1, mockResult:null, resumeResult:null, pjOpen:0});
 state.skills ||= []; state.rubric ||= {}; state.mock ||= {day:'', n:0, scores:[]};
 
 function goWaitlist(msg) {
@@ -1617,8 +1627,8 @@ const yearlySaving = p => Math.round(100 * (1 - priceNum(p.yearly) / (12 * price
 function renderPricing() {
   $('#curSeg').replaceChildren(...[['usd','USD'],['inr','INR']].map(([k, l]) => el('button', {'aria-pressed': String(ui.cur === k), onclick: () => { ui.cur = state.cur = k; save(); renderPro(); }}, l)));
   const p = CONFIG.prices[ui.cur];
-  const free = ['Roadmaps for 6 roles',`${PB.length} company playbooks`,'Curated free resources','Project ideas and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,'Resume vs job match score',`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
-  const pro = ['Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
+  const free = ['Roadmaps for 6 roles',`${PB.length} company playbooks`,'Curated free resources','Project ideas and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,'Resume vs job match score','Your top 3 jobs for your resume',`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
+  const pro = ['Every job ranked for your resume, with every skill gap and where to learn it','Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
   const card = (name, amt, per, list, btn, opts = {}) => el('div', {class:'price' + (opts.best ? ' best' : '')},
     opts.tag ? el('span', {class:'tagline', text:opts.tag}) : null,
     el('div', {class:'co muted small', style:'text-transform:uppercase;letter-spacing:.08em', text:name}),
@@ -1919,7 +1929,7 @@ function featMatch() {
       const y = [...jd.value.matchAll(/(\d{1,2})\s*\+?\s*(?:years|yrs)/gi)].map(m => +m[1]).filter(n => n > 0 && n < 20);
       job = {title: jdTitle.value.trim() || 'this role', company:'', kw: jdTermsFromText(jdTitle.value, jd.value), years: y.length ? Math.min(...y) : 0};
       if (!job.kw.length) return toast('We couldn\'t find skills in that text. Is it the full description?');
-    } else if (JOBS[+ui.matchSrc] && ui.matchSrc !== '') job = jobObj(JOBS[+ui.matchSrc]);
+    } else if (JOBS[+ui.matchSrc] && ui.matchSrc !== '') job = jobFor(JOBS[+ui.matchSrc]);
     else return toast('Pick a job, or paste a job description');
     drawMatch(out, job, matchResume(resume.text, job));
   };
@@ -1938,6 +1948,7 @@ function drawMatch(out, job, r) {
   const verdict = r.score >= 75 ? 'Strong match. Apply, and ask for a referral.' : r.score >= 50 ? 'Decent match. Close the gaps below, then apply.' : 'Long shot as it stands. Tailor your resume first.';
   const head = el('div', {class:'row', style:'gap:20px;margin:22px 0 14px'}, ring,
     el('div', {}, el('h3', {class:'h', style:'font-size:28px', text:`Match for ${job.title}${job.company ? ' at ' + job.company : ''}`}), el('div', {class:'small muted', text:verdict}),
+      job.est ? el('div', {class:'small muted', text:'This job has no description yet, so its skills are guessed from the title.'}) : null,
       safeUrl(job.url) ? el('a', {class:'small', href:job.url, target:'_blank', rel:'noopener noreferrer', text:'Open the posting ↗'}) : null));
   const chips = (list, cls, pre) => el('div', {class:'pills'}, list.map(([l, w]) => el('span', {class:'chip ' + cls, title: w >= 3 ? 'Mentioned a lot in this job' : '', text: pre + l + (w >= 3 ? ' ★' : '')})));
   const found = el('div', {class:'white', style:'padding:16px;border:1px solid var(--line)'}, el('div', {class:'small', style:'font-weight:600;margin-bottom:8px', text:`In your resume (${r.hit.length} of ${r.hit.length + r.miss.length} keywords)`}), r.hit.length ? chips(r.hit, 'sage', '✓ ') : el('span', {class:'small muted', text:'None of this job\'s keywords yet.'}));
@@ -1945,9 +1956,300 @@ function drawMatch(out, job, r) {
     r.miss.length ? el('div', {class:'grid', style:'gap:8px'}, Object.entries(r.groups).map(([g, ls]) => el('div', {}, el('span', {class:'small muted', text:g + ': '}), chips(r.miss.filter(m => ls.includes(m[0])), 'rose', '')))) : el('span', {class:'small muted', text:'Nothing missing. Nice.'}));
   const tips = el('div', {class:'grid', style:'gap:8px'}, r.tips.map(t => el('div', {class:'fix bad'}, el('span', {text:'→'}), el('span', {text:t}))));
   const bars = el('div', {class:'row small muted', style:'gap:16px'}, el('span', {text:`🔢 ${r.metrics} numbers`}), el('span', {text:`📑 ${Object.values(r.sections).filter(Boolean).length}/4 sections`}), el('span', {text:`📝 ${r.words} words`}));
-  if (isPro()) return out.replaceChildren(head, bars, el('div', {class:'grid g2', style:'margin-top:14px'}, found, missing), el('h3', {class:'h', style:'font-size:24px;margin:20px 0 10px', text:'What to change'}), tips);
-  const teaser = el('div', {class:'white', style:'padding:16px;border:1px solid var(--line);margin-top:14px'}, el('div', {class:'small', style:'font-weight:600;margin-bottom:8px', text:'Top missing keywords'}), chips(r.miss.slice(0, 3), 'rose', ''));
+  const from = job.title + (job.company ? ' at ' + job.company : '');
+  const learn = el('div', {class:'white', style:'padding:16px;border:1px solid var(--line);margin-top:14px'}, el('div', {class:'small', style:'font-weight:600;margin-bottom:8px', text:'Learn the missing skills'}),
+    el('div', {class:'grid', style:'gap:8px'}, r.miss.slice(0, 8).map(([l, w]) => gapItem(l, from, w))));
+  if (isPro()) return out.replaceChildren(head, bars, el('div', {class:'grid g2', style:'margin-top:14px'}, found, missing), ...(r.miss.length ? [learn] : []), el('h3', {class:'h', style:'font-size:24px;margin:20px 0 10px', text:'What to change'}), tips);
+  const teaser = el('div', {class:'white', style:'padding:16px;border:1px solid var(--line);margin-top:14px'}, el('div', {class:'small', style:'font-weight:600;margin-bottom:8px', text:'Top missing skills, and where to learn them'}), r.miss.length ? el('div', {class:'grid', style:'gap:8px'}, r.miss.slice(0, 3).map(([l, w]) => gapItem(l, from, w))) : el('span', {class:'small muted', text:'Nothing missing. Nice.'}));
   out.replaceChildren(head, bars, teaser, el('div', {style:'margin-top:14px'}, locked(el('div', {class:'grid'}, el('div', {class:'grid g2'}, found, missing), tips), `every keyword and ${r.tips.length} fixes`)));
+}
+
+/* ---- feature: Jobs for you + learn the missing skills ----
+   Ranks the whole feed against the uploaded resume. Jobs without a description get their skills from the title
+   (TITLE_HINTS), and are marked as estimates. Each missing skill links to the best place on this site to learn it. */
+const TITLE_HINTS = [
+  [/\b(cloud|devops|sre|site reliability|platform|infrastructure|infra)\b/i, ['AWS','Docker','Kubernetes','Terraform','CI/CD','Observability']],
+  [/\bdata engineer|\betl\b|big data|data platform/i, ['SQL','Python','Data pipelines','Data modeling','AWS']],
+  [/data scien/i, ['Python','SQL','Machine learning','Statistics','Pandas','A/B testing']],
+  [/\b(ml|machine learning|deep learning|mlops)\b/i, ['Python','Machine learning','PyTorch','MLOps','Deep learning']],
+  [/\b(ai|genai|gen ai|generative|llm|nlp)\b/i, ['Python','LLMs','RAG','Agents','Evals','Prompt engineering']],
+  [/computer vision|\bvision\b/i, ['Python','Computer vision','Deep learning','PyTorch']],
+  [/front[- ]?end|\bui\b|react|angular|web developer/i, ['JavaScript','TypeScript','React','Frontend','Testing']],
+  [/back[- ]?end|\bapi\b|server/i, ['Backend','APIs','SQL','Microservices','System design']],
+  [/full[- ]?stack|mern|mean/i, ['JavaScript','TypeScript','React','Backend','APIs','SQL']],
+  [/\bjava\b(?!script)|spring/i, ['Java','Backend','Microservices','SQL','APIs']],
+  [/python|django|flask/i, ['Python','Backend','APIs','SQL']],
+  [/\b(node|nodejs|node\.js)\b/i, ['JavaScript','TypeScript','Backend','APIs']],
+  [/\bgo(lang)?\b developer|golang/i, ['Go','Backend','Microservices']],
+  [/\.net|c#/i, ['Backend','APIs','SQL','Azure']],
+  [/android|ios|mobile|flutter|react native/i, ['APIs','Testing','Frontend']],
+  [/\b(qa|sdet|test|tester|automation|quality|validation|verification)\b/i, ['Testing','CI/CD','Python']],
+  [/support engineer|technical support|application support|it support/i, ['Customer-facing','SQL','Observability','Communication']],
+  [/\banalyst\b/i, ['SQL','Analytics','Dashboards']],
+  [/security|soc analyst|cyber/i, ['Security','Observability']],
+  [/\bsap\b|salesforce|servicenow|oracle|workday|dynamics/i, ['Enterprise','Integrations','Consulting','Stakeholder management']],
+  [/data analyst|business analyst|analytics|\bbi\b|power bi|tableau/i, ['SQL','Dashboards','Analytics','Python','Stakeholder management']],
+  [/product manager|product owner|\bpm\b/i, ['Product management','Metrics','User research','Stakeholder management','Go-to-market']],
+  [/program manager|project manager|scrum|delivery/i, ['Stakeholder management','Cross-functional','Communication','Metrics']],
+  [/designer|ux|ui\/ux/i, ['User research','Frontend','Communication']],
+  [/solutions? (architect|engineer)|pre[- ]?sales|customer engineer|forward[- ]deployed/i, ['Solutions architecture','Customer-facing','APIs','Integrations']],
+  [/embedded|firmware|vlsi|asic|fpga|semiconductor|hardware/i, ['C++','Testing']],
+  [/architect/i, ['System design','Microservices','AWS']],
+  [/\b(lead|manager|head)\b/i, ['Leadership','Stakeholder management']],
+  [/software|\bsde\b|developer|programmer|application engineer|\bsw\b|\bstaff engineer|engineer, senior|^engineer$/i, ['System design','Backend','APIs','Testing','SQL']]
+];
+const kwFromTitle = (title, base = []) => {
+  const m = new Map([...base, ...jdTermsFromText(title, '')]);
+  for (const [rx, labels] of TITLE_HINTS) if (rx.test(title)) for (const l of labels) if (termRx(l) && !m.has(l)) m.set(l, 2);
+  return [...m].slice(0, 12);
+};
+function jobFor(j) {
+  const o = jobObj(j);
+  const real = Array.isArray(j[9]) && j[9].length;
+  // No description, or a very short one: fill in the skills the job title implies
+  if (!real) o.kw = kwFromTitle(j[0]); else if (j[9].length < 4) o.kw = kwFromTitle(j[0], j[9]);
+  o.est = !real; o.loc = j[2]; o.where = j[8]; o.posted = j[4]; o.ref = j;
+  return o;
+}
+
+/* Where to learn each skill the job matcher looks for: roadmap steps (any role; yours first), a playbook topic,
+   and a resource (a title from RES, or [title, url]). Edit freely: keys are JD_TERMS labels. */
+const SKILL_LEARN = {
+  'Python':{steps:['Python you can ship','Python and NumPy fluency','Python for analysis'], res:'Kaggle Learn'},
+  'TypeScript':{steps:['Full-stack basics'], pb:'AI SDK', res:['TypeScript handbook','https://www.typescriptlang.org/docs/handbook/intro.html']},
+  'JavaScript':{steps:['Full-stack basics'], res:['javascript.info','https://javascript.info/']},
+  'Go':{res:['A Tour of Go','https://go.dev/tour/']},
+  'Rust':{res:['The Rust Programming Language book','https://doc.rust-lang.org/book/']},
+  'Java':{res:['Learn Java (dev.java)','https://dev.java/learn/']},
+  'C++':{res:['learncpp.com','https://www.learncpp.com/']},
+  'Scala':{res:['Scala 3 book','https://docs.scala-lang.org/scala3/book/introduction.html']},
+  'SQL':{steps:['SQL fluency'], res:'Mode SQL tutorial'},
+  'LLMs':{steps:['How LLMs work','How LLMs work, for PMs','AI literacy'], res:'Intro to Large Language Models (Karpathy)'},
+  'RAG':{steps:['RAG end to end','RAG over customer data'], pb:'RAG architecture', res:'Pinecone learning center: RAG'},
+  'Agents':{steps:['Agents and tool use','Agents in real workflows','Agents and autonomy levels'], pb:'Agent orchestration', res:'Building effective agents'},
+  'Evals':{steps:['Evals from day one','Evals are the spec','Evals with customer data','Evaluate AI features'], pb:'Eval-driven development', res:'Your AI product needs evals (Hamel Husain)'},
+  'Prompt engineering':{steps:['Prompt and context engineering','Hands on with tools'], res:'Anthropic prompt engineering overview'},
+  'Fine-tuning':{steps:['Fine-tuning','A fine-tune with a model card'], pb:'Open-source ecosystem', res:'Unsloth'},
+  'RLHF':{steps:['Fine-tuning'], res:'Hugging Face TRL'},
+  'Embeddings':{steps:['RAG end to end','Embeddings for insight'], res:'Pinecone learning center: RAG'},
+  'Vector databases':{steps:['RAG end to end','RAG over customer data'], pb:'RAG architecture', res:'Pinecone learning center: RAG'},
+  'LangChain':{steps:['Agents and tool use'], pb:'Agent orchestration', res:'LangChain Academy'},
+  'LlamaIndex':{steps:['RAG end to end'], res:['LlamaIndex docs','https://docs.llamaindex.ai/']},
+  'Tool use':{steps:['Agents and tool use','LLM APIs and tool use','Call model APIs well'], pb:'Model Context Protocol (MCP)', res:'Claude cookbooks'},
+  'MCP':{steps:['Agents and tool use','LLM APIs and tool use'], pb:'Model Context Protocol (MCP)', res:'Model Context Protocol'},
+  'OpenAI API':{steps:['Call model APIs well','LLM APIs and tool use'], res:'OpenAI Cookbook'},
+  'Claude API':{steps:['Call model APIs well','LLM APIs and tool use'], res:'Anthropic courses'},
+  'Context engineering':{steps:['Prompt and context engineering'], pb:'Context engineering', res:'Effective context engineering for AI agents'},
+  'Guardrails':{steps:['Safety and reliability','Risk, trust and policy','Governance and risk'], res:'OWASP Top 10 for LLM applications'},
+  'Multimodal':{steps:['Voice and multimodal','Voice and support use cases'], pb:'Gemini long context and multimodal', res:'Gemini cookbook'},
+  'Machine learning':{steps:['Classical ML'], pb:'AI-powered fraud detection', res:'Google ML Crash Course'},
+  'Deep learning':{steps:['PyTorch basics','Transformers from scratch'], res:'Neural Networks: Zero to Hero'},
+  'PyTorch':{steps:['PyTorch basics'], res:['PyTorch tutorials','https://docs.pytorch.org/tutorials/']},
+  'TensorFlow':{res:['TensorFlow tutorials','https://www.tensorflow.org/tutorials']},
+  'JAX':{res:['JAX docs','https://docs.jax.dev/en/latest/']},
+  'Transformers':{steps:['Transformers from scratch'], pb:'Open-source ecosystem', res:'Hugging Face LLM course'},
+  'NLP':{steps:['How LLMs work','Transformers from scratch'], res:'Hugging Face LLM course'},
+  'Computer vision':{steps:['Voice and multimodal'], res:['Stanford CS231n notes','https://cs231n.github.io/']},
+  'Recommendation systems':{steps:['Applied ML at scale'], res:['Google: Recommendation systems course','https://developers.google.com/machine-learning/recommendation']},
+  'Distributed training':{steps:['Distributed training'], res:'Stanford CS336: Language Modeling from Scratch'},
+  'Inference optimization':{steps:['Inference optimisation','Serving open models','Serving'], pb:'Inference optimisation', res:'vLLM docs'},
+  'CUDA':{steps:['Inference optimisation'], pb:'Inference optimisation', res:['CUDA C++ programming guide','https://docs.nvidia.com/cuda/cuda-c-programming-guide/']},
+  'MLOps':{steps:['Experiment tracking','Serving','Observability and cost'], res:'Made With ML'},
+  'Statistics':{steps:['Statistics','Math that matters'], res:['Khan Academy: Statistics and probability','https://www.khanacademy.org/math/statistics-probability']},
+  'A/B testing':{steps:['Experimentation'], res:'Trustworthy Online Controlled Experiments (summary)'},
+  'Forecasting':{steps:['Forecasting'], res:['Forecasting: Principles and Practice','https://otexts.com/fpp3/']},
+  'Fraud detection':{steps:['Applied ML at scale'], pb:'AI-powered fraud detection'},
+  'Data pipelines':{steps:['Data work','Integration patterns'], res:['Data Engineering Zoomcamp','https://github.com/DataTalksClub/data-engineering-zoomcamp']},
+  'Pandas':{steps:['Python for analysis','Python and NumPy fluency'], res:'Kaggle Learn'},
+  'Dashboards':{steps:['BI tools'], res:'Mode SQL tutorial'},
+  'Analytics':{steps:['Storytelling','Two public analyses'], res:'Mode SQL tutorial'},
+  'Data modeling':{steps:['Data modelling']},
+  'AWS':{steps:['Git and a cloud basics','Deploy anywhere'], res:['AWS Skill Builder','https://skillbuilder.aws/']},
+  'GCP':{steps:['Git and a cloud basics','Deploy anywhere'], res:['Google Cloud Skills Boost','https://www.cloudskillsboost.google/']},
+  'Azure':{steps:['Git and a cloud basics','Deploy anywhere'], res:['Microsoft Learn: Azure','https://learn.microsoft.com/en-us/training/azure/']},
+  'Docker':{steps:['Deploy anywhere','Git and a cloud basics'], res:['Docker: Get started','https://docs.docker.com/get-started/']},
+  'Kubernetes':{steps:['Deploy anywhere'], res:['Kubernetes basics','https://kubernetes.io/docs/tutorials/kubernetes-basics/']},
+  'Terraform':{steps:['Deploy anywhere'], res:['Terraform tutorials','https://developer.hashicorp.com/terraform/tutorials']},
+  'CI/CD':{steps:['Git and a cloud basics'], res:['GitHub Actions docs','https://docs.github.com/en/actions']},
+  'APIs':{steps:['Call model APIs well','Full-stack basics'], res:['Full Stack Open','https://fullstackopen.com/en/']},
+  'Microservices':{steps:['ML system design practice'], res:['The System Design Primer','https://github.com/donnemartin/system-design-primer']},
+  'Observability':{steps:['Observability and cost'], res:'Langfuse'},
+  'Security':{steps:['Safety and reliability','Security reviews'], res:'OWASP Top 10 for LLM applications'},
+  'React':{steps:['Full-stack basics'], pb:'AI SDK', res:['React: Learn','https://react.dev/learn']},
+  'Full stack':{steps:['Full-stack basics'], res:['Full Stack Open','https://fullstackopen.com/en/']},
+  'Backend':{steps:['Full-stack basics'], res:['Full Stack Open','https://fullstackopen.com/en/']},
+  'Frontend':{steps:['Full-stack basics'], res:['MDN: Learn web development','https://developer.mozilla.org/en-US/docs/Learn_web_development']},
+  'System design':{steps:['ML system design practice','Interview drills'], res:['The System Design Primer','https://github.com/donnemartin/system-design-primer']},
+  'Testing':{steps:['Python you can ship','Evals from day one'], res:['Full Stack Open','https://fullstackopen.com/en/']},
+  'Product management':{steps:['Product basics','Working with AI engineers'], res:'Lenny\'s Newsletter: AI product'},
+  'User research':{steps:['UX for probabilistic systems','Use-case discovery'], res:'Google People + AI Guidebook'},
+  'Metrics':{steps:['Evals are the spec','Experimentation','Measuring ROI'], res:'Lenny\'s Newsletter: AI product'},
+  'Go-to-market':{steps:['Launch and iterate']},
+  'Pricing':{steps:['Pricing and unit economics']},
+  'Customer-facing':{steps:['Customer communication','Mock customer calls']},
+  'Solutions architecture':{steps:['Scoping and ROI','A demo built for a real business','Proof of concept']},
+  'Integrations':{steps:['Integration patterns']},
+  'Enterprise':{steps:['Security reviews','Deploy anywhere','Governance and risk']},
+  'Consulting':{steps:['Use-case discovery','Structured communication','Business analysis']},
+  'Stakeholder management':{steps:['Working with AI engineers','Change management','Customer communication']},
+  'Communication':{steps:['Public proof','Structured communication','Storytelling','Customer communication']},
+  'Leadership':{steps:['Working with AI engineers','Change management']},
+  'Startup':{steps:['Two flagship projects','A shipped prototype','Target AI labs and startups']},
+  'Cross-functional':{steps:['Working with AI engineers']},
+  'Ownership':{steps:['Two flagship projects','A shipped prototype']},
+  'Open source':{pb:'Open-source ecosystem', res:'Hugging Face smol course'},
+  'Research':{pb:'AlphaEvolve', res:'Papers with Code: trending'}
+};
+const learnCache = new Map();
+function learnFor(label) {
+  const key = state.role + '|' + label; if (learnCache.has(key)) return learnCache.get(key);
+  const m = SKILL_LEARN[label]; let out = null;
+  if (m) {
+    const steps = [];
+    for (const r of [state.role, ...ROLES.map(x => x.id).filter(id => id !== state.role)])
+      for (const title of m.steps || []) (ROADMAP[r] || []).forEach((st, si) => st.items.forEach(([a, d], ii) => { if (a === title) steps.push({role:r, si, ii, t:a, d}); }));
+    const step = steps.find(s => s.role === state.role) || null;
+    const pb = m.pb ? PB.find(p => p.topic === m.pb) || null : null;
+    const res = Array.isArray(m.res) ? m.res : m.res ? RES.find(r => r[0] === m.res) || null : null;
+    out = {label, step, pb, res, other: step ? null : steps[0] || null};
+  }
+  learnCache.set(key, out);
+  return out;
+}
+const stepKey = s => `${s.role}.${s.si}.${s.ii}`;
+function flash(node) { if (!node) return; node.scrollIntoView({behavior:'smooth', block:'center'}); node.classList.add('flash'); setTimeout(() => node.classList.remove('flash'), 2400); }
+function goStep(s) {
+  state.open[`${s.role}.${s.si}`] = true; go('roadmap', false); renderRoadmap();
+  setTimeout(() => flash(document.querySelector(`[data-k="${stepKey(s)}"]`)), 60);
+}
+function goPlaybook(p) {
+  ui.pbTag = 'All'; $('#pbSearch').value = p.topic; go('playbooks', false); renderPlaybooks();
+  setTimeout(() => flash(document.querySelector('#playbooks .pb')), 60);
+}
+function goLearn(label) {
+  const L = learnFor(label);
+  if (!L) { $('#resSearch').value = ''; go('learn'); return; }
+  if (L.step) return goStep(L.step);
+  if (L.pb) return goPlaybook(L.pb);
+  if (L.res) return window.open(L.res[1], '_blank', 'noopener');
+  if (L.other) { addToPlan(label); go('roadmap', false); renderPlan(); return setTimeout(() => flash(document.querySelector(`#myPlan [data-s="${CSS.escape(label)}"]`)), 60); }
+  $('#resSearch').value = ''; go('learn');
+}
+
+/* My learning plan: skills you chose to close, shown on top of the Roadmap */
+const inPlan = label => (state.plan || []).some(p => p.s === label);
+const planDoneKey = label => { const L = learnFor(label); return L && L.step ? stepKey(L.step) : 'plan.' + label; };
+function addToPlan(label, from) {
+  if (inPlan(label)) return;
+  state.plan = [...(state.plan || []), {s:label, from: from || '', at: today()}]; save(); renderPlan();
+  toast(`Added ${label} to your plan on the Roadmap`);
+}
+function removeFromPlan(label) { state.plan = (state.plan || []).filter(p => p.s !== label); save(); renderPlan(); }
+function gapItem(label, from, w) {
+  const L = learnFor(label);
+  const where = !L ? 'Find a resource' : L.step ? 'Roadmap: ' + L.step.t : L.pb ? 'Playbook: ' + L.pb.co + ' ' + L.pb.topic : L.res ? L.res[0] : L.other ? 'How to: ' + L.other.t : 'Find a resource';
+  const add = el('button', {class:'btn sm' + (inPlan(label) ? '' : ' dark'), type:'button', 'aria-label': `Add ${label} to my plan`});
+  const sync = () => { const on = inPlan(label); add.textContent = on ? '✓ In my plan' : '+ Add to my plan'; add.className = 'btn sm' + (on ? '' : ' dark'); };
+  add.addEventListener('click', () => { if (inPlan(label)) removeFromPlan(label); else addToPlan(label, from); sync(); });
+  sync();
+  return el('div', {class:'gap'},
+    el('span', {class:'chip rose', text: label + (w >= 3 ? ' ★' : '')}),
+    el('button', {class:'gap-learn', type:'button', title:'Learn it here', onclick: () => goLearn(label)}, '📘 ', el('span', {text:where}), ' →'),
+    add);
+}
+function renderPlan() {
+  const box = $('#myPlan'); if (!box) return;
+  const plan = state.plan || [];
+  if (!plan.length) { box.hidden = true; return box.replaceChildren(); }
+  box.hidden = false;
+  const doneN = plan.filter(p => state.done[planDoneKey(p.s)]).length;
+  box.replaceChildren(el('div', {class:'white plan'},
+    el('div', {class:'row', style:'justify-content:space-between;margin-bottom:10px'},
+      el('div', {}, el('h3', {class:'h', style:'font-size:28px', text:'My learning plan'}), el('div', {class:'small muted', text:`${doneN}/${plan.length} skills done · skills missing from your resume for jobs you want`})),
+      el('button', {class:'btn sm', onclick: () => { ui.proTab = 'foryou'; go('pro'); renderProFeature(); }}, 'Jobs for you →')),
+    el('div', {class:'grid', style:'gap:8px'}, plan.map(p => {
+      const L = learnFor(p.s); const k = planDoneKey(p.s);
+      const cb = el('input', {type:'checkbox', 'aria-label': 'Done: ' + p.s}); cb.checked = !!state.done[k];
+      cb.addEventListener('change', () => { if (cb.checked) state.done[k] = 1; else delete state.done[k]; save(); renderPlan(); renderRoadmap(); renderStats(); });
+      const links = [];
+      if (L && L.step) links.push(el('button', {class:'gap-learn', type:'button', onclick: () => goStep(L.step)}, '🗺️ Roadmap: ', el('span', {text:L.step.t})));
+      if (L && L.pb) links.push(el('button', {class:'gap-learn', type:'button', onclick: () => goPlaybook(L.pb)}, '🧠 Playbook: ', el('span', {text:L.pb.co + ' · ' + L.pb.topic})));
+      if (L && L.res) links.push(el('a', {class:'gap-learn', href:L.res[1], target:'_blank', rel:'noopener noreferrer'}, '📺 ', el('span', {text:L.res[0]}), ' ↗'));
+      if (L && !L.step && L.other) links.push(el('span', {class:'small'}, el('b', {text:'🗺️ ' + L.other.t + ': '}), L.other.d, el('span', {class:'muted', text:` (from the ${roleName(L.other.role)} path)`})));
+      if (!links.length) links.push(el('button', {class:'gap-learn', type:'button', onclick: () => { $('#resSearch').value = ''; go('learn'); }}, '📚 Browse free resources'));
+      return el('div', {class:'plan-row' + (cb.checked ? ' done' : ''), 'data-s':p.s},
+        el('label', {class:'plan-check'}, cb, el('b', {text:p.s}), p.from ? el('span', {class:'small muted', text:'· for ' + p.from}) : null),
+        el('button', {class:'btn sm ghost-rose', type:'button', title:'Remove from plan', 'aria-label':'Remove ' + p.s, onclick: () => removeFromPlan(p.s)}, svg(ICON.x)),
+        el('div', {class:'row', style:'gap:4px 16px;flex:1 1 100%;padding-left:28px'}, links));
+    }))));
+}
+
+ui.fyWhere = 'all'; ui.fyShow = 12; ui.fyFull = false;
+let fyCache = null;
+function rankJobs() {
+  const sig = resume.text.length + ':' + resume.text.slice(0, 80) + ':' + JOBS.length;
+  if (fyCache && fyCache.sig === sig) return fyCache.list;
+  const list = JOBS.map(j => { const job = jobFor(j); const r = matchResume(resume.text, job); // A score from only a few skills is less sure: pull it towards the middle when ranking
+    const conf = Math.min(1, job.kw.length / 5);
+    return {job, r, rank: r.score * conf + 40 * (1 - conf) - (job.est ? 5 : 0)}; })
+    .sort((a, b) => b.rank - a.rank || String(b.job.posted).localeCompare(String(a.job.posted)));
+  fyCache = {sig, list};
+  return list;
+}
+function featForYou() {
+  const wrap = el('div', {});
+  if (!resume.text) {
+    wrap.append(el('div', {class:'white'},
+      el('h3', {class:'h', style:'font-size:28px;margin-bottom:6px', text:'Jobs picked for your resume'}),
+      el('p', {class:'muted', style:'margin-top:0', text:`Upload your resume and we'll rank all ${JOBS.length || ''} open roles by how well you match, then show the skills you're missing and where to learn them on this site.`}),
+      resumeBox(() => renderProFeature())));
+    return wrap;
+  }
+  if (!JOBS.length) { wrap.append(el('p', {class:'note', text: jobsMeta.state === 'err' ? 'We couldn\'t load the job feed just now. Please refresh in a minute.' : 'Loading fresh roles…'})); return wrap; }
+  const all = rankJobs().filter(x => (ui.fyWhere === 'all' || x.job.where === ui.fyWhere) && (!ui.fyFull || !x.job.est));
+  const pro = isPro(); const gapsShown = pro ? 99 : 3;
+
+  // Skills that would lift your match on the most of your top jobs
+  const top = all.slice(0, 30); const tally = new Map();
+  for (const {job, r} of top) for (const [l, w] of r.miss) { const t = tally.get(l) || {n:0, w:0, ex:job}; t.n++; t.w += w * (job.est ? 0.6 : 1); tally.set(l, t); }
+  const skills = [...tally].sort((a, b) => b[1].w - a[1].w).slice(0, pro ? 8 : 3);
+  const unlock = el('div', {class:'white', style:'margin-bottom:16px'},
+    el('div', {class:'row', style:'justify-content:space-between;margin-bottom:6px'},
+      el('h3', {class:'h', style:'font-size:26px', text:'Learn these next'}),
+      el('span', {class:'small muted', text:`Missing from your resume, and asked for in your top ${top.length} jobs`})),
+    skills.length ? el('div', {class:'grid', style:'gap:8px'}, skills.map(([l, t]) => el('div', {class:'row', style:'gap:10px'}, gapItem(l, `${t.n} of your top jobs`), el('span', {class:'small muted', text:`in ${t.n} of ${top.length}`}))))
+      : el('p', {class:'small muted', text:'Your resume already covers the skills your top jobs ask for. Apply, and ask for a referral.'}),
+    !pro && tally.size > skills.length ? el('p', {class:'small muted', style:'margin:10px 0 0', text:`Pro shows all ${tally.size} missing skills.`}) : null);
+
+  const controls = el('div', {class:'row', style:'justify-content:space-between;margin-bottom:14px'},
+    el('div', {class:'row'},
+      el('div', {class:'seg'}, [['all','India + remote'],['india','India'],['remote','Remote']].map(([k, l]) => el('button', {'aria-pressed': String(ui.fyWhere === k), onclick: () => { ui.fyWhere = k; ui.fyShow = 12; renderProFeature(); }}, l))),
+      el('label', {class:'small', style:'display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap'}, (() => { const c = el('input', {type:'checkbox', style:'width:18px;height:18px;margin:0'}); c.checked = ui.fyFull; c.addEventListener('change', () => { ui.fyFull = c.checked; ui.fyShow = 12; renderProFeature(); }); return c; })(), 'Only jobs with a full description')),
+    el('span', {class:'small muted', text:`${all.length} jobs ranked for 📄 ${resume.name}`}));
+
+  const card = ({job, r}) => {
+    const c = r.score >= 75 ? '#3f9d5b' : r.score >= 50 ? '#e2b93b' : '#d9534f';
+    const url = safeUrl(job.url);
+    return el('div', {class:'card fy'},
+      el('div', {class:'row', style:'justify-content:space-between;align-items:flex-start;flex-wrap:nowrap'},
+        el('div', {}, el('h3', {text:job.title}), el('div', {class:'small muted', text:[job.company, job.loc].filter(Boolean).join(' · ')})),
+        el('div', {style:'text-align:right;flex:none'}, el('div', {class:'fit', style:'color:' + c, text:r.score + '%'}), el('div', {class:'small muted', text: job.est ? 'estimate' : 'match'}))),
+      job.est ? el('div', {class:'small muted', text: job.kw.length ? 'No description yet, so skills are guessed from the job title.' : 'No description yet, and the title doesn\'t name skills. Open the posting to check.'}) : null,
+      r.hit.length ? el('div', {class:'pills'}, r.hit.slice(0, 5).map(([l]) => el('span', {class:'chip sage', text:'✓ ' + l}))) : null,
+      r.miss.length ? el('div', {class:'grid', style:'gap:6px'}, el('div', {class:'small', style:'font-weight:600', text:`Missing (${r.miss.length})`}), r.miss.slice(0, gapsShown).map(([l, w]) => gapItem(l, job.title + (job.company ? ' at ' + job.company : ''), w)),
+        r.miss.length > gapsShown ? el('div', {class:'small muted', text:`+${r.miss.length - gapsShown} more with Pro`}) : null) : el('div', {class:'small', style:'color:#3f9d5b', text:'✓ Nothing missing'}),
+      el('div', {class:'row'}, url ? el('a', {class:'btn sm', href:url, target:'_blank', rel:'noopener noreferrer'}, 'View posting') : null,
+        el('button', {class:'btn sm primary', onclick: () => checkMatch(job.ref)}, 'Full match report')));
+  };
+  const free = CONFIG.freeJobs;
+  wrap.append(unlock, controls);
+  if (!all.length) { wrap.append(el('p', {class:'note', text:'No jobs match this filter. Try another one.'})); return wrap; }
+  const shown = pro ? all.slice(0, ui.fyShow) : all.slice(0, free);
+  wrap.append(el('div', {class:'grid g2'}, shown.map(card)));
+  if (pro && all.length > shown.length) wrap.append(el('div', {style:'text-align:center;margin-top:16px'}, el('button', {class:'btn', onclick: () => { ui.fyShow += 12; renderProFeature(); }}, `Show more (${all.length - shown.length} left)`)));
+  if (!pro && all.length > shown.length) wrap.append(el('div', {style:'margin-top:16px'}, locked(el('div', {class:'grid g2'}, all.slice(free, free + 4).map(card)), `all ${all.length} jobs ranked for you`)));
+  wrap.append(el('p', {class:'note', style:'margin-top:14px', text:'Ranking runs in your browser: your resume is compared with each job\'s skills and is never uploaded. Jobs without a description rank a little lower until we have one.'}));
+  return wrap;
 }
 
 /* ---- feature: scored mock interviews ---- */
@@ -2057,7 +2359,7 @@ function featCommunity() {
   return el('div', {}, body, el('div', {style:'margin-top:16px'}, url ? el('a', {class:'btn primary', href:url, target:'_blank', rel:'noopener noreferrer'}, 'Join the community') : el('p', {class:'note', text:'The community link isn\'t set yet. It will appear here soon.'})));
 }
 
-const PRO_FEATS = [['jobs','Job feed',featJobs],['match','Job match',featMatch],['resume','Resume review',featResume],['mock','Mock interviews',featMock],['proof','Proof projects',featProjects],['community','Community',featCommunity]];
+const PRO_FEATS = [['foryou','Jobs for you',featForYou],['jobs','Job feed',featJobs],['match','Job match',featMatch],['resume','Resume review',featResume],['mock','Mock interviews',featMock],['proof','Proof projects',featProjects],['community','Community',featCommunity]];
 function renderProFeature() {
   $('#proSeg').replaceChildren(...PRO_FEATS.map(([id, l]) => el('button', {'aria-pressed': String(ui.proTab === id), onclick: () => { ui.proTab = id; renderProFeature(); }}, l)));
   $('#proFeature').replaceChildren(PRO_FEATS.find(f => f[0] === ui.proTab)[2]());
@@ -2170,6 +2472,7 @@ function mergeState(remote) {
     apps: [...byId.values()].sort((a, b) => b.id - a.id),
     rubric: rub,
     skills: [...new Set([...(remote.skills || []), ...(state.skills || [])])],
+    plan: [...new Map([...(remote.plan || []), ...(state.plan || [])].map(p => [p.s, p])).values()],
     license: state.license || remote.license || undefined,
     tab: state.tab
   });
