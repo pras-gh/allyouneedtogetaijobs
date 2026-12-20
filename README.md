@@ -91,6 +91,26 @@ Needs accounts (see above). Run the latest [`supabase/schema.sql`](supabase/sche
 
 Pro from a license key still works as before.
 
+## AI feedback (Pro)
+
+Pro members get written feedback from Claude on their resume (general, or tailored to a job from the feed or a pasted description) and on their mock interview answers: a score, what works, prioritised fixes, bullet rewrites, missing skills, likely interview questions, a stronger version of their answer and the likely follow-up. Free signed-in users get 1 AI review a week to try it.
+
+It runs in the Supabase Edge Function `supabase/functions/ai-feedback`, which checks the person's login and plan on the server, caps usage, and calls the Claude API. The API key lives only in Supabase secrets, never in the page or the repo. Resumes and answers are not stored; only the time and type of each review (`public.ai_usage`).
+
+To switch it on:
+
+1. Create a Claude API key in the Claude Console (https://platform.claude.com) and add some credit to the account.
+2. Re-run `supabase/schema.sql` in the SQL editor (it adds `public.ai_usage`; safe to re-run).
+3. Deploy the function and add the key:
+   ```
+   supabase functions deploy ai-feedback
+   supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+   ```
+   Or in the dashboard: Edge Functions > Deploy a new function (paste `index.ts` and `lib.ts`), then Edge Functions > Secrets.
+4. Set `aiFeedback: true` in `CONFIG` in `index.html`.
+
+Optional secrets: `AI_MODEL` (default `claude-opus-5-5`), `AI_PRO_DAILY` (15), `AI_PRO_MONTHLY` (150), `AI_FREE_PER_WEEK` (1, set 0 to make it Pro-only; also change `CONFIG.aiFreePerWeek`). Tests: `node scripts/test-ai-feedback.mjs`.
+
 ## Referral Wizards
 
 The **Referrals** tab has three parts:

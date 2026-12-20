@@ -233,6 +233,8 @@ footer{margin-top:48px;color:var(--mute);font-size:14px;display:flex;justify-con
 .score-ring span{width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;font-family:var(--head);font-size:34px}
 .fix{display:flex;gap:10px;padding:12px 14px;border-radius:14px;background:var(--card);font-size:15px}
 .fix.good{background:#eef6e8}.fix.bad{background:#fdecea}
+.ai-box{margin-top:18px;padding:18px;border-radius:20px;background:linear-gradient(135deg,#f3eefc,#eef6e8);border:1px solid #e2dcf3}
+.ai-h{margin:0 0 8px;font-size:15px}
 textarea.big{width:100%;min-height:200px;border:1px solid var(--line);border-radius:18px;padding:14px 16px;outline:0;resize:vertical;font-size:15px}
 textarea.big:focus{border-color:var(--blue)}
 .note{font-size:13px;color:var(--mute);background:#fff8d6;border-radius:12px;padding:10px 14px}
@@ -825,6 +827,9 @@ const CONFIG = {
   karmaPerReferral: 108,
   freeReferralAsks: 1, proReferralAsks: 5,   // the database also caps everyone at 5 asks per 30 days
   wizardSurprise: 'A shout-out on the Wall of Wizards, a year of Pro on us, and a personal thank-you from the team. Check your inbox.',
+  // AI feedback on resumes and mock answers (Pro). Turn on after deploying supabase/functions/ai-feedback
+  // and setting its ANTHROPIC_API_KEY secret. aiFreePerWeek is only the label; the function's AI_FREE_PER_WEEK decides.
+  aiFeedback: false, aiFreePerWeek: 1,
   // Free limits
   freeJobs: 3, freeMockPerDay: 2, freeProjects: 1
 };
@@ -1617,8 +1622,8 @@ const yearlySaving = p => Math.round(100 * (1 - priceNum(p.yearly) / (12 * price
 function renderPricing() {
   $('#curSeg').replaceChildren(...[['usd','USD'],['inr','INR']].map(([k, l]) => el('button', {'aria-pressed': String(ui.cur === k), onclick: () => { ui.cur = state.cur = k; save(); renderPro(); }}, l)));
   const p = CONFIG.prices[ui.cur];
-  const free = ['Roadmaps for 6 roles',`${PB.length} company playbooks`,'Curated free resources','Project ideas and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,'Resume vs job match score',`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
-  const pro = ['Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
+  const free = ['Roadmaps for 6 roles',`${PB.length} company playbooks`,'Curated free resources','Project ideas and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,'Resume vs job match score',`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score', ...(aiOn() && CONFIG.aiFreePerWeek ? [`${CONFIG.aiFreePerWeek} AI review a week`] : [])];
+  const pro = [...(aiOn() ? ['AI resume and interview feedback from Claude, every day: bullet rewrites, tailored fixes, stronger answers'] : []), 'Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
   const card = (name, amt, per, list, btn, opts = {}) => el('div', {class:'price' + (opts.best ? ' best' : '')},
     opts.tag ? el('span', {class:'tagline', text:opts.tag}) : null,
     el('div', {class:'co muted small', style:'text-transform:uppercase;letter-spacing:.08em', text:name}),
@@ -1763,7 +1768,10 @@ function featResume() {
   return el('div', {class:'white'},
     el('div', {class:'row', style:'justify-content:space-between;margin-bottom:12px'}, el('div', {class:'small muted', text:`Checks length, numbers, ${roleName(state.role)} keywords, links and weak phrases.`})),
     upload, el('div', {class:'small muted', style:'margin:12px 0 8px', text:'Or paste it, or edit what we read:'}), ta, el('div', {class:'row', style:'margin-top:12px'}, el('button', {class:'btn primary', onclick: () => { ui.resumeText = ta.value; if (ta.value.trim().length < 50) return toast('Paste your full resume first'); ui.resumeResult = reviewResume(ta.value); draw(); }}, 'Review my resume')),
-    out);
+    out,
+    aiPanel({what:'your resume', wait:'about 30 seconds', render: drawAIResume,
+      note:'Sends your resume to our AI reviewer (Claude, by Anthropic) for this one review. We don\'t keep a copy.',
+      getBody: () => { ui.resumeText = ta.value; return ta.value.trim().split(/\s+/).length < 60 ? 'Paste your full resume first' : {kind:'resume', resume: ta.value, role: roleName(state.role)}; }}));
 }
 
 /* ---- feature: resume upload + job match ----
@@ -1917,7 +1925,7 @@ function featMatch() {
       ui.matchJD = jd.value; ui.matchJDTitle = jdTitle.value;
       if (jd.value.trim().split(/\s+/).length < 30) return toast('Paste the full job description');
       const y = [...jd.value.matchAll(/(\d{1,2})\s*\+?\s*(?:years|yrs)/gi)].map(m => +m[1]).filter(n => n > 0 && n < 20);
-      job = {title: jdTitle.value.trim() || 'this role', company:'', kw: jdTermsFromText(jdTitle.value, jd.value), years: y.length ? Math.min(...y) : 0};
+      job = {title: jdTitle.value.trim() || 'this role', company:'', kw: jdTermsFromText(jdTitle.value, jd.value), years: y.length ? Math.min(...y) : 0, description: jd.value};
       if (!job.kw.length) return toast('We couldn\'t find skills in that text. Is it the full description?');
     } else if (JOBS[+ui.matchSrc] && ui.matchSrc !== '') job = jobObj(JOBS[+ui.matchSrc]);
     else return toast('Pick a job, or paste a job description');
@@ -1945,9 +1953,91 @@ function drawMatch(out, job, r) {
     r.miss.length ? el('div', {class:'grid', style:'gap:8px'}, Object.entries(r.groups).map(([g, ls]) => el('div', {}, el('span', {class:'small muted', text:g + ': '}), chips(r.miss.filter(m => ls.includes(m[0])), 'rose', '')))) : el('span', {class:'small muted', text:'Nothing missing. Nice.'}));
   const tips = el('div', {class:'grid', style:'gap:8px'}, r.tips.map(t => el('div', {class:'fix bad'}, el('span', {text:'→'}), el('span', {text:t}))));
   const bars = el('div', {class:'row small muted', style:'gap:16px'}, el('span', {text:`🔢 ${r.metrics} numbers`}), el('span', {text:`📑 ${Object.values(r.sections).filter(Boolean).length}/4 sections`}), el('span', {text:`📝 ${r.words} words`}));
-  if (isPro()) return out.replaceChildren(head, bars, el('div', {class:'grid g2', style:'margin-top:14px'}, found, missing), el('h3', {class:'h', style:'font-size:24px;margin:20px 0 10px', text:'What to change'}), tips);
+  const ai = aiPanel({what:`your resume for ${job.title}`, wait:'about 30 seconds', render: drawAIResume,
+    note:'Tailored to this job: what to change, rewritten bullets and likely interview questions. Sends your resume to our AI reviewer (Claude, by Anthropic) for this one review. We don\'t keep a copy.',
+    getBody: () => !resume.text ? 'Upload or paste your resume first' : {kind:'resume', resume: resume.text, role: roleName(state.role),
+      job: {title: job.title, company: job.company || '', description: job.description || '', keywords: job.kw.map(k => k[0])}}});
+  if (isPro()) return out.replaceChildren(head, bars, el('div', {class:'grid g2', style:'margin-top:14px'}, found, missing), el('h3', {class:'h', style:'font-size:24px;margin:20px 0 10px', text:'What to change'}), tips, ai || '');
   const teaser = el('div', {class:'white', style:'padding:16px;border:1px solid var(--line);margin-top:14px'}, el('div', {class:'small', style:'font-weight:600;margin-bottom:8px', text:'Top missing keywords'}), chips(r.miss.slice(0, 3), 'rose', ''));
-  out.replaceChildren(head, bars, teaser, el('div', {style:'margin-top:14px'}, locked(el('div', {class:'grid'}, el('div', {class:'grid g2'}, found, missing), tips), `every keyword and ${r.tips.length} fixes`)));
+  out.replaceChildren(head, bars, teaser, el('div', {style:'margin-top:14px'}, locked(el('div', {class:'grid'}, el('div', {class:'grid g2'}, found, missing), tips), `every keyword and ${r.tips.length} fixes`)), ai || '');
+}
+
+/* ---- feature: AI feedback (Pro) ----
+   Real written feedback from Claude, through supabase/functions/ai-feedback. The function checks the
+   person's plan and daily limit on the server, so this can't be unlocked from the browser. */
+function aiOn() { return !!(CONFIG.aiFeedback && CONFIG.supabaseUrl && CONFIG.supabaseAnonKey); }
+function ring(score, label) {
+  const r = el('div', {class:'score-ring'}, el('span', {text: label || String(score)}));
+  const c = score >= 75 ? '#3f9d5b' : score >= 50 ? '#e2b93b' : '#d9534f';
+  r.style.background = `conic-gradient(${c} ${score * 3.6}deg, #eceef1 0)`;
+  return r;
+}
+async function askAI(body) {
+  if (!auth.sb) return {error:{code:'setup', message:'Login is still loading. Try again in a second.'}};
+  try {
+    const {data, error} = await auth.sb.functions.invoke('ai-feedback', {body});
+    if (!error) return data;
+    let msg = null;
+    try { msg = error.context && typeof error.context.json === 'function' ? await error.context.json() : null; } catch (e) {}
+    return msg && msg.error ? msg : {error:{code:'net', message:'Couldn\'t reach the AI reviewer. Check your connection and try again.'}};
+  } catch (e) { return {error:{code:'net', message:'Couldn\'t reach the AI reviewer. Check your connection and try again.'}}; }
+}
+/* A "Get AI feedback" block. getBody() returns the request body, or a string to show as a toast. */
+function aiPanel({what, wait, getBody, render, note}) {
+  if (!aiOn()) return null;
+  const out = el('div', {});
+  const btn = el('button', {class:'btn primary'});
+  const label = () => { btn.textContent = !auth.user ? '✨ Log in for AI feedback' : isPro() ? `✨ Get AI feedback on ${what}` : `✨ Try AI feedback free (${CONFIG.aiFreePerWeek} a week)`; };
+  label();
+  btn.addEventListener('click', async () => {
+    if (!auth.user) return openAuth();
+    const body = getBody(); if (typeof body === 'string') return toast(body);
+    btn.disabled = true; btn.textContent = 'Reviewing…';
+    out.replaceChildren(el('div', {class:'fix', style:'margin-top:14px'}, el('span', {text:'⏳'}), el('span', {text:`Claude is reading ${what}. This takes ${wait}.`})));
+    const r = await askAI(body);
+    btn.disabled = false; label();
+    if (r && r.review) { out.replaceChildren(render(r.review, r)); if (!isPro()) track('ai_free_used'); return; }
+    const e = (r && r.error) || {code:'net', message:'Something went wrong. Try again.'};
+    if (e.code === 'pro') { track('ai_paywall'); return out.replaceChildren(el('div', {style:'margin-top:16px;min-height:280px', class:'lockbox locked'}, el('div', {class:'lock-content'}, el('div', {style:'height:280px'})), paywall('daily AI feedback from Claude'))); }
+    if (e.code === 'signin') return openAuth();
+    out.replaceChildren(el('div', {class:'fix bad', style:'margin-top:14px'}, el('span', {text:'!'}), el('span', {text:e.message})));
+  });
+  return el('div', {class:'ai-box'},
+    el('div', {class:'row', style:'justify-content:space-between;gap:12px'},
+      el('div', {}, el('b', {text:'AI feedback'}), el('span', {class:'badge-pro', style:'margin-left:8px', text:'PRO'}),
+        el('div', {class:'small muted', text:'Written by Claude, like notes from a hiring manager. Not a keyword count.'})),
+      btn),
+    el('div', {class:'small muted', style:'margin-top:8px', text: note}),
+    out);
+}
+const copyBtn = text => el('button', {class:'btn sm', onclick: () => navigator.clipboard.writeText(text).then(() => toast('Copied'), () => toast('Couldn\'t copy'))}, 'Copy');
+const aiList = (title, items, cls, mark) => items.length ? el('div', {}, el('h4', {class:'ai-h', text:title}), el('div', {class:'grid', style:'gap:8px'}, items.map(t => el('div', {class:'fix ' + cls}, el('span', {text:mark}), el('span', {text:t}))))) : null;
+function drawAIResume(v, meta) {
+  const pri = {high:'rose', medium:'', low:'sage'};
+  return el('div', {class:'grid', style:'gap:16px;margin-top:16px'},
+    el('div', {class:'row', style:'gap:20px;align-items:flex-start'}, ring(v.score),
+      el('div', {style:'flex:1'}, el('h3', {class:'h', style:'font-size:26px', text:'AI review'}), el('p', {style:'margin:6px 0 0', text:v.verdict}),
+        meta && meta.left != null && meta.left >= 0 ? el('div', {class:'small muted', style:'margin-top:6px', text:`${meta.left} AI review${meta.left === 1 ? '' : 's'} left ${meta.pro ? 'today' : 'this week'}.`}) : null)),
+    aiList('What already works', v.strengths, 'good', '✓'),
+    v.fixes.length ? el('div', {}, el('h4', {class:'ai-h', text:'What to fix, most important first'}), el('div', {class:'grid', style:'gap:8px'}, v.fixes.map(f =>
+      el('div', {class:'fix bad', style:'flex-direction:column;gap:4px'}, el('div', {class:'row', style:'gap:8px'}, el('span', {class:'chip ' + pri[f.priority], text:f.priority}), el('b', {text:f.issue})), el('span', {text:'→ ' + f.fix}))))) : null,
+    v.rewrites.length ? el('div', {}, el('h4', {class:'ai-h', text:'Bullet rewrites'}), el('div', {class:'grid', style:'gap:10px'}, v.rewrites.map(r =>
+      el('div', {class:'white', style:'padding:14px;border:1px solid var(--line)'},
+        el('div', {class:'small muted', style:'text-decoration:line-through', text:r.before}),
+        el('div', {class:'row', style:'justify-content:space-between;gap:10px;margin-top:6px;align-items:flex-start'}, el('div', {style:'flex:1;font-weight:500', text:r.after}), copyBtn(r.after)),
+        r.why ? el('div', {class:'small muted', style:'margin-top:6px', text:r.why}) : null)))) : null,
+    v.missing.length ? el('div', {}, el('h4', {class:'ai-h', text:'Not shown in your resume yet'}), el('div', {class:'pills'}, v.missing.map(m => el('span', {class:'chip rose', text:m})))) : null,
+    aiList('Questions you\'ll likely get from this resume', v.questions, '', '?'),
+    el('p', {class:'note', style:'margin:0', text:'Only add skills and numbers that are true for you. Fill in every [placeholder] with your real figure.'}));
+}
+function drawAIMock(v, meta) {
+  return el('div', {class:'grid', style:'gap:16px;margin-top:16px'},
+    el('div', {class:'row', style:'gap:20px;align-items:flex-start'}, ring(v.score),
+      el('div', {style:'flex:1'}, el('h3', {class:'h', style:'font-size:26px', text:'Interviewer feedback'}), el('p', {style:'margin:6px 0 0', text:v.verdict}),
+        meta && meta.left != null && meta.left >= 0 ? el('div', {class:'small muted', style:'margin-top:6px', text:`${meta.left} AI review${meta.left === 1 ? '' : 's'} left ${meta.pro ? 'today' : 'this week'}.`}) : null)),
+    el('div', {class:'grid g2'}, aiList('What landed', v.good, 'good', '✓'), aiList('What was missing', v.missing, 'bad', '✗')),
+    v.improved_answer ? el('div', {class:'answer'}, el('div', {class:'row', style:'justify-content:space-between;margin-bottom:6px'}, el('b', {text:'A stronger version of your answer'}), copyBtn(v.improved_answer)), el('div', {style:'white-space:pre-wrap', text:v.improved_answer})) : null,
+    v.follow_up ? el('div', {class:'fix'}, el('span', {text:'🎤'}), el('span', {}, el('b', {text:'Likely follow-up: '}), v.follow_up)) : null);
 }
 
 /* ---- feature: scored mock interviews ---- */
@@ -2005,7 +2095,10 @@ function featMock() {
       }}, 'Score my answer'),
       el('button', {class:'btn', onclick: () => { ui.mockIdx = -1; ui.mockResult = null; renderProFeature(); }}, 'Next question')),
     out,
-    el('p', {class:'note', style:'margin-top:14px', text:'Scoring compares your answer with the key ideas in a model answer. It runs in your browser, so nothing you type is sent anywhere.'}));
+    aiPanel({what:'your answer', wait:'about 15 seconds', render: drawAIMock,
+      note:'An interviewer-style grade, what you missed, a stronger version of your answer and the likely follow-up. Sends only this answer to our AI reviewer (Claude, by Anthropic).',
+      getBody: () => ta.value.trim().split(/\s+/).length < 5 ? 'Write your answer first' : {kind:'mock', role: roleName(state.role), topic: q[1], question: q[2], reference: q[3], answer: ta.value}}),
+    el('p', {class:'note', style:'margin-top:14px', text: aiOn() ? 'The quick score compares your answer with the key ideas in a model answer, in your browser. AI feedback sends your answer to our reviewer only when you ask.' : 'Scoring compares your answer with the key ideas in a model answer. It runs in your browser, so nothing you type is sent anywhere.'}));
 }
 
 /* ---- feature: proof projects ---- */

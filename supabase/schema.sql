@@ -222,6 +222,23 @@ create policy "admins read the waitlist" on public.waitlist for select using (pu
 grant select on public.waitlist to authenticated;
 
 -- =========================================================
+-- AI feedback usage: one row per AI resume or mock review (no resume or answer text is kept).
+-- Written by the ai-feedback edge function with the service role; people can read their own count.
+-- =========================================================
+create table if not exists public.ai_usage (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  kind       text not null check (kind in ('resume', 'mock')),
+  created_at timestamptz not null default now()
+);
+create index if not exists ai_usage_user_time on public.ai_usage (user_id, created_at desc);
+alter table public.ai_usage enable row level security;
+drop policy if exists "read own ai usage" on public.ai_usage;
+create policy "read own ai usage" on public.ai_usage for select using (user_id = auth.uid() or public.is_admin());
+revoke all on public.ai_usage from anon, authenticated;
+grant select on public.ai_usage to authenticated;
+
+-- =========================================================
 -- Data API access. Since 2026 Supabase no longer grants the site's roles access to new tables
 -- automatically, so each table lists what the browser (anon / authenticated) and the payment
 -- webhook (service_role) may touch. Row level security above still decides which rows.
@@ -235,4 +252,4 @@ grant select on public.experiments to anon, authenticated;
 grant insert, update, delete on public.experiments to authenticated;
 grant select on public.exp_events to authenticated;
 grant all on public.progress, public.referrers, public.referral_requests, public.admins,
-  public.entitlements, public.experiments, public.exp_events, public.waitlist to service_role;
+  public.entitlements, public.experiments, public.exp_events, public.waitlist, public.ai_usage to service_role;
