@@ -93,6 +93,40 @@ async function fromBoard([name, ats, id]) {
   const d = await getJSON(`https://api.ashbyhq.com/posting-api/job-board/${id}?includeCompensation=true`);
   return d.jobs.filter(j => j.isListed !== false).map(j => ({ title: j.title, loc: [j.location, ...(j.secondaryLocations || []).map(s => s.location)].filter(Boolean).join(' · '), url: j.jobUrl, posted: day(j.publishedAt), text: j.descriptionPlain || strip(j.descriptionHtml), pay: j.compensation?.compensationTierSummary || '' }));
 }
+// Bengaluru jobs list kept in a published Google Sheet (Company, Role, Domain, Experience, Apply, Added).
+// Only the IT and tech domains below go in the feed. Add a domain name from the sheet to take more.
+export const SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTdZZUPqnGDnHDOIBKJwXLkuQ-SoV9-g__pPwxqueJkOyRXIsLSqggCz9-DdGHfEAhe2lhVSfZRH6pg/pubhtml';
+export const SHEET_DOMAINS = ['Software engineering', 'Data & AI', 'Cloud, DevOps & IT', 'Enterprise apps (SAP, Salesforce & more)', 'Hardware & semiconductor', 'Analytics & business analysis', 'Product, program & design'];
+const unent = s => String(s || '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, '&');
+const cellText = c => unent(c.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+// Sheet links go through google.com/url?q=<real link>; keep the real link
+const unwrap = href => { const u = unent(href); try { const g = new URL(u); return g.hostname.endsWith('google.com') && g.pathname === '/url' ? g.searchParams.get('q') || '' : u; } catch { return ''; } };
+export function parseSheet(html) {
+  const out = [];
+  for (const [row] of html.matchAll(/<tr[\s\S]*?<\/tr>/g)) {
+    const cells = [...row.matchAll(/<td[\s\S]*?<\/td>/g)].map(m => m[0]);
+    if (cells.length < 6) continue;
+    const [company, title, domain, exp, , added] = cells.map(cellText);
+    const href = (cells[4].match(/href="([^"]+)"/) || [])[1];
+    if (!company || !title || company === 'Company' || !href) continue;
+    out.push({ company, title, domain, url: unwrap(href), posted: day(added + " UTC"), years: +((exp.match(/\d+/) || [0])[0]), loc: 'Bengaluru, India', text: '', pay: '' });
+  }
+  return out;
+}
+export async function fromSheet() {
+  // The sheet page loads its tab in a frame; read the frame's own page
+  const page = await fetch(SHEET_URL, { signal: AbortSignal.timeout(30000) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+  const gids = [...new Set([...page.matchAll(/gid=(\d+)/g)].map(m => m[1]))];
+  const rows = [];
+  for (const gid of gids.length ? gids : ['0']) {
+    const r = await fetch(`${SHEET_URL}/sheet?headers=false&gid=${gid}`, { signal: AbortSignal.timeout(60000) });
+    if (r.ok) rows.push(...parseSheet(await r.text()));
+  }
+  const kept = rows.filter(j => SHEET_DOMAINS.includes(j.domain));
+  console.log(`✓ Google Sheet: ${rows.length} jobs, ${kept.length} in IT and tech domains`);
+  return kept;
+}
+
 const shortLoc = loc => {
   const parts = [...new Set(loc.split(/\s*[·;|]\s*|\s*,\s*(?=[A-Z][a-z]+\s*(?:$|[·;|]))/).map(s => s.trim()).filter(Boolean))];
   const remote = parts.find(p => REMOTE_RX.test(p));
@@ -102,19 +136,20 @@ const shortLoc = loc => {
   return [...new Set([...india.slice(0, 2).map(city), remote])].filter(Boolean).join(' · ').slice(0, 60) || loc.slice(0, 60);
 };
 
-export function pick(name, raw) {
+// keepAll: keep every role (the sheet's IT jobs), with role '' when it isn't one of the six AI roles
+export function pick(name, raw, keepAll = false) {
   const out = [];
   for (const j of raw) {
-    if (!j.url || !/^https:\/\//.test(j.url) || !j.title || SKIP_RX.test(j.title)) continue;
+    if (!j.url || !/^https:\/\//.test(j.url) || !j.title || (!keepAll && SKIP_RX.test(j.title))) continue;
     const india = INDIA_RX.test(j.loc);
     // Remote roles tied to another region ("Remote - US", "Remote, Europe") aren't open to most of our readers
     const remote = REMOTE_RX.test(j.loc) && !ELSEWHERE_RX.test(j.loc);
     if (!india && !remote) continue;
-    const role = (ROLE_RX.find(([, rx]) => rx.test(j.title)) || [])[0];
-    if (!role) continue;
+    const role = (ROLE_RX.find(([, rx]) => rx.test(j.title)) || [])[0] || (keepAll ? '' : null);
+    if (role === null) continue;
     const blob = j.title + ' ' + (j.text || '');
     const skills = SKILL_RX.filter(([, rx]) => rx.test(blob)).map(([s]) => s).slice(0, 6);
-    out.push([j.title.trim().slice(0, 90), name, shortLoc(j.loc), String(j.pay || '').slice(0, 40), j.posted || '', role, skills.length ? skills : ['Python'], j.url, india ? 'india' : 'remote', jdKeywords(j.title, j.text || ''), yearsAsked(j.text)]);
+    out.push([j.title.trim().slice(0, 90), j.company || name, shortLoc(j.loc), String(j.pay || '').slice(0, 40), j.posted || '', role, skills.length || keepAll ? skills : ['Python'], j.url, india ? 'india' : 'remote', jdKeywords(j.title, j.text || ''), j.years || yearsAsked(j.text)]);
   }
   return out;
 }
@@ -132,6 +167,11 @@ async function main() {
   // Newest first, at most 25 per company so one big board doesn't drown the rest, 300 in total.
   all.sort((a, b) => b[4].localeCompare(a[4]));
   const per = {}; const jobs = all.filter(j => (per[j[1]] = (per[j[1]] || 0) + 1) <= 25).slice(0, 300);
+  // Every IT job from the Google Sheet, newest first, after the careers-page roles
+  try {
+    const seen = new Set(jobs.map(j => j[7]));
+    jobs.push(...pick('', await fromSheet(), true).filter(j => j[1] && !seen.has(j[7]) && seen.add(j[7])).sort((a, b) => b[4].localeCompare(a[4])));
+  } catch (e) { console.log(`✗ Google Sheet: ${e.message}`); }
   if (jobs.length < 10) {
     let prev = 0; try { prev = JSON.parse(await readFile('jobs.json', 'utf8')).jobs.length; } catch {}
     if (prev > jobs.length) { console.error(`Only ${jobs.length} jobs found (had ${prev}). Keeping the old file.`); process.exit(1); }

@@ -161,4 +161,6 @@ To add a company, find its careers page and add one line to `COMPANIES` in the s
 ['Acme AI', 'greenhouse', 'acmeai'],   // boards.greenhouse.io/acmeai, jobs.lever.co/acmeai or jobs.ashbyhq.com/acmeai
 ```
 
+The same run also reads the published **Bengaluru jobs Google Sheet** (`SHEET_URL` in the script) and adds every row whose Domain is in `SHEET_DOMAINS` (software, data & AI, cloud/DevOps/IT, enterprise apps, hardware, analytics, product). Those rows link to the sheet's Apply link. To take more domains, add the Domain name exactly as it appears in the sheet. To use a different sheet, publish it (File → Share → Publish to web) with the same columns: Company, Role, Domain, Experience, Apply, Added.
+
 You can also run it by hand from **Actions → Refresh job feed → Run workflow**. A board that fails or has moved is skipped, and the run log says so. If a run finds far fewer jobs than before, it keeps the old file.
