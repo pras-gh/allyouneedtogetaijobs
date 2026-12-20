@@ -56,11 +56,16 @@ GitHub Pages: Settings → Pages → Deploy from branch → `main` / root.
 Without any setup, progress is saved in the visitor's browser. To let people log in and sync progress across devices, and to collect members for **The Inference Club** (the invite-only group signed-in users are invited to), connect a free Supabase project:
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. In the **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). It creates the `progress` table with row-level security, so each user can only read their own data.
+2. In the **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). It creates every table the site uses, with row-level security and the access grants Supabase now requires. It's safe to run again; it never drops a table or deletes data.
 3. Go to **Project Settings → API**, copy the Project URL and the `anon` public key, and paste them into `CONFIG.supabaseUrl` and `CONFIG.supabaseAnonKey` in `index.html`. The anon key is meant to be public.
 4. Go to **Authentication → URL Configuration**, set **Site URL** to your live site (for example your Vercel domain), and add it under **Redirect URLs**.
-5. Email magic links work out of the box. For **Google**, enable it under **Authentication → Providers** with a Google OAuth client ID and secret. If you skip that, remove `'google'` from `CONFIG.authProviders`.
-6. Put your group invite link (WhatsApp, Discord or Slack) in `CONFIG.clubInviteUrl`. Signed-in users see it. To rename the club, change `CONFIG.clubName`.
+5. **Login emails through Resend.** Supabase's built-in mailer only sends a few emails an hour, so send login links through [Resend](https://resend.com) instead:
+   - In Resend, add and verify your domain (it gives you DNS records to add), then create an API key with **Sending access** only.
+   - In Supabase, open **Authentication → Emails → SMTP Settings**, turn on **Enable custom SMTP**, and fill in: host `smtp.resend.com`, port `465`, username `resend`, password = that API key. Set the sender to an address on your verified domain, for example `login@yourdomain.com`.
+   - Then raise the email limit under **Authentication → Rate Limits**.
+   The API key lives only in Supabase. Never put it in `index.html` or this repo.
+6. For **Google**, enable it under **Authentication → Providers** with a Google OAuth client ID and secret. If you skip that, remove `'google'` from `CONFIG.authProviders`.
+7. Put your group invite link (WhatsApp, Discord or Slack) in `CONFIG.clubInviteUrl`. Signed-in users see it. To rename the club, change `CONFIG.clubName`.
 
 To see who signed up (for example to send invites by hand), open the `club_members` view in the Supabase table editor.
 
