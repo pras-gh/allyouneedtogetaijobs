@@ -25,6 +25,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
   - Meta's open-weight Llama models
   - Google's Gemini long context and multimodal
 - **Learn:** curated free resources by topic, with search and a format / topic filter
+- **Data analytics:** the Data / AI analyst path opens with an 8-week beginner start (Excel, SQL, Power BI or Tableau, Python, pandas, notebooks, GitHub), backed by free courses, tools and practice datasets in Learn. The links come from Abhisek Sahu's [Free Data Analytics Tools Guide](https://amsterdamdataletter.substack.com/p/877)
 - **Build:** portfolio projects from starter to advanced, each listing what it proves
 - **Apply:** job boards (global + India), resume and portfolio checklists, outreach templates with one-click copy
 - **Interview:** typical rounds per role and a randomised question drill with answers
