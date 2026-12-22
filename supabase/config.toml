@@ -1,0 +1,7 @@
+# Both functions check who is calling themselves (a login token or a webhook signature),
+# so Supabase's own JWT check has to be off for them.
+[functions.payments-webhook]
+verify_jwt = false
+
+[functions.razorpay-checkout]
+verify_jwt = false

@@ -864,11 +864,14 @@ select.btn{max-width:100%;text-overflow:ellipsis}
    PRO SETTINGS. Fill these in to start charging.
    ========================================================= */
 const CONFIG = {
-  // Checkout links from Lemon Squeezy, Gumroad or Razorpay payment pages.
+  // Rupee plans: Razorpay subscriptions, started by supabase/functions/razorpay-checkout.
+  // Until that function has live Razorpay keys, the buy buttons send people to the waitlist.
+  razorpay: true,
+  // Checkout links from Lemon Squeezy or Gumroad. A link here is used instead of Razorpay.
   // Leave empty and the buy buttons send people to the waitlist instead.
   checkout: {
     usd: { monthly: '', yearly: '' },   // e.g. 'https://yourstore.lemonsqueezy.com/buy/xxxx'
-    inr: { monthly: '', yearly: '' }    // e.g. 'https://rzp.io/l/xxxx'
+    inr: { monthly: '', yearly: '' }
   },
   // What a typical bootcamp or cohort charges, shown struck through in the hero
   bootcampPrice: { usd: '$60', inr: '₹5,000' },
@@ -1747,10 +1750,76 @@ state.skills ||= []; state.rubric ||= {}; state.mock ||= {day:'', n:0, scores:[]
 function goWaitlist(msg) {
   if (!waitlistOn()) return toast('Checkout opens very soon. Please check back!');
   state.tab = 'pro'; save(); renderTabs(); showView(); $('#waitlist').scrollIntoView({behavior:'smooth', block:'center'}); $('#wlEmail').focus({preventScroll:true}); if (msg) toast(msg); }
+const CHECKOUT_SOON = 'Checkout opens soon. Join the waitlist for early-bird pricing.';
+// Remember what someone was buying while they log in: Google and email links both reload the page
+function setPendingBuy(plan) {
+  ui.pendingBuy = plan;
+  if (plan) localStorage.setItem('aijobs.pendingBuy', JSON.stringify({plan, at: Date.now()})); else localStorage.removeItem('aijobs.pendingBuy');
+}
+try { const p = JSON.parse(localStorage.getItem('aijobs.pendingBuy')); if (p && Date.now() - p.at < 18e5) ui.pendingBuy = p.plan; } catch {}
+
+/* Razorpay subscriptions (rupee plans). The function creates the subscription, Razorpay's own window takes
+   the payment, and the payments webhook switches Pro on. */
+async function razorpayApi(body) {
+  const {data} = body ? await auth.sb.auth.getSession() : {data:{}};
+  const r = await fetch(CONFIG.supabaseUrl + '/functions/v1/razorpay-checkout', body
+    ? {method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer ' + (data.session ? data.session.access_token : '')}, body: JSON.stringify(body)} : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'http_' + r.status), {code: j.error || (r.status === 404 ? 'not_open' : 'failed')});
+  return j;
+}
+const loadRazorpay = () => window.Razorpay ? Promise.resolve() : new Promise((ok, no) => {
+  const s = el('script', {src:'https://checkout.razorpay.com/v1/checkout.js'}); s.onload = ok; s.onerror = () => { s.remove(); no(new Error('checkout.js')); }; document.head.append(s); });
+async function buyRazorpay(plan) {
+  if (ui.paying) return;
+  ui.paying = true;
+  try {
+    if (!auth.user) {
+      // Don't make people log in only to find checkout isn't open yet
+      const {open} = await razorpayApi().catch(() => ({open:false}));
+      ui.paying = false;
+      if (!open) return goWaitlist(CHECKOUT_SOON);
+      setPendingBuy(plan); toast('Log in first, and Pro turns on by itself after you pay'); return openAuth();
+    }
+    toast('Opening secure checkout…');
+    const [{key_id, subscription_id}] = await Promise.all([razorpayApi({plan}), loadRazorpay()]);
+    const rz = new Razorpay({key: key_id, subscription_id, name: 'All you need to get AI jobs', description: `Pro ${plan}, ${CONFIG.prices.inr[plan]}`,
+      prefill: {email: auth.user.email, name: (prof.row && prof.row.full_name) || ''},
+      handler: () => { ui.boughtAt = Date.now(); waitForPro(); },
+      modal: {ondismiss: () => { ui.paying = false; }}});
+    rz.open();
+  } catch (e) {
+    ui.paying = false;
+    if (e.code === 'not_open') goWaitlist(CHECKOUT_SOON);
+    else if (e.code === 'already_pro') { toast('You already have Pro on this account'); loadAccess(); }
+    else if (e.code === 'login') { setPendingBuy(plan); toast('Please log in again to continue'); openAuth(); }
+    else { console.warn('Checkout failed:', e); toast('Couldn\'t open checkout. You haven\'t been charged. Please try again.'); }
+  }
+}
+// Paid: the webhook usually lands within seconds, so look for it for a minute
+async function waitForPro() {
+  toast('Payment received. Turning on Pro…');
+  for (let i = 0; i < 20 && auth.user; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    const {data} = await auth.sb.from('entitlements').select('pro,source').eq('email', auth.user.email.toLowerCase()).maybeSingle();
+    if (data && data.pro && data.source === 'purchase') { ui.paying = false; return loadAccess(); }
+  }
+  ui.paying = false; toast('Payment received. Pro can take a few minutes to turn on. No need to pay again.');
+}
+const razorpaySub = () => accessActive() && access.row.source === 'purchase' && /^rzp:sub_/.test(access.row.order_ref || '') && !/\((cancelled|completed)\)/.test(access.row.note);
+async function cancelPro(btn) {
+  if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Yes, stop renewing'; return toast('Pro stays on until the end of the period you paid for'); }
+  btn.disabled = true;
+  try { const {ends_at} = await razorpayApi({action:'cancel'}); await loadAccess(); toast('Cancelled. You have Pro until ' + String(ends_at).slice(0, 10)); }
+  catch (e) { console.warn('Cancel failed:', e); btn.disabled = false; toast('Couldn\'t cancel just now. Please try again in a minute.'); }
+}
+
 function buy(plan) {
+  if (accessActive() && access.row.source === 'purchase') return toast('You already have Pro on this account');
+  if (ui.cur === 'inr' && CONFIG.razorpay && !CONFIG.checkout.inr[plan] && authOn() && auth.sb) { track('click_buy'); return buyRazorpay(plan); }
   let url = safeUrl(CONFIG.checkout[ui.cur][plan]);
   // With accounts on, buy while logged in so the payment webhook can switch Pro on for this email
-  if (url && authOn() && auth.sb && !auth.user) { ui.pendingBuy = plan; toast('Log in first, and Pro turns on by itself after you pay'); return openAuth(); }
+  if (url && authOn() && auth.sb && !auth.user) { setPendingBuy(plan); toast('Log in first, and Pro turns on by itself after you pay'); return openAuth(); }
   if (url && auth.user) {
     const u = new URL(url);
     if (/lemonsqueezy\.com$/.test(u.hostname)) { u.searchParams.set('checkout[email]', auth.user.email); u.searchParams.set('checkout[custom][email]', auth.user.email.toLowerCase()); u.searchParams.set('checkout[custom][user_id]', auth.user.id); }
@@ -1758,7 +1827,7 @@ function buy(plan) {
   }
   track('click_buy');
   if (url) { ui.boughtAt = Date.now(); window.open(url, '_blank', 'noopener'); }
-  else goWaitlist('Checkout opens soon. Join the waitlist for early-bird pricing.');
+  else goWaitlist(CHECKOUT_SOON);
 }
 function paywall(what) {
   const p = CONFIG.prices[ui.cur];
@@ -2685,7 +2754,7 @@ async function onSession(session) {
   renderAuthBtn(); renderClub(); if ($('#authDlg').open) renderAuthDlg();
   loadReferrals(); await loadAccess();
   maybeOnboard();
-  if (auth.user && ui.pendingBuy) { const plan = ui.pendingBuy; ui.pendingBuy = null; if (!isPro()) { $('#authDlg').close(); buy(plan); } }
+  if (auth.user && ui.pendingBuy) { const plan = ui.pendingBuy; setPendingBuy(null); if (!isPro()) { $('#authDlg').close(); buy(plan); } }
 }
 async function initAuth() {
   renderAuthBtn(); renderClub();
@@ -2735,7 +2804,8 @@ function renderAuthDlg() {
       accountProfile(), accountLearning(),
       el('div', {class:'row'}, el('span', {class:'sync-dot ' + ({ok:'ok', busy:'busy', err:'err'}[auth.sync] || '')}), el('span', {class:'small', text:`${u.email} · ${syncText}`})),
       el('div', {class:'row'}, el('span', {class:'badge-pro', style: isPro() ? '' : 'background:var(--card);color:var(--ink)', text: isPro() ? 'PRO' : 'FREE'}), el('span', {class:'small', id:'accLine', text:accessLine()}),
-        ...((access.row && access.row.flags) || []).map(f => el('span', {class:'chip lav', text:'🧪 ' + f}))),
+        ...((access.row && access.row.flags) || []).map(f => el('span', {class:'chip lav', text:'🧪 ' + f})),
+        razorpaySub() ? el('button', {class:'btn sm ghost-rose', onclick: e => cancelPro(e.currentTarget)}, 'Cancel renewal') : null),
       el('div', {class:'club-card'}, el('b', {text:CONFIG.clubName}),
         el('span', {class:'small', style:'color:#c9ccd1', text: inv ? 'You\'re in. Join the group to meet other builders, get early job leads and project reviews.' : 'You\'re on the invite list. Watch your inbox for your invite.'}),
         inv ? el('a', {class:'btn yellow sm', href:inv, target:'_blank', rel:'noopener noreferrer', style:'justify-self:start'}, 'Open my invite') : null),
@@ -2838,7 +2908,7 @@ const field = (id, label, input, o = {}) => el('div', {class:'field' + (o.wide ?
 /* ---- Onboarding: two short steps after the first login ---- */
 let ob = null;
 function maybeOnboard() {
-  if (!prof.row || prof.row.onboarding_completed || ui.pendingBuy || $('#obDlg').open || $('#refDlg').open) return;
+  if (!prof.row || prof.row.onboarding_completed || ui.pendingBuy || ui.paying || $('#obDlg').open || $('#refDlg').open) return;
   if (sessionStorage.getItem('aijobs.obLater') === prof.uid) return;   // closed it: ask again next visit
   if ($('#authDlg').open) $('#authDlg').close();
   openOnboarding();
@@ -3334,6 +3404,7 @@ function applyExperiments() {
 function accessLine() {
   if (state.license) return 'Pro · unlocked with a license key';
   if (!accessActive()) return access.row && access.row.pro ? 'Pro ended on ' + String(access.row.expires_at).slice(0, 10) : 'Free plan';
+  if (razorpaySub()) return 'Pro · renews automatically';
   const until = access.row.expires_at ? ' until ' + String(access.row.expires_at).slice(0, 10) : '';
   return {purchase:'Pro · from your purchase', beta:'Pro · beta tester', grant:'Pro · granted by the team'}[access.row.source] + until;
 }
