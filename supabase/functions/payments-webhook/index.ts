@@ -4,7 +4,8 @@
 //
 // Deploy:  supabase functions deploy payments-webhook --no-verify-jwt
 // Secrets: supabase secrets set LEMONSQUEEZY_SIGNING_SECRET=... RAZORPAY_WEBHOOK_SECRET=...
-// (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to every function automatically.)
+// Refunds also need RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (shared with the razorpay-checkout function).
+// (SUPABASE_URL and the service key are provided to every function automatically.)
 // Webhook URL: https://<project>.supabase.co/functions/v1/payments-webhook
 
 const enc = new TextEncoder();
@@ -36,27 +37,42 @@ export function fromLemonSqueezy(p) {
   return null;
 }
 
-// What a Razorpay event means for access (subscriptions, or one-off payments via payment links).
+// What a Razorpay subscription event means for access. Returns null for events we ignore.
+// Payments outside a subscription are ignored too: subscription charges also send payment.captured,
+// and treating that as a purchase would give monthly buyers a full year.
+const GRACE_DAYS = 4;   // Razorpay retries a failed renewal for a few days before it halts the subscription
 export function fromRazorpay(p) {
   const ev = p?.event, sub = p?.payload?.subscription?.entity, pay = p?.payload?.payment?.entity;
-  const email = cleanEmail(sub?.notes?.email) || cleanEmail(pay?.notes?.email) || cleanEmail(pay?.email);
-  if (!email) return null;
-  if (sub && ev?.startsWith('subscription.')) {
-    const live = ['subscription.activated', 'subscription.charged', 'subscription.resumed', 'subscription.authenticated'].includes(ev);
-    const end = sub.current_end ? new Date(sub.current_end * 1000).toISOString() : new Date().toISOString();
-    if (live) return { email, pro: true, expires_at: null, order_ref: 'rzp:' + sub.id, note: 'Razorpay subscription' };
-    if (ev === 'subscription.cancelled') return { email, pro: true, expires_at: end, order_ref: 'rzp:' + sub.id, note: 'Razorpay subscription (cancelled)' };
-    if (['subscription.halted', 'subscription.completed', 'subscription.paused'].includes(ev)) return { email, pro: false, expires_at: new Date().toISOString(), order_ref: 'rzp:' + sub.id, note: 'Razorpay ' + ev.split('.')[1] };
-    return null;
-  }
-  if (ev === 'payment.captured' && pay) {
-    // A one-off payment (e.g. a yearly plan sold through a payment link) gives a year of Pro.
-    const plan = String(pay.notes?.plan || '').toLowerCase();
-    const days = plan === 'monthly' ? 31 : 366;
-    return { email, pro: true, expires_at: new Date(Date.now() + days * 864e5).toISOString(), order_ref: 'rzp:' + pay.id, note: `Razorpay payment (${plan || 'yearly'})` };
-  }
-  if (ev === 'refund.processed' || ev === 'payment.refunded') return { email, pro: false, expires_at: new Date().toISOString(), order_ref: 'rzp:' + (pay?.id || ''), note: 'Refunded' };
+  const email = cleanEmail(sub?.notes?.email) || cleanEmail(pay?.email);
+  if (!sub?.id || !email) return null;
+  const paidUntil = sub.current_end ? sub.current_end * 1000 : null;
+  const ref = 'rzp:' + sub.id, iso = ms => new Date(ms).toISOString();
+  if (['subscription.activated', 'subscription.charged', 'subscription.resumed'].includes(ev) && paidUntil)
+    return { email, pro: true, expires_at: iso(paidUntil + GRACE_DAYS * 864e5), order_ref: ref, note: 'Razorpay subscription' };
+  // Cancelled or finished: Pro stays on until the paid period ends.
+  if (['subscription.cancelled', 'subscription.completed'].includes(ev)) return { end: true, email, expires_at: iso(paidUntil || Date.now()), order_ref: ref, note: `Razorpay subscription (${ev.split('.')[1]})` };
+  if (['subscription.halted', 'subscription.paused'].includes(ev)) return { end: true, email, expires_at: iso(Date.now()), order_ref: ref, note: `Razorpay subscription (${ev.split('.')[1]})` };
   return null;
+}
+// A full refund ends Pro. The refund event names only the payment, so look up which subscription it paid for.
+async function fromRazorpayRefund(p, env, fetchFn) {
+  const pay = p?.payload?.payment?.entity;
+  if (p?.event !== 'refund.processed' || pay?.refund_status !== 'full' || !pay.invoice_id) return null;
+  const get = async path => {
+    const r = await fetchFn('https://api.razorpay.com/v1/' + path, { headers: { Authorization: 'Basic ' + btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`) } });
+    if (!r.ok) throw new Error(`Razorpay ${path}: ${r.status}`);
+    return r.json();
+  };
+  const invoice = await get('invoices/' + pay.invoice_id);
+  if (!invoice.subscription_id) return null;
+  const sub = await get('subscriptions/' + invoice.subscription_id);
+  const email = cleanEmail(sub.notes?.email) || cleanEmail(pay.email);
+  return email && { end: true, email, expires_at: new Date().toISOString(), order_ref: 'rzp:' + sub.id, note: 'Refunded' };
+}
+
+function serviceKey(env) {
+  try { const k = JSON.parse(env.SUPABASE_SECRET_KEYS).default; if (k) return k; } catch { /* older project: use the legacy key */ }
+  return env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
 export async function handle(req, env, fetchFn = fetch) {
@@ -69,15 +85,23 @@ export async function handle(req, env, fetchFn = fetch) {
     change = fromLemonSqueezy(JSON.parse(body));
   } else if (rz && env.RAZORPAY_WEBHOOK_SECRET) {
     if (!safeEqual(rz, await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, body))) return new Response('Bad signature', { status: 401 });
-    change = fromRazorpay(JSON.parse(body));
+    const p = JSON.parse(body);
+    try { change = fromRazorpay(p) || await fromRazorpayRefund(p, env, fetchFn); }
+    catch (e) { console.error(e); return new Response('Lookup failed', { status: 500 }); }   // Razorpay sends it again
   } else return new Response('Unknown sender', { status: 401 });
   if (!change) return new Response('Ignored', { status: 200 });
-  const row = { ...change, source: 'purchase', updated_at: new Date().toISOString() };
-  const r = await fetchFn(`${env.SUPABASE_URL}/rest/v1/entitlements?on_conflict=email`, {
-    method: 'POST',
-    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify(row)
+  const key = serviceKey(env), updated_at = new Date().toISOString();
+  const write = (path, method, prefer, data) => fetchFn(`${env.SUPABASE_URL}/rest/v1/${path}`, {
+    method, headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: prefer + 'return=minimal' }, body: JSON.stringify(data)
   });
+  const { end, ...fields } = change;
+  let r;
+  if (end) {
+    // Touch the row only if it still belongs to this subscription, and only ever shorten access
+    const mine = `entitlements?email=eq.${encodeURIComponent(fields.email)}&order_ref=eq.${encodeURIComponent(fields.order_ref)}`;
+    r = await write(mine, 'PATCH', '', { note: fields.note, updated_at });
+    if (r.ok) r = await write(`${mine}&or=(expires_at.is.null,expires_at.gt.${fields.expires_at})`, 'PATCH', '', { expires_at: fields.expires_at });
+  } else r = await write('entitlements?on_conflict=email', 'POST', 'resolution=merge-duplicates,', { ...fields, source: 'purchase', updated_at });
   if (!r.ok) return new Response('Database error: ' + await r.text(), { status: 500 });   // non-2xx makes the provider retry
   return new Response('OK', { status: 200 });
 }

@@ -41,7 +41,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 
 Everything Pro is configured in the `CONFIG` block at the top of the script in `index.html`:
 
-1. Create two subscription products (monthly and yearly) in Lemon Squeezy (or Gumroad, or Razorpay payment pages for India) and paste the checkout links into `CONFIG.checkout`. Until you do, the buy buttons send people to the waitlist.
+1. **Rupee plans (Razorpay):** follow [Razorpay setup](#razorpay-setup) below. **Dollar plans:** create monthly and yearly subscription products in Lemon Squeezy (or Gumroad) and paste the checkout links into `CONFIG.checkout.usd`. Until a plan is set up, its buy button sends people to the waitlist.
 2. Licenses: with Lemon Squeezy, turn on license keys for both products. The site checks keys against Lemon Squeezy's public license API. For other providers, put keys you issue into `CONFIG.manualKeys`.
 3. Waitlist: once accounts are connected (see below), sign-ups are saved in Supabase (`public.waitlist`) and listed in **Admin → Waitlist**, with a CSV download. If you'd rather use a Formspree or Tally form, paste its endpoint into `CONFIG.waitlistEndpoint`. If neither is set up, the waitlist form stays hidden.
 4. Community: paste your Discord, WhatsApp or Slack invite into `CONFIG.communityUrl`. Only Pro users see it.
@@ -49,6 +49,33 @@ Everything Pro is configured in the `CONFIG` block at the top of the script in `
 To preview everything as a Pro user, open `index.html?pro=preview`.
 
 Pro checks run in the browser, so a determined user can get around them. That's fine for testing demand. Move the checks to a small server before the paid features grow.
+
+### Razorpay setup
+
+People pay in Razorpay's own window on the site. Two Supabase functions do the rest: `razorpay-checkout` starts and cancels subscriptions, and `payments-webhook` turns Pro on and off. Do everything once in Razorpay's **Test mode**, then again in **Live mode**.
+
+1. **Plans.** In Razorpay, open **Subscriptions → Plans** and create two: ₹399 every 1 month, and ₹1,799 every 1 year. Copy both plan IDs (`plan_...`). If Subscriptions isn't enabled on your account, turn it on or ask Razorpay support.
+2. **API keys.** In **Account & Settings → API Keys**, generate a key ID and secret.
+3. **Functions.** From this repo, run:
+   ```
+   npx supabase login
+   npx supabase functions deploy razorpay-checkout payments-webhook --use-api --remote=fadlmxxoqltvfmauvluj
+   ```
+4. **Secrets.** In Supabase, open **Edge Functions → Secrets** and add these. They belong only there, never in this repo or a chat.
+
+   | Name | Value |
+   | --- | --- |
+   | `RAZORPAY_KEY_ID` | the key ID |
+   | `RAZORPAY_KEY_SECRET` | the key secret |
+   | `RAZORPAY_PLAN_MONTHLY` | the ₹399 plan ID |
+   | `RAZORPAY_PLAN_YEARLY` | the ₹1,799 plan ID |
+   | `RAZORPAY_WEBHOOK_SECRET` | a long random string you make up |
+
+5. **Webhook.** In Razorpay's webhook settings, add `https://fadlmxxoqltvfmauvluj.supabase.co/functions/v1/payments-webhook` with the same webhook secret. Select `subscription.activated`, `subscription.charged`, `subscription.resumed`, `subscription.cancelled`, `subscription.completed`, `subscription.halted`, `subscription.paused` and `refund.processed`.
+6. **Test.** With test keys, only people in `public.admins` can check out, and everyone else still gets the waitlist. Log in as an admin, switch prices to INR, buy with a [Razorpay test card](https://razorpay.com/docs/payments/subscriptions/test), and check that Pro turns on. Then try **Account → Cancel renewal**.
+7. **Go live.** Replace the four Razorpay values with the live key and live plan IDs, and add the webhook again in Live mode. Checkout opens to everyone right away. Remove your own test purchase in the **Admin** tab before you buy for real.
+
+Good to know: cancelling stops future charges and keeps Pro until the paid period ends. If a renewal fails, Pro stays on for 4 extra days while Razorpay retries. A full refund ends Pro, but it doesn't stop the subscription, so cancel that in Razorpay too. One-off payment links don't turn Pro on. Use **Admin → Give someone access** for those.
 
 ## Deploy
 
@@ -97,14 +124,14 @@ Needs accounts (see above). Run the latest [`supabase/schema.sql`](supabase/sche
 2. **Paid users get Pro automatically.** Deploy the webhook in [`supabase/functions/payments-webhook`](supabase/functions/payments-webhook/index.ts):
    ```
    supabase functions deploy payments-webhook --no-verify-jwt
-   supabase secrets set LEMONSQUEEZY_SIGNING_SECRET=...   # and/or RAZORPAY_WEBHOOK_SECRET=...
+   supabase secrets set LEMONSQUEEZY_SIGNING_SECRET=...
    ```
    Then add `https://<project>.supabase.co/functions/v1/payments-webhook` as a webhook in the provider:
    - In Lemon Squeezy, use the same signing secret and select the `subscription_*` and `order_refunded` events.
-   - In Razorpay, select `subscription.*`, `payment.captured` and `refund.processed`.
+   - For Razorpay, follow [Razorpay setup](#razorpay-setup).
 
    The function checks the signature and writes the buyer's row in `entitlements`. Renewals keep Pro on. A cancellation keeps it until the paid period ends. Expiry or a refund turns it off.
-   The site asks people to log in before checkout and passes their email to Lemon Squeezy, so Pro turns on for the right account. For Razorpay, add the buyer's email to the payment link or subscription `notes.email`.
+   The site asks people to log in before checkout and passes their email to Lemon Squeezy, so Pro turns on for the right account. Razorpay subscriptions carry the same email in their notes.
 3. **Give access by hand.** In **Admin → Give someone access**, paste emails (one or many). Choose Pro, Pro plus beta features, or only beta flags or a forced test variant, with an optional end date. It works before they sign up. The list shows who paid, who was granted access and who is testing, and lets you remove Pro or clear flags.
 4. **Beta features.** Wrap anything in an element with `data-flag="name"` and only people with that flag see it. In code, use `hasFlag('name')`.
 5. **A/B tests.** In **Admin → A/B tests**, start a test with a key, 2 to 4 variants and a % of signed-in users.
