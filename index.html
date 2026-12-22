@@ -904,7 +904,7 @@ const CONFIG = {
   // Free limits
   freeJobs: 3, freeMockPerDay: 2, freeProjects: 1,
   // How many roadmap steps, Learn resources and Build projects visitors see before logging in (login is free)
-  previewItems: 3
+  previewItems: 7
 };
 
 /* Keywords the job matcher looks for, in job descriptions and resumes. [label, regex, group]
@@ -1509,8 +1509,8 @@ function renderStats() {
 const savedSession = () => { try { return !!localStorage.getItem(`sb-${new URL(CONFIG.supabaseUrl).hostname.split('.')[0]}-auth-token`); } catch { return false; } };
 // Everything is open when login isn't set up or can't load, so nobody is asked for a login they can't do
 const canSeeAll = () => !authOn() || !!auth.failed || !!auth.user || isPro() || (!auth.ready && savedSession());
-function loginMore(title, text) {
-  return el('div', {class:'login-more'}, el('b', {text:title}), el('p', {class:'muted', text}),
+function loginMore(text) {
+  return el('div', {class:'login-more'}, el('b', {text:'Log in to see all'}), el('p', {class:'muted', text}),
     el('button', {class:'btn primary', type:'button', onclick:openAuth}, 'Log in free'));
 }
 function renderPreviews() { renderRoadmap(); renderResources(); renderProjects(); }
@@ -1544,8 +1544,7 @@ function renderRoadmap() {
     box.append(stage);
   });
   if (!all) {
-    const total = stages.reduce((n, {st}) => n + st.items.length, 0);
-    box.append(loginMore(`Log in to see all ${total} steps`, `The full ${roleName(state.role)} path covers ${stages.map(({st}) => st.t).join(', ')}. It's free, and your progress saves to your account.`));
+    box.append(loginMore(`The full ${roleName(state.role)} path covers ${stages.map(({st}) => st.t).join(', ')}. It's free, and your progress saves to your account.`));
   }
 }
 $('#resetRoadmap').addEventListener('click', () => {
@@ -1626,7 +1625,7 @@ function renderResources() {
         el('div', {class:'meta'}, el('span', {class:'chip blue', text:r[3]}), el('span', {class:'chip', text:'Free'}), forMe(r) && r[4].length ? el('span', {class:'chip sage', text:'For your role'}) : null)))));
     return sec;
   }));
-  if (!all) box.append(loginMore(`Log in to see all ${RES.length} resources`, 'Courses, videos, docs and practice sets, with search and filters by topic and format. Logging in is free.'));
+  if (!all) box.append(loginMore('Courses, videos, docs and practice sets, with search and filters by topic and format. Logging in is free.'));
 }
 
 /* =========================================================
@@ -1643,7 +1642,7 @@ function renderProjects() {
     el('h3', {text:p[0]}), el('p', {class:'small', text:p[3]}),
     el('p', {class:'small'}, el('b', {text:'Proves: '}), p[4]),
     el('div', {class:'meta', style:'margin-top:auto'}, svg(ICON.bars), p[5]))));
-  $('#projectsMore').replaceChildren(...(all ? [] : [loginMore(`Log in to see all ${PJ.length} projects`, 'Every project from starter to advanced, what it proves to a hiring manager and the stack to use. Logging in is free.')]));
+  $('#projectsMore').replaceChildren(...(all ? [] : [loginMore('Every project from starter to advanced, what it proves to a hiring manager and the stack to use. Logging in is free.')]));
 }
 
 /* =========================================================
