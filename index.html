@@ -884,7 +884,7 @@ const ROLES = [
   {id:'aipm', name:'AI product manager', desc:'Decides what to build with AI and how to measure it'},
   {id:'fde', name:'Forward-deployed / solutions engineer', desc:'Builds AI solutions with customers, on site'},
   {id:'cons', name:'AI consultant', desc:'Finds the use cases, scopes them, proves ROI'},
-  {id:'ana', name:'Data / AI analyst', desc:'SQL, experiments, and AI-assisted analytics'}
+  {id:'ana', name:'Data / AI analyst', desc:'Data analytics: SQL, Excel, Power BI, Python, experiments, AI-assisted analysis'}
 ];
 
 const ROADMAP = {
@@ -1018,7 +1018,17 @@ const ROADMAP = {
       ['Two public analyses','Open data, a clear question, a decision at the end.'],
       ['One AI analytics project','E.g. LLM-tagged reviews with an accuracy check.'],
       ['SQL and case rounds','Timed SQL practice and product metrics cases.'],
-      ['Apply widely','Analyst roles at AI startups are a strong way in.']]}
+      ['Apply widely','Analyst roles at AI startups are a strong way in.']]},
+    // first:true shows this stage at the top. It stays last in the list because saved progress is keyed by position.
+    {t:'New to data? 8-week start', first:true, items:[
+      ['Week 1: Excel or Google Sheets','Formulas, filters, lookups, pivot tables, charts. Make a one-page sales summary.'],
+      ['Week 2: SQL basics','SELECT, WHERE, GROUP BY, ORDER BY, COUNT and SUM. Answer five questions about customer orders.'],
+      ['Week 3: SQL joins','INNER and LEFT JOIN, subqueries, a first window function. Join customers, orders and products.'],
+      ['Week 4: Power BI or Tableau','Pick one. Build a dashboard with KPIs, filters and one clear takeaway.'],
+      ['Week 5: Python basics','Lists, dictionaries, loops, functions, reading a CSV. Script the sales numbers from week 1.'],
+      ['Week 6: pandas','Filter, group, merge, fix missing values and duplicates in a messy dataset.'],
+      ['Week 7: Notebooks','Put code, charts and explanations together in Jupyter or Google Colab.'],
+      ['Week 8: GitHub portfolio','Publish two or three projects, each with a README, screenshots and the dataset link.']]}
   ]
 };
 
@@ -1116,8 +1126,8 @@ const RES = [
   ['Stanford CS229 Machine Learning','https://cs229.stanford.edu/','ML basics','Course',['mle','ana'],'The classic ML course.'],
   ['Google ML Crash Course','https://developers.google.com/machine-learning/crash-course','ML basics','Course',[],'Fast, free ML fundamentals.'],
   ['Kaggle Learn','https://www.kaggle.com/learn','ML basics','Course',['ana','mle'],'Short hands-on micro-courses.'],
-  ['Mode SQL tutorial','https://mode.com/sql-tutorial/','Data & SQL','Course',['ana'],'SQL from basic to advanced.'],
-  ['Trustworthy Online Controlled Experiments (summary)','https://experimentguide.com/','Data & SQL','Book',['ana','aipm'],'The A/B testing reference.'],
+  ['Mode SQL tutorial','https://mode.com/sql-tutorial/','Data analytics: SQL & experiments','Course',['ana'],'SQL from basic to advanced.'],
+  ['Trustworthy Online Controlled Experiments (summary)','https://experimentguide.com/','Data analytics: SQL & experiments','Book',['ana','aipm'],'The A/B testing reference.'],
   ['Lenny\'s Newsletter: AI product','https://www.lennysnewsletter.com/','Product & strategy','Article',['aipm','cons'],'Product craft from top PMs.'],
   ['Google People + AI Guidebook','https://pair.withgoogle.com/guidebook/','Product & strategy','Docs',['aipm','cons'],'UX patterns for AI products.'],
   ['OWASP Top 10 for LLM applications','https://genai.owasp.org/','Safety & security','Docs',['aie','fde','cons'],'Prompt injection and other risks.'],
@@ -1147,7 +1157,36 @@ const RES = [
   ['nanoGPT (Karpathy)','https://github.com/karpathy/nanoGPT','Deep learning','Repo',['mle'],'The simplest repo for training GPTs.'],
   ['LLM course (Maxime Labonne)','https://github.com/mlabonne/llm-course','LLM basics','Course',['mle','aie'],'A roadmap with notebooks from fundamentals to deployment.'],
   ['AI Engineering book resources (Chip Huyen)','https://github.com/chiphuyen/aie-book','Production','Book',['aie','aipm'],'Free companion notes and resources for the book.'],
-  ['DeepLearning.AI short courses','https://www.deeplearning.ai/short-courses/','Agents','Course',[],'One-hour courses, many built with the teams behind the tools.']
+  ['DeepLearning.AI short courses','https://www.deeplearning.ai/short-courses/','Agents','Course',[],'One-hour courses, many built with the teams behind the tools.'],
+  // Data analytics: picked from "Free Data Analytics Tools Guide" by Abhisek Sahu, https://amsterdamdataletter.substack.com/p/877
+  ['Microsoft Excel help & learning','https://support.microsoft.com/en-us/excel','Data analytics: Excel & Sheets','Docs',['ana'],'Official guides to formulas, lookups and PivotTables.'],
+  ['ExcelIsFun','https://www.youtube.com/@excelisfun','Data analytics: Excel & Sheets','Video',['ana'],'Thousands of Excel and Power BI videos with practice files.'],
+  ['Google Sheets training','https://support.google.com/a/users/answer/9282959','Data analytics: Excel & Sheets','Docs',['ana'],'Quick starts and a cheat sheet from Google.'],
+  ['Google Sheets Help','https://support.google.com/docs/topic/9054603','Data analytics: Excel & Sheets','Docs',['ana'],'Google\'s how-to articles for everyday Sheets tasks.'],
+  ['SQLBolt','https://sqlbolt.com/','Data analytics: SQL & experiments','Course',['ana'],'Interactive SQL lessons in the browser. Best first stop.'],
+  ['W3Schools SQL','https://www.w3schools.com/sql/','Data analytics: SQL & experiments','Docs',['ana'],'Quick reference with a try-it editor.'],
+  ['HackerRank SQL practice','https://www.hackerrank.com/domains/sql','Data analytics: SQL & experiments','Practice',['ana'],'Graded challenges from basic selects to joins.'],
+  ['DataLemur SQL questions','https://datalemur.com/questions','Data analytics: SQL & experiments','Practice',['ana'],'Interview questions tagged by company. Start with the free ones.'],
+  ['Microsoft Learn: Power BI','https://learn.microsoft.com/en-us/training/powerplatform/power-bi','Data analytics: Dashboards & BI','Course',['ana'],'Self-paced paths for data modelling, visuals and reports.'],
+  ['Power BI Desktop','https://www.microsoft.com/en-us/download/details.aspx?id=58494','Data analytics: Dashboards & BI','Tool',['ana'],'The desktop app for building reports. Windows only.'],
+  ['Tableau Public','https://public.tableau.com/app/discover','Data analytics: Dashboards & BI','Tool',['ana'],'Browse dashboards for ideas, then publish your own and link it from your resume.'],
+  ['Tableau training videos','https://www.tableau.com/learn/training','Data analytics: Dashboards & BI','Video',['ana'],'Tableau\'s own free videos for Desktop, Prep and Cloud.'],
+  ['Data Studio (was Looker Studio)','https://cloud.google.com/looker-studio','Data analytics: Dashboards & BI','Tool',['ana'],'Google\'s free tool for shareable reports.'],
+  ['Kaggle: Python','https://www.kaggle.com/learn/python','Data analytics: Python & notebooks','Course',['ana'],'Short hands-on lessons, nothing to install.'],
+  ['Learn Python (freeCodeCamp)','https://www.youtube.com/watch?v=rfscVS0vtbw','Data analytics: Python & notebooks','Video',['ana'],'A full beginner course in one video, over four hours.'],
+  ['The Python tutorial','https://docs.python.org/3/tutorial/','Data analytics: Python & notebooks','Docs',['ana'],'The official walk-through of the language.'],
+  ['Kaggle: pandas','https://www.kaggle.com/learn/pandas','Data analytics: Python & notebooks','Course',['ana'],'Short challenges for working with tables in Python.'],
+  ['pandas user guide','https://pandas.pydata.org/docs/user_guide/index.html','Data analytics: Python & notebooks','Docs',['ana'],'The reference for grouping, merging and missing data.'],
+  ['Google Colab','https://colab.research.google.com/','Data analytics: Python & notebooks','Tool',['ana'],'Run Python notebooks in the browser.'],
+  ['Jupyter','https://jupyter.org/','Data analytics: Python & notebooks','Tool',['ana'],'The standard open-source notebook, on your own machine.'],
+  ['Kaggle Notebooks','https://www.kaggle.com/code','Data analytics: Python & notebooks','Tool',['ana'],'Read and copy other people\'s analyses, then run your own.'],
+  ['GitHub Learn','https://learn.github.com/skills','Data analytics: Python & notebooks','Course',['ana'],'Learn GitHub, then use it to publish your projects.'],
+  ['Kaggle Datasets','https://www.kaggle.com/datasets','Data analytics: practice datasets','Dataset',['ana'],'Open datasets on almost any topic.'],
+  ['Maven Analytics data playground','https://mavenanalytics.io/data-playground','Data analytics: practice datasets','Dataset',['ana'],'Around 65 datasets picked for analysis and dashboard practice.'],
+  ['Google Dataset Search','https://datasetsearch.research.google.com/','Data analytics: practice datasets','Dataset',['ana'],'Search for datasets across the web.'],
+  ['UCI Machine Learning Repository','https://archive.ics.uci.edu/','Data analytics: practice datasets','Dataset',['ana'],'Hundreds of classic, documented datasets.'],
+  ['Data.gov','https://data.gov/','Data analytics: practice datasets','Dataset',['ana'],'Open data from the US government.'],
+  ['World Bank Open Data','https://data.worldbank.org/','Data analytics: practice datasets','Dataset',['ana'],'Development data by country, India included.']
 ];
 
 /* Projects: [title, level, roles, what it is, what it proves, stack] */
@@ -1175,7 +1214,11 @@ const PJ = [
   ['Eval suite in CI','Intermediate',['aie','aipm'],'Add promptfoo or DeepEval tests to an LLM app so every pull request shows a pass rate.','You ship changes with evidence.','promptfoo or DeepEval, GitHub Actions'],
   ['Long context vs RAG shoot-out','Intermediate',['aie','mle','aipm'],'Answer questions over a 300-page document with full long context and with RAG; compare accuracy, latency and cost.','You choose architecture with data.','Gemini or Claude, a vector store, an eval set'],
   ['Self-optimising prompt pipeline','Advanced',['aie','mle'],'Replace a hand-written prompt with a DSPy program and show the metric improve after optimisation.','You treat prompts as code you can optimise.','DSPy, a labelled dataset'],
-  ['Traced production agent','Advanced',['aie','fde'],'Deploy an agent with full tracing, cost per run, and a dashboard of failures you fixed.','You can run AI in production, not just demo it.','Langfuse, any agent framework']
+  ['Traced production agent','Advanced',['aie','fde'],'Deploy an agent with full tracing, cost per run, and a dashboard of failures you fixed.','You can run AI in production, not just demo it.','Langfuse, any agent framework'],
+  ['Sales report in a spreadsheet','Starter',['ana'],'Turn a raw sales export into a one-page report by month, product and region.','You can clean data and summarise it for a busy reader.','Excel or Google Sheets, pivot tables'],
+  ['Customer analysis in SQL','Starter',['ana'],'Find top customers, repeat buyers and revenue trends across customer, order and product tables.','You can answer business questions with joins and window functions.','SQL, any practice dataset'],
+  ['Interactive KPI dashboard','Starter',['ana'],'Build a filterable dashboard on a public dataset and publish it with a short note on what to do next.','You design for a decision, not decoration.','Power BI, Tableau Public or Data Studio'],
+  ['Messy data clean-up','Starter',['ana'],'Fix missing values, duplicates and wrong types in a messy CSV, and log every choice you made.','People can trust your numbers.','Python, pandas, a notebook on GitHub']
 ];
 
 /* Interview questions: [role or 'all', round, question, answer] */
@@ -1212,6 +1255,9 @@ const QB = [
   ['aipm','Product sense','How would you price an AI feature with variable cost per use?','Estimate cost per task at the 50th and 95th percentile, set usage tiers or credits so heavy users pay more, keep a margin buffer for model price changes, and track gross margin per user after launch.'],
   ['fde','Customer','A pilot is technically working but the customer is not using it. What do you do?','Talk to the actual users, watch them work, find the friction (trust, workflow fit, latency, access), fix the top blocker, add a champion, and agree on one usage metric to review weekly.'],
   ['ana','Case','How would you measure whether an AI writing assistant saves time?','Define the task, measure time-to-complete and edit distance before and after with a control group, check quality with blind reviews, and watch for adoption and retention, not just one-off usage.'],
+  ['ana','SQL','What is the difference between an INNER JOIN and a LEFT JOIN, and how can a join inflate your totals?','INNER keeps only rows that match in both tables; LEFT keeps every row from the left table and fills gaps with NULL. If the right table has several rows per key, the left rows repeat and sums double count, so aggregate to one row per key first and check row counts.'],
+  ['ana','Concepts','A column in your dataset has 20% missing values. What do you do?','Find out why they are missing and whether it is random. Then choose: drop the rows, fill with a sensible value, or keep a separate "unknown" group. Record the choice and check whether the conclusion changes without it.'],
+  ['ana','Case','Weekly revenue on your dashboard fell 15%. How do you investigate?','First rule out a data problem: late loads, tracking changes, a filter. Then split revenue into orders and average order value, cut by region, product and channel, compare with the same week last year, and report the cause with a recommended action.'],
   ['all','Behavioural','Tell me about an AI project that didn\'t work.','Use STAR: the goal, what you tried, how you measured it, why it failed, and what you changed. Show you learned from evals, not opinions.']
 ];
 
@@ -1387,17 +1433,18 @@ function renderStats() {
    ROADMAP
    ========================================================= */
 function renderRoadmap() {
-  $('#roadmapIntro').textContent = `Four stages on the ${roleName(state.role)} path. Tick items as you go; progress saves in this browser.`;
+  $('#roadmapIntro').textContent = `${ROADMAP[state.role].length === 5 ? 'Five' : 'Four'} stages on the ${roleName(state.role)} path. Tick items as you go; progress saves in this browser.`;
   renderPlan();
   const box = $('#roadmap'); box.replaceChildren();
-  ROADMAP[state.role].forEach((st, si) => {
+  const stages = ROADMAP[state.role].map((st, si) => ({st, si})).sort((a, b) => !!b.st.first - !!a.st.first);
+  stages.forEach(({st, si}, pos) => {
     const key = `${state.role}.${si}`; const open = state.open[key] !== false;
     const doneN = st.items.filter((_, ii) => state.done[`${key}.${ii}`]).length;
     const bar = el('i'); bar.style.width = (100 * doneN / st.items.length) + '%';
     const stage = el('div', {class:'stage', 'data-open': String(open)},
       el('button', {class:'stage-top', 'aria-expanded': String(open), onclick: () => { state.open[key] = !open; save(); renderRoadmap(); }},
         el('span', {class:'round'}, svg(ICON.chev)),
-        el('div', {}, el('div', {class:'muted small', text:`Stage ${si + 1} · ${doneN}/${st.items.length} done`}), el('h3', {class:'h', text:st.t})),
+        el('div', {}, el('div', {class:'muted small', text:`Stage ${pos + 1} · ${doneN}/${st.items.length} done`}), el('h3', {class:'h', text:st.t})),
         el('span', {class:'progress'}, bar)),
       el('div', {class:'stage-body grid g2'}, st.items.map(([t, d], ii) => {
         const k = `${key}.${ii}`; const cb = el('input', {type:'checkbox'}); cb.checked = !!state.done[k];
@@ -2015,7 +2062,7 @@ function jobFor(j) {
 /* Where to learn each skill the job matcher looks for: roadmap steps (any role; yours first), a playbook topic,
    and a resource (a title from RES, or [title, url]). Edit freely: keys are JD_TERMS labels. */
 const SKILL_LEARN = {
-  'Python':{steps:['Python you can ship','Python and NumPy fluency','Python for analysis'], res:'Kaggle Learn'},
+  'Python':{steps:['Python you can ship','Python and NumPy fluency','Python for analysis'], res:'Kaggle: Python'},
   'TypeScript':{steps:['Full-stack basics'], pb:'AI SDK', res:['TypeScript handbook','https://www.typescriptlang.org/docs/handbook/intro.html']},
   'JavaScript':{steps:['Full-stack basics'], res:['javascript.info','https://javascript.info/']},
   'Go':{res:['A Tour of Go','https://go.dev/tour/']},
@@ -2060,8 +2107,8 @@ const SKILL_LEARN = {
   'Forecasting':{steps:['Forecasting'], res:['Forecasting: Principles and Practice','https://otexts.com/fpp3/']},
   'Fraud detection':{steps:['Applied ML at scale'], pb:'AI-powered fraud detection'},
   'Data pipelines':{steps:['Data work','Integration patterns'], res:['Data Engineering Zoomcamp','https://github.com/DataTalksClub/data-engineering-zoomcamp']},
-  'Pandas':{steps:['Python for analysis','Python and NumPy fluency'], res:'Kaggle Learn'},
-  'Dashboards':{steps:['BI tools'], res:'Mode SQL tutorial'},
+  'Pandas':{steps:['Python for analysis','Python and NumPy fluency'], res:'Kaggle: pandas'},
+  'Dashboards':{steps:['BI tools'], res:'Microsoft Learn: Power BI'},
   'Analytics':{steps:['Storytelling','Two public analyses'], res:'Mode SQL tutorial'},
   'Data modeling':{steps:['Data modelling']},
   'AWS':{steps:['Git and a cloud basics','Deploy anywhere'], res:['AWS Skill Builder','https://skillbuilder.aws/']},
@@ -2387,7 +2434,7 @@ const jsStr = v => "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").r
 const jsArr = a => '[' + a.map(jsStr).join(',') + ']';
 function cbOptions(kind) {
   if (kind === 'topic') return [...new Set(RES.map(r => r[2]))].sort();
-  if (kind === 'format') return ['Course','Docs','Article','Video','Book','Podcast','Repo'];
+  if (kind === 'format') return ['Course','Docs','Article','Video','Book','Podcast','Repo','Tool','Dataset','Practice'];
   if (kind === 'tag') return [...new Set(PB.map(p => p.tag))];
   if (kind === 'level') return ['Starter','Intermediate','Advanced'];
   if (kind === 'round') return [...new Set(QB.map(q => q[1]))];
