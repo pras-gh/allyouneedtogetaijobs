@@ -257,6 +257,35 @@ textarea.big:focus{border-color:var(--blue)}
 .auth-btn .av{width:26px;height:26px;border-radius:50%;background:var(--lav);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:13px;margin:-4px 0 -4px -10px}
 .sync-dot{width:8px;height:8px;border-radius:50%;background:#9aa0a6;display:inline-block}
 .sync-dot.ok{background:#5ad17a}.sync-dot.busy{background:var(--sun)}.sync-dot.err{background:#e5483d}
+.auth-btn .av img,.pf-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+/* profile + onboarding */
+.pf-av{width:52px;height:52px;border-radius:50%;background:var(--lav);display:grid;place-items:center;font-family:var(--head);font-size:24px;flex:none;overflow:hidden}
+.pf-av.big{width:112px;height:112px;font-size:52px}
+.pf{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:18px;align-items:start}
+.pf-side .pf-av{background:var(--sun)}
+.pf-side{background:var(--lav);border-radius:28px;padding:26px;display:grid;gap:14px;justify-items:start}
+.pf-side h3.h{font-size:34px;overflow-wrap:anywhere}
+.pf-side .chip{background:rgba(255,255,255,.65)}
+.pf .field.wide{grid-column:1/-1}
+.req:after{content:" *";color:#c2413a}
+.ob-steps{display:flex;gap:6px}
+.ob-steps i{height:8px;flex:1;border-radius:99px;background:var(--card)}
+.ob-steps i.on{background:var(--ink)}
+.ob-k{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0}
+.choices{border:0;padding:0;margin:0;min-width:0}
+.choices legend{font-size:14px;font-weight:500;padding:0;margin-bottom:6px}
+.choices > div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choices.one > div{grid-template-columns:1fr}
+.choice{position:relative;display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;font-weight:500;background:#fff}
+.choice:hover{border-color:#c8ccd2}
+.choice input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.choice small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.choice:has(input:checked){border-color:var(--ink);background:var(--sun)}
+.choice:has(input:checked) small{color:var(--ink)}
+.choice:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.form-err{color:#c2413a;margin:0;font-size:14px}
+.form-err:empty{display:none}
+@media (max-width:900px){.pf{grid-template-columns:1fr}}
 dialog.auth{border:0;border-radius:28px;padding:0;max-width:460px;width:calc(100% - 32px);box-shadow:0 30px 80px rgba(0,0,0,.25)}
 dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
 .auth-in{padding:30px;display:grid;gap:14px}
@@ -519,6 +548,10 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   <button class="auth-x" id="authClose" aria-label="Close">×</button>
   <div class="auth-in" id="authBody"></div>
 </dialog>
+<dialog class="auth" id="obDlg" aria-labelledby="obTitle">
+  <button class="auth-x" id="obClose" aria-label="Finish later">×</button>
+  <div class="auth-in" id="obBody"></div>
+</dialog>
 <dialog class="auth" id="refDlg" aria-labelledby="refTitle">
   <button class="auth-x" id="refClose" aria-label="Close">×</button>
   <div class="auth-in" id="refBody"></div>
@@ -745,6 +778,14 @@ select.btn{max-width:100%;text-overflow:ellipsis}
     </div>
   </section>
 
+  <!-- PROFILE (opened from the account button, not from the tab row) -->
+  <section class="view" id="v-profile" role="tabpanel" aria-label="My profile" hidden>
+    <div class="panel">
+      <div class="panel-head"><div><h2>My profile</h2><p class="muted">Tell us where you are and where you're headed. Only you can see this.</p></div></div>
+      <div id="profileBody"></div>
+    </div>
+  </section>
+
   <!-- ADMIN (only shown to emails in public.admins) -->
   <section class="view" id="v-admin" role="tabpanel" hidden>
     <div class="panel">
@@ -785,7 +826,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
 </main>
 
 <footer>
-  <span>Progress and applications are saved in your browser only. Nothing is sent anywhere.</span>
+  <span>Without an account, your progress stays in this browser. Log in and your progress and profile are saved to your account.</span>
   <span>Know something great? <a href="#" data-add="res">Add it to the list</a>.</span>
 </footer>
 </div>
@@ -1325,7 +1366,8 @@ Happy to share more or do a quick call. Thanks for your time.
 
 const STATUSES = ['Wishlist','Applied','Screen','Interview','Offer','Rejected'];
 const STATUS_COLORS = ['#c9b8ec','#4f7df5','#f7e27c','#d3e0bd','#3f9d5b','#f5b9b4'];
-const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['refer','Referrals'],['interview','Interview'],['tracker','Tracker'],['contribute','Contribute'],['pro','Go Pro']];
+const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['refer','Referrals'],['interview','Interview'],['tracker','Tracker'],['contribute','Contribute'],['pro','Go Pro'],['profile','My profile']];
+const OFF_NAV = ['profile'];   // sections with their own way in, so the tab row stays short
 
 /* =========================================================
    STATE (localStorage)
@@ -1373,7 +1415,7 @@ const extLink = (href, label, cls) => el('a', {href, target:'_blank', rel:'noope
    ========================================================= */
 function renderTabs() {
   const nav = $('#tabs'); nav.replaceChildren();
-  for (const [id, label] of TABS) nav.append(el('button', {class:'tab' + (id === 'pro' ? ' pro-tab' : ''), role:'tab', 'aria-selected': String(state.tab === id), 'aria-controls':'v-' + id,
+  for (const [id, label] of TABS.filter(([id]) => !OFF_NAV.includes(id))) nav.append(el('button', {class:'tab' + (id === 'pro' ? ' pro-tab' : ''), role:'tab', 'aria-selected': String(state.tab === id), 'aria-controls':'v-' + id,
     onclick: () => go(id)}, label));
   // On phones and tablets the tabs are a sideways-scrolling strip: keep the open one in view
   const on = nav.querySelector('[aria-selected=true]');
@@ -1394,6 +1436,7 @@ function showView() {
   for (const v of document.querySelectorAll('main > .view')) v.hidden = v.id !== 'v-' + state.tab || !TABS.some(([id]) => id === state.tab);
   if (state.tab === 'pro' && typeof track === 'function') track('view_pricing');
   if (state.tab === 'admin' && typeof renderAdmin === 'function') renderAdmin();
+  if (state.tab === 'profile') renderProfile();
 }
 
 function renderRolePop() {
@@ -2554,8 +2597,10 @@ async function onSession(session) {
   const prev = auth.user && auth.user.id; auth.user = session ? session.user : null;
   if (auth.user && auth.user.id !== prev) await pullProgress();
   if (!auth.user) setSync('off');
+  await loadProfile();
   renderAuthBtn(); renderClub(); if ($('#authDlg').open) renderAuthDlg();
   loadReferrals(); await loadAccess();
+  maybeOnboard();
   if (auth.user && ui.pendingBuy) { const plan = ui.pendingBuy; ui.pendingBuy = null; if (!isPro()) { $('#authDlg').close(); buy(plan); } }
 }
 async function initAuth() {
@@ -2567,17 +2612,17 @@ async function initAuth() {
     auth.google = google;
     auth.sb = m.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey);
     const {data} = await auth.sb.auth.getSession();
-    auth.ready = true;
+    auth.ready = true; showView();
     await onSession(data.session);
     auth.sb.auth.onAuthStateChange((_e, s) => { onSession(s); });
-  } catch (e) { console.warn('Login unavailable:', e); auth.sb = null; }
-  renderAuthBtn(); if (!auth.sb) loadReferrals();
+  } catch (e) { console.warn('Login unavailable:', e); auth.sb = null; auth.failed = true; }
+  renderAuthBtn(); showView(); if (!auth.sb) loadReferrals();
   if (auth.note && !auth.user && !$('#authDlg').open) openAuth();
 }
 function renderAuthBtn() {
   const b = $('#authBtn'); const u = auth.user;
   b.replaceChildren(...(u
-    ? [el('span', {class:'av', text:(u.email || '?')[0].toUpperCase()}), el('span', {class:'sync-dot ' + ({ok:'ok', busy:'busy', err:'err'}[auth.sync] || ''), title:'Sync: ' + auth.sync}), el('span', {class:'lbl', text:'Account'})]
+    ? [avatar('av'), el('span', {class:'sync-dot ' + ({ok:'ok', busy:'busy', err:'err'}[auth.sync] || ''), title:'Sync: ' + auth.sync}), el('span', {class:'lbl', text:'Account'})]
     : [el('span', {class:'lbl', text:'Log in'}), el('span', {'aria-hidden':'true', text:'→'})]));
   b.setAttribute('aria-label', u ? 'Your account' : 'Log in to save your progress');
 }
@@ -2603,6 +2648,9 @@ function renderAuthDlg() {
     const syncText = {ok:'Synced', busy:'Syncing…', err:'Sync failed. We\'ll retry on your next change.', off:'Not synced'}[auth.sync];
     return body.replaceChildren(
       el('h3', {class:'h', id:'authTitle', text:'Your account'}),
+      prof.row ? el('div', {class:'row', style:'flex-wrap:nowrap'}, avatar('pf-av'),
+        el('div', {style:'flex:1;min-width:0;overflow-wrap:anywhere'}, el('b', {text:prof.row.full_name || 'Your profile'}), el('div', {class:'small muted', text:prof.row.onboarding_completed ? [TARGETS[prof.row.target_role], LEVELS[prof.row.experience_level][0]].join(' · ') : 'Not finished yet'})),
+        el('button', {class:'btn sm' + (prof.row.onboarding_completed ? '' : ' primary'), onclick: () => { $('#authDlg').close(); prof.row.onboarding_completed ? go('profile') : openOnboarding(); }}, prof.row.onboarding_completed ? 'My profile' : 'Finish profile')) : '',
       el('div', {class:'row'}, el('span', {class:'sync-dot ' + ({ok:'ok', busy:'busy', err:'err'}[auth.sync] || '')}), el('span', {class:'small', text:`${u.email} · ${syncText}`})),
       el('div', {class:'row'}, el('span', {class:'badge-pro', style: isPro() ? '' : 'background:var(--card);color:var(--ink)', text: isPro() ? 'PRO' : 'FREE'}), el('span', {class:'small', id:'accLine', text:accessLine()}),
         ...((access.row && access.row.flags) || []).map(f => el('span', {class:'chip lav', text:'🧪 ' + f}))),
@@ -2640,6 +2688,228 @@ $('#authClose').addEventListener('click', () => $('#authDlg').close());
 $('#authDlg').addEventListener('close', () => { auth.note = ''; });
 $('#authDlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 $('#clubBtn').addEventListener('click', () => { const inv = safeUrl(CONFIG.clubInviteUrl); if (auth.user && inv) window.open(inv, '_blank', 'noopener'); else openAuth(); });
+
+/* =========================================================
+   PROFILE + ONBOARDING (public.profiles in supabase/schema.sql).
+   The database creates the row at sign-up and only lets people read and update their own.
+   Until schema.sql has been run, all of this stays hidden.
+   ========================================================= */
+const STATUS = {student:'Student', recent_graduate:'Recent graduate', working_professional:'Working professional', career_switcher:'Career switcher'};
+const TARGETS = {ai_engineer:'AI Engineer', ml_engineer:'ML Engineer', genai_engineer:'GenAI Engineer', data_scientist:'Data Scientist', data_analyst:'Data Analyst', other:'Other'};
+const LEVELS = {beginner:['Beginner', 'New to AI, learning the basics'], intermediate:['Intermediate', 'I\'ve built a project or two'], advanced:['Advanced', 'I ship AI or ML work already']};
+// Which roadmap on the site fits each target role. 'Other' keeps whichever one is open.
+const TARGET_ROADMAP = {ai_engineer:'aie', genai_engineer:'aie', ml_engineer:'mle', data_scientist:'ana', data_analyst:'ana'};
+const prof = {row:null, uid:null, state:'idle', drawn:''};   // state: idle, ok, off (table missing), err
+
+async function loadProfile() {
+  const uid = auth.user ? auth.user.id : null;
+  if (uid !== prof.uid) { Object.assign(prof, {row:null, uid, state:'idle'}); ob = null; if ($('#obDlg').open) $('#obDlg').close(); }
+  if (!uid || prof.row) return drawProfile();
+  const {data, error} = await auth.sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+  if (prof.uid !== uid) return;   // someone else logged in while we waited
+  if (error) console.warn('Profile unavailable:', error.message);
+  prof.row = data || null;
+  prof.state = data ? 'ok' : !error || ['PGRST205', '42P01'].includes(error.code) ? 'off' : 'err';
+  drawProfile();
+}
+const drawProfile = () => { if (state.tab === 'profile') renderProfile(); };
+// The id only picks the row; the database checks it against the login and refuses anyone else's.
+async function saveProfile(patch) {
+  const uid = prof.uid;
+  const {data, error} = await auth.sb.from('profiles').update(patch).eq('id', uid).select().maybeSingle();
+  if (error || !data) { console.warn('Profile not saved:', error); return false; }
+  if (prof.uid !== uid) return false;
+  const before = prof.row && prof.row.target_role; prof.row = data;
+  const road = TARGET_ROADMAP[data.target_role];
+  if (road && data.target_role !== before && road !== state.role) { state.role = road; save(); renderAll(); }
+  renderAuthBtn();
+  return true;
+}
+function avatar(cls) {
+  const p = prof.row || {}; const u = auth.user || {};
+  const box = el('span', {class:cls, 'aria-hidden':'true'}); const letter = (p.full_name || u.email || '?').trim()[0].toUpperCase();
+  const src = safeUrl(p.avatar_url);
+  if (src) box.append(el('img', {src, alt:'', referrerpolicy:'no-referrer', onerror: () => { box.textContent = letter; }})); else box.textContent = letter;
+  return box;
+}
+function choices(name, legend, options, value, cls = '') {
+  return el('fieldset', {class:'choices ' + cls}, el('legend', {class:'req', text:legend}), el('div', {}, Object.entries(options).map(([id, o]) => {
+    const [label, hint] = [o].flat();
+    return el('label', {class:'choice'}, el('input', {type:'radio', name, value:id, required:true, checked: id === value ? '' : null}), el('span', {}, label, hint ? el('small', {text:hint}) : null));
+  })));
+}
+const pickList = (id, options, value, empty) => el('select', {id, required:true}, el('option', {value:'', text:empty, disabled:true, selected: value ? null : ''}),
+  Object.entries(options).map(([v, o]) => el('option', {value:v, text:[o].flat()[0], selected: v === value ? '' : null})));
+const field = (id, label, input, o = {}) => el('div', {class:'field' + (o.wide ? ' wide' : '')}, el('label', {for:id, class:o.req ? 'req' : '', text:label}), input);
+
+/* ---- Onboarding: two short steps after the first login ---- */
+let ob = null;
+function maybeOnboard() {
+  if (!prof.row || prof.row.onboarding_completed || ui.pendingBuy || $('#obDlg').open || $('#refDlg').open) return;
+  if (sessionStorage.getItem('aijobs.obLater') === prof.uid) return;   // closed it: ask again next visit
+  if ($('#authDlg').open) $('#authDlg').close();
+  openOnboarding();
+}
+function openOnboarding() {
+  const p = prof.row; if (!p) return;
+  ob ||= {step:1, full_name:p.full_name || '', current_status:p.current_status, target_role:p.target_role, experience_level:p.experience_level};
+  renderOnboarding(); $('#obDlg').showModal(); $(ob.step === 1 ? '#ob-name' : '#ob-role').focus();
+}
+function renderOnboarding() {
+  const body = $('#obBody'); const err = el('p', {class:'form-err', role:'alert'});
+  const steps = el('div', {class:'ob-steps', 'aria-hidden':'true'}, el('i', {class:'on'}), el('i', {class: ob.step > 1 ? 'on' : ''}));
+  const form = el('form', {class:'grid'});
+  if (ob.step === 1) {
+    const name = el('input', {id:'ob-name', required:true, maxlength:'80', autocomplete:'name', placeholder:'Your full name', value:ob.full_name});
+    form.append(field('ob-name', 'What should we call you?', name, {req:true}), choices('ob-status', 'What best describes you?', STATUS, ob.current_status), err,
+      el('button', {class:'btn primary', type:'submit', style:'justify-content:center'}, 'Continue'));
+    form.addEventListener('submit', e => {
+      e.preventDefault(); keep();
+      if (!ob.full_name) { err.textContent = 'Add your name to continue.'; return name.focus(); }
+      ob.step = 2; renderOnboarding(); $('#ob-role').focus();
+    });
+  } else {
+    const done = el('button', {class:'btn primary', type:'submit', style:'justify-content:center;flex:1'}, 'Finish');
+    form.append(field('ob-role', 'What role are you targeting?', pickList('ob-role', TARGETS, ob.target_role, 'Pick a role'), {req:true}), choices('ob-level', 'What\'s your current skill level?', LEVELS, ob.experience_level, 'one'), err,
+      el('div', {class:'row'}, el('button', {class:'btn', type:'button', onclick: () => { keep(); ob.step = 1; renderOnboarding(); $('#ob-name').focus(); }}, 'Back'), done));
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); keep(); done.disabled = true; done.textContent = 'Saving…'; err.textContent = '';
+      const {step, ...answers} = ob;
+      if (await saveProfile({...answers, onboarding_completed:true})) { ob = null; prof.drawn = ''; drawProfile(); return renderWelcome(); }
+      done.disabled = false; done.textContent = 'Finish'; err.textContent = 'That didn\'t save. Check your connection and try again.';
+    });
+  }
+  // Remember answers when moving between steps or closing the window
+  const keep = () => {
+    if (!ob) return;
+    const v = n => { const c = form.querySelector(`[name=${n}]:checked`); return c ? c.value : null; };
+    if (ob.step === 1) Object.assign(ob, {full_name:$('#ob-name').value.trim(), current_status:v('ob-status')});
+    else Object.assign(ob, {target_role:$('#ob-role').value || null, experience_level:v('ob-level')});
+  };
+  form.addEventListener('change', keep);
+  body.replaceChildren(
+    el('p', {class:'ob-k', style:'padding-right:40px', text:`Step ${ob.step} of 2 · ${ob.step === 1 ? 'Personal information' : 'Career goal'}`}), steps,
+    el('h3', {class:'h', id:'obTitle', text: ob.step === 1 ? 'Welcome to All you need to get AI jobs' : 'Where are you headed?'}), form);
+}
+function renderWelcome() {
+  const p = prof.row; const road = TARGET_ROADMAP[p.target_role];
+  const leave = tab => { $('#obDlg').close(); go(tab); };
+  const start = el('button', {class:'btn primary', onclick: () => leave('roadmap')}, 'Open my roadmap');
+  $('#obBody').replaceChildren(burst('#f7e27c', '🎉'),
+    el('h3', {class:'h', id:'obTitle', text:`You're all set, ${p.full_name.split(/\s+/)[0]}`}),
+    el('p', {class:'muted', style:'margin:0', text: road ? `Your roadmap is set to ${roleName(road)}${roleName(road).toLowerCase() === TARGETS[p.target_role].toLowerCase() ? '' : `, the closest match for ${TARGETS[p.target_role]}`}. You can switch it any time.` : 'Pick the roadmap closest to your goal from the "I\'m aiming for" menu at the top of the page.'}),
+    el('div', {class:'row'}, start, el('button', {class:'btn', onclick: () => leave('profile')}, 'Add skills and links')));
+  start.focus();
+}
+$('#obClose').addEventListener('click', () => $('#obDlg').close());
+$('#obDlg').addEventListener('close', () => { if (prof.uid && prof.row && !prof.row.onboarding_completed) sessionStorage.setItem('aijobs.obLater', prof.uid); });
+
+/* ---- Profile page ---- */
+// '' -> null, a link on the right site -> a clean https link, anything else -> undefined
+function siteLink(value, host) {
+  const v = value.trim(); if (!v) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(v) ? v : 'https://' + v); const h = u.hostname;
+    if ((h === host || h.endsWith('.' + host)) && u.pathname.length > 1) return 'https://' + h + u.pathname;
+  } catch {}
+}
+// Shrinks and crops to a 320px square JPEG in the browser, which also strips location data from phone photos
+async function squarePhoto(file) {
+  const img = await createImageBitmap(file); const s = Math.min(img.width, img.height);
+  const c = el('canvas', {width:'320', height:'320'}); const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 320);
+  x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 320, 320);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('empty image')), 'image/jpeg', 0.88));
+}
+function skillPicker(list) {
+  const skills = [...list]; const pills = el('div', {class:'pills'});
+  const input = el('input', {id:'pf-skill', list:'pf-skills', maxlength:'200', placeholder:'Type a skill and press Enter', autocomplete:'off'});
+  const add = () => {
+    for (const raw of input.value.split(',')) {
+      const s = raw.trim().slice(0, 40); if (!s || skills.some(x => x.toLowerCase() === s.toLowerCase())) continue;
+      if (skills.length >= 30) { toast('That\'s the limit: 30 skills'); break; }
+      skills.push((JD_TERMS.find(t => t[0].toLowerCase() === s.toLowerCase()) || [s])[0]);
+    }
+    input.value = ''; draw();
+  };
+  const draw = () => pills.replaceChildren(...skills.map(s => el('button', {type:'button', class:'chip sage', style:'border:0;cursor:pointer', 'aria-label':'Remove ' + s, onclick: () => { skills.splice(skills.indexOf(s), 1); draw(); input.focus(); }}, s, svg(ICON.x))));
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(); } });
+  input.addEventListener('change', add);
+  draw();
+  return {node: el('div', {class:'grid', style:'gap:10px'}, input, el('datalist', {id:'pf-skills'}, JD_TERMS.map(t => el('option', {value:t[0]}))), pills), get: () => { add(); return skills; }};
+}
+function renderProfile() {
+  const body = $('#profileBody'); const p = prof.row; const u = auth.user;
+  // Background refreshes call this too: only redraw when something changed, so typing is never lost
+  const key = JSON.stringify([prof.uid, prof.state, auth.ready, !!auth.failed, p && p.updated_at]);
+  if (key === prof.drawn && body.firstChild) return;
+  prof.drawn = key;
+  if (!p) {
+    const waiting = authOn() && !auth.failed && (!auth.ready || (u && prof.state === 'idle'));
+    return body.replaceChildren(el('div', {class:'white empty'}, el('p', {text: waiting ? 'Loading your profile…'
+      : !u ? 'Log in to set up your profile.' : prof.state === 'off' ? 'Profiles are being set up. Check back soon.' : 'We couldn\'t load your profile. Check your connection and try again.'}),
+      waiting ? null : !u ? el('button', {class:'btn primary', onclick:openAuth}, 'Log in') : prof.state === 'err' ? el('button', {class:'btn', onclick:loadProfile}, 'Try again') : null));
+  }
+  const filled = [p.full_name, p.current_status, p.target_role, p.experience_level, p.avatar_url, p.skills.length, p.github_url, p.linkedin_url, p.college].filter(Boolean).length;
+  const pct = Math.round(filled / 9 * 100);
+  const side = el('aside', {class:'pf-side'}); const photoMsg = el('p', {class:'form-err', role:'alert'});
+  const file = el('input', {type:'file', accept:'image/*', hidden:true, 'aria-label':'Choose a profile picture'});
+  const path = prof.uid + '/avatar.jpg'; const store = () => auth.sb.storage.from('avatars');
+  // Saving a photo redraws only the photo card, so unsaved edits in the form stay put
+  const setPhoto = async url => {
+    if (!await saveProfile({avatar_url:url})) throw new Error('not saved');
+    const old = body.querySelector('.pf-side'); prof.drawn = '';
+    const form = body.querySelector('form'); renderProfile(); if (old && form) body.querySelector('form').replaceWith(form);
+    toast(url ? 'Photo updated' : 'Photo removed');
+  };
+  file.addEventListener('change', async () => {
+    const f = file.files[0]; file.value = ''; if (!f) return;
+    photoMsg.textContent = ''; pick.disabled = true; pick.textContent = 'Uploading…';
+    try {
+      let blob; try { blob = await squarePhoto(f); } catch { throw new Error('We couldn\'t read that picture. Try a JPG or PNG.'); }
+      const {error} = await store().upload(path, blob, {upsert:true, contentType:'image/jpeg'});
+      if (error) { console.warn('Photo upload failed:', error); throw new Error('The photo didn\'t upload. Try again in a minute.'); }
+      await setPhoto(store().getPublicUrl(path).data.publicUrl + '?v=' + Date.now());
+    } catch (e) { photoMsg.textContent = e.message === 'not saved' ? 'The photo didn\'t save. Try again.' : e.message; pick.disabled = false; pick.textContent = 'Change photo'; }
+  });
+  const pick = el('button', {class:'btn sm', type:'button', onclick: () => file.click()}, p.avatar_url ? 'Change photo' : 'Add a photo');
+  side.append(avatar('pf-av big'), el('h3', {class:'h', text:p.full_name || 'Your name'}),
+    el('div', {class:'pills'}, [STATUS[p.current_status], TARGETS[p.target_role], p.experience_level && LEVELS[p.experience_level][0]].filter(Boolean).map(t => el('span', {class:'chip', text:t}))),
+    el('div', {class:'row'}, pick, p.avatar_url ? el('button', {class:'btn sm ghost-rose', type:'button', onclick: async () => {
+      try { await setPhoto(null); store().remove([path]); } catch { photoMsg.textContent = 'The photo wasn\'t removed. Try again.'; }
+    }}, 'Remove') : null), file, photoMsg,
+    el('div', {style:'width:100%'}, el('b', {class:'small', text: pct === 100 ? 'Profile complete' : `Profile ${pct}% complete`}), el('div', {class:'meter', 'aria-hidden':'true'}, el('i', {style:`width:${pct}%`}))));
+
+  const err = el('p', {class:'form-err', role:'alert'}); const skills = skillPicker(p.skills);
+  const inp = (id, value, o = {}) => el('input', {id, value:value || '', ...o});
+  const btn = el('button', {class:'btn primary', type:'submit'}, 'Save profile');
+  const form = el('form', {class:'white'}, el('div', {class:'form f2'},
+    field('pf-name', 'Full name', inp('pf-name', p.full_name, {required:true, maxlength:'80', autocomplete:'name'}), {req:true}),
+    field('pf-email', 'Email (from your login)', inp('pf-email', u.email, {readonly:true, style:'background:var(--card);color:var(--mute)'})),
+    field('pf-status', 'Current status', pickList('pf-status', STATUS, p.current_status, 'Pick one'), {req:true}),
+    field('pf-role', 'Target role', pickList('pf-role', TARGETS, p.target_role, 'Pick a role'), {req:true}),
+    field('pf-level', 'Experience level', pickList('pf-level', LEVELS, p.experience_level, 'Pick one'), {req:true}),
+    field('pf-college', 'College or organisation', inp('pf-college', p.college, {maxlength:'120', autocomplete:'organization'})),
+    field('pf-gh', 'GitHub URL', inp('pf-gh', p.github_url, {maxlength:'200', inputmode:'url', placeholder:'github.com/you'})),
+    field('pf-li', 'LinkedIn URL', inp('pf-li', p.linkedin_url, {maxlength:'300', inputmode:'url', placeholder:'linkedin.com/in/you'})),
+    field('pf-skill', 'Skills', skills.node, {wide:true})),
+    el('div', {class:'row', style:'margin-top:18px'}, btn, err));
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); const v = id => form.querySelector('#' + id).value.trim(); err.textContent = '';
+    const stop = (id, msg) => { err.textContent = msg; form.querySelector('#' + id).focus(); };
+    const gh = siteLink(v('pf-gh'), 'github.com'), li = siteLink(v('pf-li'), 'linkedin.com');
+    if (!v('pf-name')) return stop('pf-name', 'Add your full name.');
+    if (gh === undefined) return stop('pf-gh', 'That doesn\'t look like a GitHub link. Try github.com/you.');
+    if (li === undefined) return stop('pf-li', 'That doesn\'t look like a LinkedIn link. Try linkedin.com/in/you.');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    const ok = await saveProfile({full_name:v('pf-name'), current_status:v('pf-status'), target_role:v('pf-role'), experience_level:v('pf-level'),
+      college:v('pf-college') || null, github_url:gh, linkedin_url:li, skills:skills.get(), onboarding_completed:true});
+    btn.disabled = false; btn.textContent = 'Save profile';
+    if (!ok) { err.textContent = 'That didn\'t save. Check your connection and try again.'; return; }
+    ob = null; renderProfile(); toast('Profile saved');
+  });
+  body.replaceChildren(el('div', {class:'pf'}, side, form));
+}
 
 /* =========================================================
    REFERRAL WIZARDS: people inside companies offer referrals, job seekers ask.
