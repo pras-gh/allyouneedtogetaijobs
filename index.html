@@ -826,7 +826,7 @@ const CONFIG = {
   supabaseJs: 'https://esm.sh/@supabase/supabase-js@2',
   // Reads uploaded PDF resumes in the browser (the worker file is loaded from the same folder)
   pdfJs: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs',
-  authProviders: ['email', 'google'],   // remove 'google' if you don't set it up
+  authProviders: ['email', 'google'],   // Google shows only once it's enabled in Supabase
   // The invite-only group signed-in users are invited to
   clubName: 'The Inference Club',
   clubInviteUrl: '',        // WhatsApp, Discord or Slack invite shown to signed-in users
@@ -2497,7 +2497,26 @@ function addOne(type) { ui.cbType = type; ui.cbRoles = []; renderContribute(); s
 /* =========================================================
    ACCOUNTS (Supabase): optional. Without keys, everything stays on this device.
    ========================================================= */
-const auth = {sb:null, user:null, sync:'off', ready:false, timer:null, sent:false};
+const auth = {sb:null, user:null, sync:'off', ready:false, timer:null, sent:false, google:false, note:''};
+// Show the Google button only when Google is switched on in Supabase, so it never leads to an error page
+async function googleEnabled() {
+  if (!CONFIG.authProviders.includes('google')) return false;
+  try {
+    const r = await fetch(CONFIG.supabaseUrl + '/auth/v1/settings', {headers:{apikey: CONFIG.supabaseAnonKey}, signal: AbortSignal.timeout(4000)});
+    return r.ok ? !!(await r.json()).external.google : true;
+  } catch { return true; }   // the check itself failed: keep the button
+}
+// A failed or cancelled sign-in comes back as #error=... (or ?error=...). Turn it into a message and tidy the address bar.
+function takeAuthError() {
+  const q = [location.hash.slice(1), location.search.slice(1)].map(x => new URLSearchParams(x)).find(x => x.get('error') && x.get('error_description'));
+  if (!q) return '';
+  const url = new URL(location.href); url.hash = '';
+  for (const k of ['error', 'error_code', 'error_description']) url.searchParams.delete(k);
+  history.replaceState(null, '', url.pathname + url.search);
+  if (q.get('error_code') === 'otp_expired') return 'That sign-in link has expired or was already used. Send yourself a new one below.';
+  if (q.get('error') === 'access_denied') return 'Sign-in was cancelled. You can try again below.';
+  return 'Sign-in didn\'t work: ' + q.get('error_description');
+}
 const authOn = () => !!(CONFIG.supabaseUrl && CONFIG.supabaseAnonKey);
 function setSync(s) { auth.sync = s; renderAuthBtn(); if ($('#authDlg').open) renderAuthDlg(); }
 function queueSync() {
@@ -2542,8 +2561,10 @@ async function onSession(session) {
 async function initAuth() {
   renderAuthBtn(); renderClub();
   if (!authOn()) return loadReferrals();
+  auth.note = takeAuthError();
   try {
-    const m = await import(CONFIG.supabaseJs);
+    const [m, google] = await Promise.all([import(CONFIG.supabaseJs), googleEnabled()]);
+    auth.google = google;
     auth.sb = m.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey);
     const {data} = await auth.sb.auth.getSession();
     auth.ready = true;
@@ -2551,6 +2572,7 @@ async function initAuth() {
     auth.sb.auth.onAuthStateChange((_e, s) => { onSession(s); });
   } catch (e) { console.warn('Login unavailable:', e); auth.sb = null; }
   renderAuthBtn(); if (!auth.sb) loadReferrals();
+  if (auth.note && !auth.user && !$('#authDlg').open) openAuth();
 }
 function renderAuthBtn() {
   const b = $('#authBtn'); const u = auth.user;
@@ -2592,7 +2614,7 @@ function renderAuthDlg() {
         el('button', {class:'btn sm ghost-rose', onclick: async () => { await auth.sb.auth.signOut(); $('#authDlg').close(); toast('Logged out. Progress stays on this device.'); }}, 'Log out')));
   }
   const email = el('input', {type:'email', required:true, placeholder:'you@email.com', 'aria-label':'Email', autocomplete:'email'});
-  const msg = el('p', {class:'small', style:'margin:0'});
+  const msg = el('p', {class:'small', style:'margin:0', role:'status', text:auth.note});
   const form = el('form', {class:'row'}, email, el('button', {class:'btn primary', type:'submit'}, 'Email me a link'));
   form.addEventListener('submit', async e => {
     e.preventDefault(); if (!email.value.trim()) return;
@@ -2600,17 +2622,22 @@ function renderAuthDlg() {
     const {error} = await auth.sb.auth.signInWithOtp({email: email.value.trim(), options:{emailRedirectTo: location.origin + location.pathname}});
     msg.textContent = error ? 'Couldn\'t send the link: ' + error.message : `Check ${email.value.trim()} for your sign-in link. You can close this.`;
   });
+  const googleLogin = async () => {
+    msg.textContent = 'Opening Google…';
+    const {error} = await auth.sb.auth.signInWithOAuth({provider:'google', options:{redirectTo: location.origin + location.pathname}});
+    if (error) msg.textContent = 'Couldn\'t open Google: ' + error.message;
+  };
   body.replaceChildren(
     el('h3', {class:'h', id:'authTitle', text:'Save your progress'}),
     el('p', {class:'muted', style:'margin:0', text:`Log in to keep your roadmap, tracker and Pro access on every device, and get your invite to ${CONFIG.clubName}.`}),
-    CONFIG.authProviders.includes('google') ? el('button', {class:'btn dark', style:'justify-content:center', onclick: () => auth.sb.auth.signInWithOAuth({provider:'google', options:{redirectTo: location.origin + location.pathname}})}, 'Continue with Google') : null,
-    CONFIG.authProviders.includes('google') ? el('div', {class:'or', text:'or'}) : null,
+    ...(auth.google ? [el('button', {class:'btn dark', style:'justify-content:center', onclick: googleLogin}, 'Continue with Google'), el('div', {class:'or', text:'or'})] : []),
     form, msg,
     el('p', {class:'fine', style:'margin:0', text:'No password needed. We only use your email to sign you in and send your club invite.'}));
 }
 function openAuth() { renderAuthDlg(); $('#authDlg').showModal(); }
 $('#authBtn').addEventListener('click', openAuth);
 $('#authClose').addEventListener('click', () => $('#authDlg').close());
+$('#authDlg').addEventListener('close', () => { auth.note = ''; });
 $('#authDlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 $('#clubBtn').addEventListener('click', () => { const inv = safeUrl(CONFIG.clubInviteUrl); if (auth.user && inv) window.open(inv, '_blank', 'noopener'); else openAuth(); });
 
