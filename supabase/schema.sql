@@ -222,6 +222,104 @@ create policy "admins read the waitlist" on public.waitlist for select using (pu
 grant select on public.waitlist to authenticated;
 
 -- =========================================================
+-- Profiles: one row per registered user, created by the database when they sign up.
+-- People can read and update only their own row. The browser can't create rows, delete them or choose
+-- whose row it is: the id always comes from auth.users. The email stays in auth.users.
+-- =========================================================
+create table if not exists public.profiles (
+  id                   uuid primary key references auth.users (id) on delete cascade,
+  full_name            text check (char_length(btrim(full_name)) between 1 and 80),
+  avatar_url           text check (avatar_url ~* '^https://[^[:space:]]+$' and char_length(avatar_url) <= 500),
+  current_status       text check (current_status in ('student', 'recent_graduate', 'working_professional', 'career_switcher')),
+  target_role          text check (target_role in ('ai_engineer', 'ml_engineer', 'genai_engineer', 'data_scientist', 'data_analyst', 'other')),
+  experience_level     text check (experience_level in ('beginner', 'intermediate', 'advanced')),
+  skills               text[] not null default '{}'
+                       check (cardinality(skills) <= 30 and array_position(skills, null) is null and char_length(array_to_string(skills, '')) <= 1200),
+  github_url           text check (github_url ~* '^https://([a-z0-9-]+\.)?github\.com/[^[:space:]]+$' and char_length(github_url) <= 200),
+  linkedin_url         text check (linkedin_url ~* '^https://([a-z0-9-]+\.)?linkedin\.com/[^[:space:]]+$' and char_length(linkedin_url) <= 300),
+  college              text check (char_length(college) <= 120),
+  onboarding_completed boolean not null default false,
+  created_at           timestamptz not null default now(),
+  updated_at           timestamptz not null default now(),
+  -- The four required fields are empty until onboarding, and can't be empty after it.
+  constraint onboarded_profiles_are_filled_in check (not onboarding_completed or
+    (full_name is not null and current_status is not null and target_role is not null and experience_level is not null))
+);
+alter table public.profiles enable row level security;
+
+drop policy if exists "read own profile" on public.profiles;
+create policy "read own profile" on public.profiles for select to authenticated
+  using ((select auth.uid()) = id);
+drop policy if exists "update own profile" on public.profiles;
+create policy "update own profile" on public.profiles for update to authenticated
+  using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+
+-- No insert or delete, and id, created_at and updated_at can't be written from the browser.
+revoke all on public.profiles from anon, authenticated;
+grant select on public.profiles to authenticated;
+grant update (full_name, avatar_url, current_status, target_role, experience_level, skills,
+  github_url, linkedin_url, college, onboarding_completed) on public.profiles to authenticated;
+grant all on public.profiles to service_role;
+
+create or replace function public.touch_profile() returns trigger
+  language plpgsql set search_path = '' as $$
+begin
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists touch_profile on public.profiles;
+create trigger touch_profile before update on public.profiles
+  for each row execute function public.touch_profile();
+
+-- Creates the profile. Google sends a name and photo, which are used as a starting point. That data can be
+-- set by the person signing up, so anything that wouldn't fit the table is dropped rather than blocking the sign-up.
+create or replace function public.create_profile_for(uid uuid, meta jsonb) returns void
+  language sql security definer set search_path = '' as $$
+  insert into public.profiles (id, full_name, avatar_url)
+  select uid,
+    nullif(btrim(left(btrim(coalesce(meta ->> 'full_name', meta ->> 'name', '')), 80)), ''),
+    case when meta ->> 'avatar_url' ~* '^https://[^[:space:]]+$' and char_length(meta ->> 'avatar_url') <= 500
+      then meta ->> 'avatar_url' end
+  on conflict (id) do nothing
+$$;
+revoke all on function public.create_profile_for(uuid, jsonb) from public, anon, authenticated;
+
+create or replace function public.create_profile_on_signup() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.create_profile_for(new.id, new.raw_user_meta_data);
+  return new;
+end $$;
+revoke all on function public.create_profile_on_signup() from public, anon, authenticated;
+drop trigger if exists create_profile_on_signup on auth.users;
+create trigger create_profile_on_signup after insert on auth.users
+  for each row execute function public.create_profile_on_signup();
+
+-- People who signed up before profiles existed get one too.
+do $$
+begin
+  perform public.create_profile_for(u.id, u.raw_user_meta_data)
+    from auth.users u where not exists (select 1 from public.profiles p where p.id = u.id);
+end $$;
+
+-- Profile pictures: each person can write only inside a folder named after their own user id.
+-- Pictures open for anyone who has the exact link (like Google's photos do); the folder can't be listed.
+-- If this part isn't allowed on your project, the rest of the file still runs and only photo upload stays off.
+do $$
+begin
+  insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('avatars', 'avatars', true, 1048576, '{image/jpeg}')
+    on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+  drop policy if exists "people manage own avatar" on storage.objects;
+  create policy "people manage own avatar" on storage.objects for all to authenticated
+    using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text)
+    with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+exception when insufficient_privilege or undefined_table or invalid_schema_name or undefined_function then
+  raise warning 'Photo upload is not set up: %', sqlerrm;
+end $$;
+
+-- =========================================================
 -- Data API access. Since 2026 Supabase no longer grants the site's roles access to new tables
 -- automatically, so each table lists what the browser (anon / authenticated) and the payment
 -- webhook (service_role) may touch. Row level security above still decides which rows.

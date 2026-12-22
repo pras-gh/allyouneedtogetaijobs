@@ -71,6 +71,21 @@ To see who signed up (for example to send invites by hand), open the `club_membe
 
 When someone logs in on a new device, their saved and local progress are merged: roadmap ticks, tracker entries, project checklists and skills from both are kept.
 
+### Profiles and onboarding
+
+Everyone who logs in has a profile: name, photo, current status, target role, experience level, skills, GitHub, LinkedIn and college or organisation. After the first login, a two-step welcome asks for the required fields (name and status, then target role and level). Closing it is fine: it comes back on the next visit, and **Account → Finish profile** opens it any time. The full profile is at `#profile`, or **Account → My profile**.
+
+**Turning it on.** Run the latest [`supabase/schema.sql`](supabase/schema.sql) again. It adds the `profiles` table, gives existing accounts a profile, and creates the `avatars` storage bucket. Until then the site hides everything about profiles.
+
+**How it's protected.**
+
+- The database creates the row when someone signs up. The browser can't create or delete profiles, or change whose profile it is.
+- Row-level security lets people read and update only their own row, whatever user id the browser sends.
+- The email isn't copied into `profiles`. It's read from the login.
+- Photos are cropped to 320px in the browser. Each person can upload only to their own folder. A photo opens for anyone who has its exact link.
+
+The target role also picks the roadmap people see. That mapping is `TARGET_ROADMAP` in `index.html`.
+
 ## Access: paid users, granted Pro, beta testers and A/B tests
 
 Needs accounts (see above). Run the latest [`supabase/schema.sql`](supabase/schema.sql), then:
