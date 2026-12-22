@@ -317,6 +317,24 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
 .club .seal{width:84px;height:84px;border-radius:50%;background:var(--ink);color:var(--sun);display:grid;place-items:center;font-family:var(--head);font-size:30px;transform:rotate(-8deg);box-shadow:0 0 0 6px rgba(255,255,255,.5)}
 .club b{font-family:var(--head);font-weight:400;font-size:clamp(28px,2.6vw,48px);text-transform:uppercase;display:block;line-height:1}
 .club p{margin:6px 0 0;max-width:760px}
+/* "Which year of AI are you in?" band, its check, and the 2027 cards */
+.era{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;background:var(--ink);color:#fff;border-radius:28px;padding:24px 28px;margin:0 0 30px}
+.era .odds{font-family:var(--head);font-size:clamp(44px,4.4vw,84px);line-height:.9;color:var(--sun);transform:rotate(-4deg);white-space:nowrap}
+.era h2{font-size:clamp(28px,2.6vw,48px)}
+.era p{margin:8px 0 0;max-width:820px;color:#d5d8dd}
+.era p a{color:#fff}
+.era .btn{color:var(--ink)}
+#eraDlg{max-width:560px}
+.era-q{display:grid;gap:8px;border:0;margin:0;padding:0;min-width:0}
+.era-q label{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer}
+.era-q label:has(input:checked){background:#e6eedb}
+.era-q input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--ink)}
+.era-line{position:relative;height:14px;border-radius:999px;background:linear-gradient(90deg,var(--rose),var(--sun),var(--sage-d));margin:10px 14px 0}
+.era-line i{position:absolute;top:50%;width:30px;height:30px;border-radius:50%;background:var(--ink);border:5px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.25);transform:translate(-50%,-50%);transition:left .6s ease-out}
+.era-ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.bets-src{margin:18px 0 0}
+@media (max-width:760px){.era{grid-template-columns:1fr;gap:14px;padding:20px}.era .btn{justify-content:center}}
+@media (prefers-reduced-motion:reduce){.era-line i{transition:none}}
 .club-card{background:var(--ink);color:#fff;border-radius:20px;padding:18px;display:grid;gap:8px}
 .club-card b{font-family:var(--head);font-weight:400;font-size:26px;color:var(--sun);text-transform:uppercase}
 /* referral wizards */
@@ -565,6 +583,19 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   <button class="btn dark" id="clubBtn">Get my invite</button>
 </section>
 
+<section class="era" id="era" aria-labelledby="eraTitle">
+  <div class="odds" aria-hidden="true">99% / 1%</div>
+  <div>
+    <h2 id="eraTitle">Which year of AI are you living in?</h2>
+    <p id="eraText"></p>
+  </div>
+  <button class="btn yellow" id="eraBtn"></button>
+</section>
+<dialog class="auth" id="eraDlg" aria-labelledby="eraDlgTitle">
+  <button class="auth-x" id="eraClose" aria-label="Close">×</button>
+  <div class="auth-in" id="eraBody"></div>
+</dialog>
+
 <dialog class="auth" id="authDlg" aria-labelledby="authTitle">
   <button class="auth-x" id="authClose" aria-label="Close">×</button>
   <div class="auth-in" id="authBody"></div>
@@ -631,6 +662,14 @@ select.btn{max-width:100%;text-overflow:ellipsis}
         <div class="active-filters" id="activeFilters"></div>
       </div>
       <div id="resources"></div>
+    </div>
+    <div class="panel" id="bets" style="margin-top:20px">
+      <div class="panel-head">
+        <div><h2>Get ready for 2027</h2><p class="muted">Six predictions from investor Elad Gil, and what each one could mean for your job search.</p></div>
+        <button class="btn sm" id="betsCheck">Which year are you in?</button>
+      </div>
+      <div class="grid g3" id="betCards"></div>
+      <p class="small muted bets-src" id="betsSrc"></p>
     </div>
   </section>
 
@@ -2212,6 +2251,9 @@ const SKILL_LEARN = {
   'Open source':{pb:'Open-source ecosystem', res:'Hugging Face smol course'},
   'Research':{pb:'AlphaEvolve', res:'Papers with Code: trending'}
 };
+// Two skills that don't come from job descriptions; used by the "Which year of AI" check and the 2027 cards
+SKILL_LEARN['Agent teams'] = {pb:'AutoGen and multi-agent systems', res:'Building effective agents'};
+SKILL_LEARN['Shipping AI'] = {steps:['Two flagship projects','A fine-tune with a model card','A shipped prototype','A demo built for a real business','Proof of concept','One AI analytics project']};
 const learnCache = new Map();
 function learnFor(label) {
   const key = state.role + '|' + label; if (learnCache.has(key)) return learnCache.get(key);
@@ -2247,6 +2289,108 @@ function goLearn(label) {
   if (L.other) { addToPlan(label); go('roadmap', false); renderPlan(); return setTimeout(() => flash(document.querySelector(`#myPlan [data-s="${CSS.escape(label)}"]`)), 60); }
   $('#resSearch').value = ''; go('learn');
 }
+
+/* =========================================================
+   WHICH YEAR OF AI ARE YOU IN? + GET READY FOR 2027
+   Idea and predictions: Elad Gil, "AI 10X acceleration in 2027". The check and the career advice are ours.
+   ========================================================= */
+const ERA_SRC = 'https://x.com/eladgil/status/2133665154470683001';
+// [id kept in saved progress, habit, skill to learn if you haven't done it]
+const ERA_HABITS = [
+  ['agent','Handed a whole task to an AI agent, not just asked a chatbot a question','Agents'],
+  ['tools','Connected a model to a tool, an API or my own files','Tool use'],
+  ['evals','Tested AI output against a set of examples instead of trusting my gut','Evals'],
+  ['teams','Had two or more agents work on the same job','Agent teams'],
+  ['secure','Checked an AI app for prompt injection or leaked data','Guardrails'],
+  ['ship','Shipped something built with AI that other people use','Shipping AI']
+];
+const ERA_LEVELS = [
+  {min:0, pos:6, name:'about two years ago', text:'You are with most people: AI is a chatbot you ask things. One habit from the list below will move you further than another month of reading about AI.'},
+  {min:2, pos:50, name:'about a year ago', text:'You already do more than chat. Close the gaps below and you will have things to show that most applicants don\'t.'},
+  {min:5, pos:94, name:'today', text:'You work the way AI-native teams do. Now make it visible: put the proof in your resume and projects, and start applying.'}
+];
+const eraLevel = n => ERA_LEVELS.filter(l => n >= l.min).pop();
+const eraDone = () => state.era ? ERA_HABITS.filter(h => (state.era.did || []).includes(h[0])) : null;
+function renderEra() {
+  const did = eraDone();
+  $('#eraText').replaceChildren(...(did
+    ? [`You are living in the AI of ${eraLevel(did.length).name}, with ${did.length} of 6 habits. Do one more and check again.`]
+    : ['Investor ', el('a', {href:ERA_SRC, target:'_blank', rel:'noopener noreferrer', text:'Elad Gil says'}), ' 99% of people are still in the AI world of a year or two ago, and only 1% are in today\'s. Tick six boxes to see where you are and what to learn next.']));
+  $('#eraBtn').textContent = did ? 'See my next steps' : 'Take the 30-second check';
+}
+function renderEraDlg(showResult) {
+  const did = eraDone();
+  if (!showResult || !did) {
+    const boxes = ERA_HABITS.map(([id, text]) => { const cb = el('input', {type:'checkbox', value:id}); cb.checked = !!did && did.some(h => h[0] === id); return [cb, text]; });
+    return $('#eraBody').replaceChildren(
+      el('h3', {class:'h', id:'eraDlgTitle', style:'padding-right:36px', text:'Which year of AI are you in?'}),
+      el('fieldset', {class:'era-q'}, el('legend', {class:'muted', style:'padding:0;margin-bottom:10px', text:'Tick what you have done in the last three months.'}), boxes.map(([cb, text]) => el('label', {}, cb, el('span', {text})))),
+      el('button', {class:'btn dark', style:'justify-content:center', onclick: () => {
+        state.era = {did: boxes.filter(([cb]) => cb.checked).map(([cb]) => cb.value), at: today()}; save(); renderEra(); renderEraDlg(true); }}, 'Show my year'));
+  }
+  const level = eraLevel(did.length), gaps = ERA_HABITS.filter(h => !did.includes(h));
+  const dot = el('i'); dot.style.left = '0%'; requestAnimationFrame(() => requestAnimationFrame(() => { dot.style.left = level.pos + '%'; }));
+  const title = el('h3', {class:'h', id:'eraDlgTitle', tabindex:'-1', style:'padding-right:36px;outline:none', text:`You're living in the AI of ${level.name}`});
+  const inner = $('#eraBody');
+  inner.replaceChildren(title,
+    el('div', {}, el('div', {class:'era-line', 'aria-hidden':'true'}, dot), el('div', {class:'era-ends', style:'margin-top:14px', 'aria-hidden':'true'}, el('span', {text:'Two years ago'}), el('span', {text:'A year ago'}), el('span', {text:'Today'}))),
+    el('p', {style:'margin:0', text:`${did.length} of 6 habits. ${level.text}`}),
+    ...(gaps.length ? [el('b', {text:'Your next steps'}), el('div', {class:'grid', style:'gap:12px'}, gaps.map(h => gapItem(h[2], 'Which year of AI check')))] : []),
+    el('div', {class:'pills'},
+      el('button', {class:'btn sm dark', onclick: () => shareEra(level, did.length)}, 'Share my result'),
+      el('button', {class:'btn sm', onclick: () => { $('#eraDlg').close(); go('learn', false); $('#bets').scrollIntoView({behavior:'smooth', block:'start'}); }}, 'Get ready for 2027'),
+      el('button', {class:'btn sm', onclick: () => renderEraDlg(false)}, 'Check again')),
+    el('p', {class:'small muted', style:'margin:0', text:'A quick self-check we made up, inspired by Elad Gil\'s essay. It is not a scientific score.'}));
+  $('#eraDlg').scrollTop = 0; title.focus();
+}
+async function shareEra(level, n) {
+  const text = `I'm living in the AI of ${level.name} (${n} of 6 habits). Which year are you in?`, url = location.origin + location.pathname;
+  try {
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) return await navigator.share({text, url});
+    await navigator.clipboard.writeText(text + ' ' + url); toast('Result copied, ready to paste');
+  } catch (e) { if (e.name !== 'AbortError') toast('Could not share from this browser'); }
+}
+function openEra() { renderEraDlg(!!state.era); $('#eraDlg').showModal(); }
+$('#eraBtn').addEventListener('click', openEra);
+$('#betsCheck').addEventListener('click', openEra);
+$('#eraClose').addEventListener('click', () => $('#eraDlg').close());
+// Learn links inside the result lead to another section, so close the window first (outside links open a new tab)
+$('#eraDlg').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('.gap-learn')) $('#eraDlg').close(); }, true);
+
+const BETS = [
+  {e:'🐝', c:'#f7e27c', t:'Agents will work in teams', roles:['aie','fde','aipm'], skill:'Agent teams', term:'Agents',
+   say:'We go from one AI helper to whole groups of agents that split up a job and coordinate.',
+   you:'Build one small project where a planner, a worker and a checker agent finish a task together. Be ready to explain where it broke.'},
+  {e:'🛡️', c:'#f5b9b4', t:'Security becomes urgent', roles:['aie','fde','mle'], skill:'Security', term:'Security',
+   say:'AI makes attacks cheap, after 30 years of software that treated security as an extra. Defence spending grows.',
+   you:'Learn prompt injection and data leaks well enough to attack your own demo, then write up how you fixed it.'},
+  {e:'🚧', c:'#c9b8ec', t:'Someone has to govern the agents', roles:['aipm','cons','fde'], skill:'Guardrails', term:'Guardrails',
+   say:'Controlling what agents may do inside a company turns into its own field.',
+   you:'Add permissions, human approval and logs to a project. In interviews, say what your agent is not allowed to do.'},
+  {e:'📏', c:'#d3e0bd', t:'Evals may replace roadmaps', roles:['aipm','aie','ana','mle'], skill:'Evals', term:'Evals',
+   say:'Companies will reorganise around AI, with smaller teams. He asks if they should steer by evals instead of roadmaps.',
+   you:'Bring an eval set to the interview: 30 real examples, a pass rate, and what you changed to raise it.'},
+  {e:'🧰', c:'#f7e27c', t:'AI will pick the tools', roles:['aie','fde','aipm'], skill:'MCP', term:'MCP',
+   say:'Agents will increasingly choose the database, the service and even the trip for people.',
+   you:'Turn something you built into an MCP server, so an agent can find it and use it without you.'},
+  {e:'🔓', c:'#c9b8ec', t:'Open models stay close behind', roles:['mle','aie','ana'], skill:'Fine-tuning', term:'Fine-tuning',
+   say:'Open-weight models trail the best closed ones by two to three quarters, and startups depend on them.',
+   you:'Fine-tune or serve one open model and compare its cost and quality with a closed one, using your own numbers.'}
+];
+function renderBets() {
+  const mine = b => b.roles.includes(state.role);
+  $('#betCards').replaceChildren(...[...BETS].sort((a, b) => mine(b) - mine(a)).map(b => {
+    const n = JOBS.filter(j => (j[9] || []).some(k => k[0] === b.term)).length;
+    return el('article', {class:'pb'},
+      el('div', {class:'pb-top'}, burst(b.c, b.e), el('h3', {text:b.t})),
+      mine(b) || n ? el('div', {class:'pills'}, mine(b) ? el('span', {class:'chip sage', text:'For your role'}) : null, n ? el('span', {class:'chip', text:`${n} ${n === 1 ? 'role' : 'roles'} in our feed mention${n === 1 ? 's' : ''} ${b.term === 'MCP' ? 'MCP' : b.term.toLowerCase()}`}) : null) : null,
+      el('p', {class:'small', style:'margin:0'}, el('b', {text:'The prediction: '}), b.say),
+      el('p', {class:'small', style:'margin:0'}, el('b', {text:'What to do: '}), b.you),
+      el('div', {class:'links'}, gapItem(b.skill, 'Get ready for 2027')));
+  }));
+}
+$('#betsSrc').append('Predictions summarised from ', el('a', {href:ERA_SRC, target:'_blank', rel:'noopener noreferrer', text:'"AI 10X acceleration in 2027" by Elad Gil'}),
+  ' (December 2026). He says many of them are probably wrong, and he invests in AI companies. The "what to do" advice is ours. He is not affiliated with this site.');
 
 /* My learning plan: skills you chose to close, shown on top of the Roadmap */
 const inPlan = label => (state.plan || []).some(p => p.s === label);
@@ -2604,6 +2748,7 @@ function mergeState(remote) {
     rubric: rub,
     skills: [...new Set([...(remote.skills || []), ...(state.skills || [])])],
     plan: [...new Map([...(remote.plan || []), ...(state.plan || [])].map(p => [p.s, p])).values()],
+    era: [remote.era, state.era].filter(Boolean).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0).pop(),   // latest check wins
     license: state.license || remote.license || undefined,
     tab: state.tab
   });
@@ -3378,7 +3523,7 @@ async function renderAdmin() {
 /* =========================================================
    BOOT
    ========================================================= */
-function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); if (state.tab === 'profile') renderLearning(); }
+function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderEra(); renderBets(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); if (state.tab === 'profile') renderLearning(); }
 const startTab = hashTab(); if (startTab) state.tab = startTab;
 if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
@@ -3408,7 +3553,7 @@ async function loadJobs() {
     JOBS.splice(0, JOBS.length, ...(d.jobs || []).filter(ok));
     Object.assign(jobsMeta, {state:'ok', updated: String(d.updated || '').slice(0, 10), companies: d.companies || new Set(JOBS.map(j => j[1])).size});
   } catch (e) { console.warn('Job feed unavailable:', e); jobsMeta.state = 'err'; }
-  renderProFeature();
+  renderProFeature(); renderBets();
 }
 </script>
 </body>
