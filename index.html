@@ -267,6 +267,16 @@ textarea.big:focus{border-color:var(--blue)}
 .pf-side h3.h{font-size:34px;overflow-wrap:anywhere}
 .pf-side .chip{background:rgba(255,255,255,.65)}
 .pf .field.wide{grid-column:1/-1}
+.cbar{height:8px;background:var(--card);border-radius:99px;overflow:hidden}
+.cbar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.mini-learn{background:var(--card);border-radius:20px;padding:16px;display:grid;gap:10px}
+.mini-learn .cbar{background:#fff}
+.mini-course{border:0;background:none;padding:0;cursor:pointer;text-align:left;display:grid;gap:6px;width:100%}
+.mini-course:hover .mini-top span:first-child{text-decoration:underline}
+.mini-top{display:flex;justify-content:space-between;gap:10px;font-weight:500}
+#learningBody{scroll-margin-top:20px}
+#learningBody summary{cursor:pointer;color:var(--blue);padding:4px 0}
+#learningBody ul{margin:4px 0 0;padding-left:18px}
 .req:after{content:" *";color:#c2413a}
 .ob-steps{display:flex;gap:6px}
 .ob-steps i{height:8px;flex:1;border-radius:99px;background:var(--card)}
@@ -783,6 +793,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
     <div class="panel">
       <div class="panel-head"><div><h2>My profile</h2><p class="muted">Tell us where you are and where you're headed. Only you can see this.</p></div></div>
       <div id="profileBody"></div>
+      <div id="learningBody"></div>
     </div>
   </section>
 
@@ -1436,7 +1447,7 @@ function showView() {
   for (const v of document.querySelectorAll('main > .view')) v.hidden = v.id !== 'v-' + state.tab || !TABS.some(([id]) => id === state.tab);
   if (state.tab === 'pro' && typeof track === 'function') track('view_pricing');
   if (state.tab === 'admin' && typeof renderAdmin === 'function') renderAdmin();
-  if (state.tab === 'profile') renderProfile();
+  if (state.tab === 'profile') { renderProfile(); renderLearning(); }
 }
 
 function renderRolePop() {
@@ -2648,9 +2659,7 @@ function renderAuthDlg() {
     const syncText = {ok:'Synced', busy:'Syncing…', err:'Sync failed. We\'ll retry on your next change.', off:'Not synced'}[auth.sync];
     return body.replaceChildren(
       el('h3', {class:'h', id:'authTitle', text:'Your account'}),
-      prof.row ? el('div', {class:'row', style:'flex-wrap:nowrap'}, avatar('pf-av'),
-        el('div', {style:'flex:1;min-width:0;overflow-wrap:anywhere'}, el('b', {text:prof.row.full_name || 'Your profile'}), el('div', {class:'small muted', text:prof.row.onboarding_completed ? [TARGETS[prof.row.target_role], LEVELS[prof.row.experience_level][0]].join(' · ') : 'Not finished yet'})),
-        el('button', {class:'btn sm' + (prof.row.onboarding_completed ? '' : ' primary'), onclick: () => { $('#authDlg').close(); prof.row.onboarding_completed ? go('profile') : openOnboarding(); }}, prof.row.onboarding_completed ? 'My profile' : 'Finish profile')) : '',
+      accountProfile(), accountLearning(),
       el('div', {class:'row'}, el('span', {class:'sync-dot ' + ({ok:'ok', busy:'busy', err:'err'}[auth.sync] || '')}), el('span', {class:'small', text:`${u.email} · ${syncText}`})),
       el('div', {class:'row'}, el('span', {class:'badge-pro', style: isPro() ? '' : 'background:var(--card);color:var(--ink)', text: isPro() ? 'PRO' : 'FREE'}), el('span', {class:'small', id:'accLine', text:accessLine()}),
         ...((access.row && access.row.flags) || []).map(f => el('span', {class:'chip lav', text:'🧪 ' + f}))),
@@ -2711,6 +2720,14 @@ async function loadProfile() {
   prof.row = data || null;
   prof.state = data ? 'ok' : !error || ['PGRST205', '42P01'].includes(error.code) ? 'off' : 'err';
   drawProfile();
+}
+// Top of the account window. My profile is always there, even while the profile itself can't be loaded.
+function accountProfile() {
+  const p = prof.row; const todo = p && !p.onboarding_completed;
+  return el('div', {class:'row', style:'flex-wrap:nowrap'}, avatar('pf-av'),
+    el('div', {style:'flex:1;min-width:0;overflow-wrap:anywhere'}, el('b', {text:(p && p.full_name) || 'Your profile'}),
+      p ? el('div', {class:'small muted', text: todo ? 'Not finished yet' : [TARGETS[p.target_role], LEVELS[p.experience_level][0]].join(' · ')}) : null),
+    el('button', {class:'btn sm' + (todo ? ' primary' : ''), onclick: () => { $('#authDlg').close(); todo ? openOnboarding() : go('profile'); }}, todo ? 'Finish profile' : 'My profile'));
 }
 const drawProfile = () => { if (state.tab === 'profile') renderProfile(); };
 // The id only picks the row; the database checks it against the login and refuses anyone else's.
@@ -2804,6 +2821,53 @@ function renderWelcome() {
 $('#obClose').addEventListener('click', () => $('#obDlg').close());
 $('#obDlg').addEventListener('close', () => { if (prof.uid && prof.row && !prof.row.onboarding_completed) sessionStorage.setItem('aijobs.obLater', prof.uid); });
 
+/* ---- My learning: the role roadmaps ("courses") someone has started or finished, and their learning plan ----
+   Read from the same ticks as the Roadmap tab, so it works with or without a profile. */
+function courses() {
+  return ROLES.map(r => {
+    const steps = ROADMAP[r.id].map((st, si) => ({st, si})).sort((a, b) => !!b.st.first - !!a.st.first)
+      .flatMap(({st, si}) => st.items.map(([title], ii) => ({role:r.id, si, ii, title, stage:st.t, done: !!state.done[`${r.id}.${si}.${ii}`]})));
+    const n = steps.filter(s => s.done).length;
+    return {role:r, steps, n, pct: Math.round(100 * n / steps.length), next: steps.find(s => !s.done)};
+  });
+}
+const activeCourses = all => all.filter(c => c.next && (c.n || c.role.id === state.role)).sort((a, b) => (b.role.id === state.role) - (a.role.id === state.role) || b.pct - a.pct);
+const courseBar = (pct, label) => el('div', {class:'cbar', role:'progressbar', 'aria-label':label, 'aria-valuenow':pct, 'aria-valuemin':0, 'aria-valuemax':100}, el('i', {style:`width:${pct}%`}));
+function openCourse(c) {
+  if ($('#authDlg').open) $('#authDlg').close();
+  state.role = c.role.id; save(); renderAll();
+  c.next ? goStep(c.next) : go('roadmap');
+}
+function accountLearning() {
+  const all = courses(); const doing = activeCourses(all); const done = all.filter(c => !c.next);
+  return el('div', {class:'mini-learn'}, el('b', {text:'My learning'}),
+    doing.slice(0, 2).map(c => el('button', {class:'mini-course', onclick: () => openCourse(c)},
+      el('span', {class:'mini-top'}, el('span', {text:c.role.name}), el('span', {class:'small muted', text:`${c.n}/${c.steps.length} steps`})), courseBar(c.pct, c.role.name))),
+    el('div', {class:'small muted', text: done.length ? 'Completed: ' + done.map(c => c.role.name).join(', ') : 'No completed courses yet'}),
+    el('button', {class:'btn sm', style:'justify-self:start', onclick: () => { $('#authDlg').close(); go('profile', false); $('#learningBody').scrollIntoView({behavior:'smooth', block:'start'}); }}, 'See all my learning'));
+}
+function renderLearning() {
+  const box = $('#learningBody'); const all = courses(); const doing = activeCourses(all); const done = all.filter(c => !c.next);
+  const plan = state.plan || []; const planDone = plan.filter(p => state.done[planDoneKey(p.s)]);
+  const open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.role));
+  const ticked = c => c.n ? el('details', {'data-role':c.role.id, open: open.has(c.role.id) ? '' : null}, el('summary', {class:'small', text:`${c.n} completed ${c.n === 1 ? 'step' : 'steps'}`}),
+    el('ul', {class:'small'}, c.steps.filter(s => s.done).map(s => el('li', {text:s.title})))) : null;
+  const head = (t, n) => el('h3', {class:'h', style:'font-size:26px;margin:24px 0 12px', text:`${t} (${n})`});
+  box.replaceChildren(el('h2', {style:'font-size:36px;margin-top:34px', text:'My learning'}),
+    head('In progress', doing.length),
+    doing.length ? el('div', {class:'grid g3'}, doing.map(c => el('div', {class:'card'},
+      el('h3', {text:c.role.name}), el('div', {class:'small muted', text:`${c.n} of ${c.steps.length} steps · ${c.pct}%`}), courseBar(c.pct, c.role.name),
+      el('p', {class:'small'}, el('b', {text:'Next: '}), c.next.title), ticked(c),
+      el('button', {class:'btn sm primary', style:'align-self:flex-start;margin-top:auto', onclick: () => openCourse(c)}, c.n ? 'Continue' : 'Start')))) : el('div', {class:'white empty', text:'Nothing in progress. Pick a role at the top of the page to start its roadmap.'}),
+    head('Completed', done.length),
+    done.length ? el('div', {class:'grid g3'}, done.map(c => el('div', {class:'card', style:'background:#f6faf2'},
+      el('h3', {text:'✓ ' + c.role.name}), el('div', {class:'small muted', text:`All ${c.steps.length} steps done`}), ticked(c),
+      el('button', {class:'btn sm', style:'align-self:flex-start;margin-top:auto', onclick: () => openCourse(c)}, 'Open roadmap')))) : el('div', {class:'white empty', text:'Finish every step of a roadmap and it shows up here.'}),
+    plan.length ? head('Learning plan', `${planDone.length}/${plan.length} done`) : '',
+    plan.length ? el('div', {class:'white row'}, plan.map(p => { const d = planDone.includes(p); return el('span', {class:'chip' + (d ? ' sage' : ''), text:(d ? '✓ ' : '') + p.s}); }),
+      el('button', {class:'btn sm', onclick: () => go('roadmap')}, 'Open my plan')) : '');
+}
+
 /* ---- Profile page ---- */
 // '' -> null, a link on the right site -> a clean https link, anything else -> undefined
 function siteLink(value, host) {
@@ -2841,13 +2905,13 @@ function skillPicker(list) {
 function renderProfile() {
   const body = $('#profileBody'); const p = prof.row; const u = auth.user;
   // Background refreshes call this too: only redraw when something changed, so typing is never lost
-  const key = JSON.stringify([prof.uid, prof.state, auth.ready, !!auth.failed, p && p.updated_at]);
+  const key = JSON.stringify([prof.uid, prof.state, auth.ready, !!auth.failed, access.admin, p && p.updated_at]);
   if (key === prof.drawn && body.firstChild) return;
   prof.drawn = key;
   if (!p) {
     const waiting = authOn() && !auth.failed && (!auth.ready || (u && prof.state === 'idle'));
     return body.replaceChildren(el('div', {class:'white empty'}, el('p', {text: waiting ? 'Loading your profile…'
-      : !u ? 'Log in to set up your profile.' : prof.state === 'off' ? 'Profiles are being set up. Check back soon.' : 'We couldn\'t load your profile. Check your connection and try again.'}),
+      : !u ? 'Log in to set up your profile.' : prof.state === 'off' ? (access.admin ? 'Profiles are off because the database has no profiles table yet. Run supabase/schema.sql in the Supabase SQL editor, then reload this page.' : 'Profiles are being set up. Check back soon.') : 'We couldn\'t load your profile. Check your connection and try again.'}),
       waiting ? null : !u ? el('button', {class:'btn primary', onclick:openAuth}, 'Log in') : prof.state === 'err' ? el('button', {class:'btn', onclick:loadProfile}, 'Try again') : null));
   }
   const filled = [p.full_name, p.current_status, p.target_role, p.experience_level, p.avatar_url, p.skills.length, p.github_url, p.linkedin_url, p.college].filter(Boolean).length;
@@ -3300,7 +3364,7 @@ async function renderAdmin() {
 /* =========================================================
    BOOT
    ========================================================= */
-function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); }
+function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); if (state.tab === 'profile') renderLearning(); }
 const startTab = hashTab(); if (startTab) state.tab = startTab;
 if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
