@@ -222,6 +222,9 @@ footer{margin-top:48px;color:var(--mute);font-size:14px;display:flex;justify-con
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .row input{flex:1 1 220px;border:1px solid var(--line);border-radius:999px;padding:11px 18px;outline:0;background:#fff}
 .row input:focus{border-color:var(--blue)}
+.login-more{margin-top:16px;background:#fff;border:2px dashed var(--line);border-radius:24px;padding:28px 24px;text-align:center;display:grid;gap:10px;justify-items:center}
+.login-more b{font-family:var(--head);font-weight:400;font-size:30px;line-height:1.1;text-transform:uppercase}
+.login-more p{margin:0;max-width:520px}
 .lockbox{position:relative}
 .lockbox.locked > .lock-content{filter:blur(5px);pointer-events:none;user-select:none;max-height:360px;overflow:hidden}
 .paywall{position:absolute;inset:0;display:grid;place-items:center;z-index:2}
@@ -643,6 +646,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
         <div class="seg" id="lvlSeg"></div>
       </div>
       <div class="grid g3" id="projects"></div>
+      <div id="projectsMore"></div>
     </div>
   </section>
 
@@ -820,7 +824,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   <section class="view" id="v-pro" role="tabpanel" hidden>
     <div class="panel">
       <div class="panel-head">
-        <div><h2>Go Pro</h2><p class="muted">The roadmap, playbooks and resources stay free. Pro is for getting hired faster: fresh roles that fit you, feedback on your resume and answers, and proof you can share.</p></div>
+        <div><h2>Go Pro</h2><p class="muted">The playbooks are open to everyone, and a free login opens the full roadmap, resources and projects. Pro is for getting hired faster: fresh roles that fit you, feedback on your resume and answers, and proof you can share.</p></div>
         <div class="seg" id="curSeg"></div>
       </div>
       <div class="grid g3" id="pricing"></div>
@@ -898,7 +902,9 @@ const CONFIG = {
   freeReferralAsks: 1, proReferralAsks: 5,   // the database also caps everyone at 5 asks per 30 days
   wizardSurprise: 'A shout-out on the Wall of Wizards, a year of Pro on us, and a personal thank-you from the team. Check your inbox.',
   // Free limits
-  freeJobs: 3, freeMockPerDay: 2, freeProjects: 1
+  freeJobs: 3, freeMockPerDay: 2, freeProjects: 1,
+  // How many roadmap steps, Learn resources and Build projects visitors see before logging in (login is free)
+  previewItems: 3
 };
 
 /* Keywords the job matcher looks for, in job descriptions and resumes. [label, regex, group]
@@ -1495,6 +1501,21 @@ function renderStats() {
 }
 
 /* =========================================================
+   LOGIN PREVIEW
+   Logged-out visitors see the first few roadmap steps, resources and projects. A free login opens the rest.
+   This runs in the browser, so the full lists are still in the page source.
+   ========================================================= */
+// A saved session means a returning member: show everything while it's being checked, so the page doesn't flicker
+const savedSession = () => { try { return !!localStorage.getItem(`sb-${new URL(CONFIG.supabaseUrl).hostname.split('.')[0]}-auth-token`); } catch { return false; } };
+// Everything is open when login isn't set up or can't load, so nobody is asked for a login they can't do
+const canSeeAll = () => !authOn() || !!auth.failed || !!auth.user || isPro() || (!auth.ready && savedSession());
+function loginMore(title, text) {
+  return el('div', {class:'login-more'}, el('b', {text:title}), el('p', {class:'muted', text}),
+    el('button', {class:'btn primary', type:'button', onclick:openAuth}, 'Log in free'));
+}
+function renderPreviews() { renderRoadmap(); renderResources(); renderProjects(); }
+
+/* =========================================================
    ROADMAP
    ========================================================= */
 function renderRoadmap() {
@@ -1502,7 +1523,11 @@ function renderRoadmap() {
   renderPlan();
   const box = $('#roadmap'); box.replaceChildren();
   const stages = ROADMAP[state.role].map((st, si) => ({st, si})).sort((a, b) => !!b.st.first - !!a.st.first);
+  const all = canSeeAll(); let left = all ? Infinity : CONFIG.previewItems;
+  $('#resetRoadmap').hidden = !all;
   stages.forEach(({st, si}, pos) => {
+    if (left <= 0) return;
+    const shown = st.items.slice(0, left); left -= shown.length;
     const key = `${state.role}.${si}`; const open = state.open[key] !== false;
     const doneN = st.items.filter((_, ii) => state.done[`${key}.${ii}`]).length;
     const bar = el('i'); bar.style.width = (100 * doneN / st.items.length) + '%';
@@ -1511,13 +1536,17 @@ function renderRoadmap() {
         el('span', {class:'round'}, svg(ICON.chev)),
         el('div', {}, el('div', {class:'muted small', text:`Stage ${pos + 1} · ${doneN}/${st.items.length} done`}), el('h3', {class:'h', text:st.t})),
         el('span', {class:'progress'}, bar)),
-      el('div', {class:'stage-body grid g2'}, st.items.map(([t, d], ii) => {
+      el('div', {class:'stage-body grid g2'}, shown.map(([t, d], ii) => {
         const k = `${key}.${ii}`; const cb = el('input', {type:'checkbox'}); cb.checked = !!state.done[k];
         cb.addEventListener('change', () => { if (cb.checked) state.done[k] = 1; else delete state.done[k]; save(); renderRoadmap(); renderStats(); renderPlan(); });
         return el('label', {class:'check' + (cb.checked ? ' done' : ''), 'data-k':k}, cb, el('div', {}, el('div', {class:'t', text:t}), el('div', {class:'d', text:d})));
       })));
     box.append(stage);
   });
+  if (!all) {
+    const total = stages.reduce((n, {st}) => n + st.items.length, 0);
+    box.append(loginMore(`Log in to see all ${total} steps`, `The full ${roleName(state.role)} path covers ${stages.map(({st}) => st.t).join(', ')}. It's free, and your progress saves to your account.`));
+  }
 }
 $('#resetRoadmap').addEventListener('click', () => {
   for (const k of Object.keys(state.done)) if (k.startsWith(state.role + '.')) delete state.done[k];
@@ -1570,6 +1599,9 @@ for (const b of document.querySelectorAll('#filterPop > button')) {
 $('#resSearch').addEventListener('input', renderResources);
 
 function renderResources() {
+  const all = canSeeAll();
+  $('#v-learn .controls').hidden = !all;   // search and filters only make sense on the full list
+  if (!all) { ui.resType = ui.resTopic = null; $('#resSearch').value = ''; }
   const af = $('#activeFilters'); af.replaceChildren();
   if (ui.resType) af.append(el('button', {class:'chip', onclick: () => { ui.resType = null; renderResources(); }}, 'Format: ' + ui.resType, svg(ICON.x)));
   if (ui.resTopic) af.append(el('button', {class:'chip', onclick: () => { ui.resTopic = null; renderResources(); }}, 'Topic: ' + ui.resTopic, svg(ICON.x)));
@@ -1583,29 +1615,35 @@ function renderResources() {
   const order = Object.keys(groups).sort((a, b) => groups[b].filter(forMe).length - groups[a].filter(forMe).length || a.localeCompare(b));
   const box = $('#resources');
   if (!order.length) return box.replaceChildren(el('div', {class:'white empty', text:'Nothing matches. Try another search or clear the filters.'}));
+  let left = all ? Infinity : CONFIG.previewItems;
   box.replaceChildren(...order.map(topic => {
+    if (left <= 0) return '';
     const sec = el('div', {class:'white', style:'margin-bottom:16px'});
-    const items = groups[topic].sort((a, b) => forMe(b) - forMe(a));
+    const items = groups[topic].sort((a, b) => forMe(b) - forMe(a)).slice(0, left); left -= items.length;
     sec.append(el('h3', {class:'h', style:'font-size:28px;margin-bottom:14px', text:topic}),
       el('div', {class:'grid g3'}, items.map(r => el('a', {class:'card', href:r[1], target:'_blank', rel:'noopener noreferrer', style:'text-decoration:none'},
         el('h3', {text:r[0]}), el('p', {class:'small muted', text:r[5]}),
         el('div', {class:'meta'}, el('span', {class:'chip blue', text:r[3]}), el('span', {class:'chip', text:'Free'}), forMe(r) && r[4].length ? el('span', {class:'chip sage', text:'For your role'}) : null)))));
     return sec;
   }));
+  if (!all) box.append(loginMore(`Log in to see all ${RES.length} resources`, 'Courses, videos, docs and practice sets, with search and filters by topic and format. Logging in is free.'));
 }
 
 /* =========================================================
    BUILD
    ========================================================= */
 function renderProjects() {
+  const all = canSeeAll();
+  $('#lvlSeg').hidden = !all; if (!all) ui.lvl = 'All';
   $('#lvlSeg').replaceChildren(...['All','Starter','Intermediate','Advanced'].map(l => el('button', {'aria-pressed': String(ui.lvl === l), onclick: () => { ui.lvl = l; renderProjects(); }}, l)));
   const lc = {Starter:'sun', Intermediate:'lav', Advanced:'rose'};
   const list = PJ.filter(p => ui.lvl === 'All' || p[1] === ui.lvl).sort((a, b) => b[2].includes(state.role) - a[2].includes(state.role));
-  $('#projects').replaceChildren(...list.map(p => el('div', {class:'card'},
+  $('#projects').replaceChildren(...(all ? list : list.slice(0, CONFIG.previewItems)).map(p => el('div', {class:'card'},
     el('div', {class:'pills'}, el('span', {class:'chip ' + lc[p[1]], text:p[1]}), p[2].includes(state.role) ? el('span', {class:'chip sage', text:'For your role'}) : null),
     el('h3', {text:p[0]}), el('p', {class:'small', text:p[3]}),
     el('p', {class:'small'}, el('b', {text:'Proves: '}), p[4]),
     el('div', {class:'meta', style:'margin-top:auto'}, svg(ICON.bars), p[5]))));
+  $('#projectsMore').replaceChildren(...(all ? [] : [loginMore(`Log in to see all ${PJ.length} projects`, 'Every project from starter to advanced, what it proves to a hiring manager and the stack to use. Logging in is free.')]));
 }
 
 /* =========================================================
@@ -1739,7 +1777,7 @@ const yearlySaving = p => Math.round(100 * (1 - priceNum(p.yearly) / (12 * price
 function renderPricing() {
   $('#curSeg').replaceChildren(...[['usd','USD'],['inr','INR']].map(([k, l]) => el('button', {'aria-pressed': String(ui.cur === k), onclick: () => { ui.cur = state.cur = k; save(); renderPro(); }}, l)));
   const p = CONFIG.prices[ui.cur];
-  const free = ['Roadmaps for 6 roles',`${PB.length} company playbooks`,'Curated free resources','Project ideas and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,'Resume vs job match score','Your top 3 jobs for your resume',`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
+  const free = ['Roadmaps for 6 roles (free login)',`${PB.length} company playbooks`,'Curated free resources (free login)','Project ideas (free login) and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,'Resume vs job match score','Your top 3 jobs for your resume',`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
   const pro = ['Every job ranked for your resume, with every skill gap and where to learn it','Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
   const card = (name, amt, per, list, btn, opts = {}) => el('div', {class:'price' + (opts.best ? ' best' : '')},
     opts.tag ? el('span', {class:'tagline', text:opts.tag}) : null,
@@ -2232,7 +2270,7 @@ const stepKey = s => `${s.role}.${s.si}.${s.ii}`;
 function flash(node) { if (!node) return; node.scrollIntoView({behavior:'smooth', block:'center'}); node.classList.add('flash'); setTimeout(() => node.classList.remove('flash'), 2400); }
 function goStep(s) {
   state.open[`${s.role}.${s.si}`] = true; go('roadmap', false); renderRoadmap();
-  setTimeout(() => flash(document.querySelector(`[data-k="${stepKey(s)}"]`)), 60);
+  setTimeout(() => flash(document.querySelector(`[data-k="${stepKey(s)}"]`) || $('#roadmap .login-more')), 60);
 }
 function goPlaybook(p) {
   ui.pbTag = 'All'; $('#pbSearch').value = p.topic; go('playbooks', false); renderPlaybooks();
@@ -2617,6 +2655,7 @@ async function pullProgress() {
 }
 async function onSession(session) {
   const prev = auth.user && auth.user.id; auth.user = session ? session.user : null;
+  if ((auth.user && auth.user.id) !== prev || !auth.user) renderPreviews();   // open or close the full lists right away
   if (auth.user && auth.user.id !== prev) await pullProgress();
   if (!auth.user) setSync('off');
   await loadProfile();
@@ -2637,7 +2676,7 @@ async function initAuth() {
     auth.ready = true; showView();
     await onSession(data.session);
     auth.sb.auth.onAuthStateChange((_e, s) => { onSession(s); });
-  } catch (e) { console.warn('Login unavailable:', e); auth.sb = null; auth.failed = true; }
+  } catch (e) { console.warn('Login unavailable:', e); auth.sb = null; auth.failed = true; renderPreviews(); }
   renderAuthBtn(); showView(); if (!auth.sb) loadReferrals();
   if (auth.note && !auth.user && !$('#authDlg').open) openAuth();
 }
@@ -2696,8 +2735,8 @@ function renderAuthDlg() {
     if (error) msg.textContent = 'Couldn\'t open Google: ' + error.message;
   };
   body.replaceChildren(
-    el('h3', {class:'h', id:'authTitle', text:'Save your progress'}),
-    el('p', {class:'muted', style:'margin:0', text:`Log in to keep your roadmap, tracker and Pro access on every device, and get your invite to ${CONFIG.clubName}.`}),
+    el('h3', {class:'h', id:'authTitle', text:'Log in or sign up free'}),
+    el('p', {class:'muted', style:'margin:0', text:`See every roadmap step, resource and project, keep your roadmap, tracker and Pro access on every device, and get your invite to ${CONFIG.clubName}.`}),
     ...(auth.google ? [el('button', {class:'btn dark', style:'justify-content:center', onclick: googleLogin}, 'Continue with Google'), el('div', {class:'or', text:'or'})] : []),
     form, msg,
     el('p', {class:'fine', style:'margin:0', text:'No password needed. We only use your email to sign you in and send your club invite.'}));
