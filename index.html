@@ -258,11 +258,22 @@ textarea.big:focus{border-color:var(--blue)}
 .sync-dot{width:8px;height:8px;border-radius:50%;background:#9aa0a6;display:inline-block}
 .sync-dot.ok{background:#5ad17a}.sync-dot.busy{background:var(--sun)}.sync-dot.err{background:#e5483d}
 .auth-btn .av img,.pf-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+/* Profile picture: the site's pastels drift behind the initial, or around the photo as a ring.
+   Two layers turn at different speeds so the colours mix; only transform animates, which keeps it cheap. */
+.flow{position:relative;isolation:isolate;overflow:hidden;--ring:3px}
+.flow:before,.flow:after{content:"";position:absolute;inset:-45%;z-index:-1;border-radius:50%;will-change:transform}
+.flow:before{background:conic-gradient(from 40deg,var(--lav),var(--rose),var(--sun),var(--sage),#a9c0fb,var(--lav-d),var(--lav));animation:flow 14s linear infinite}
+.flow:after{background:radial-gradient(circle at 32% 34%,var(--sun),transparent 34%),radial-gradient(circle at 68% 40%,var(--rose),transparent 32%),radial-gradient(circle at 48% 70%,#a9c0fb,transparent 34%);animation:flow 9s linear infinite reverse}
+.flow.has-photo{padding:var(--ring)}
+.flow.has-photo img{border:calc(var(--ring) * .6) solid #fff}
+.auth-btn .flow{--ring:2px}
+.pf-av.big.flow{--ring:6px;box-shadow:0 0 0 4px #fff,0 10px 26px rgba(17,17,17,.14)}
+@keyframes flow{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.flow:before,.flow:after{animation:none}}
 /* profile + onboarding */
 .pf-av{width:52px;height:52px;border-radius:50%;background:var(--lav);display:grid;place-items:center;font-family:var(--head);font-size:24px;flex:none;overflow:hidden}
 .pf-av.big{width:112px;height:112px;font-size:52px}
 .pf{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:18px;align-items:start}
-.pf-side .pf-av{background:var(--sun)}
 .pf-side{background:var(--lav);border-radius:28px;padding:26px;display:grid;gap:14px;justify-items:start}
 .pf-side h3.h{font-size:34px;overflow-wrap:anywhere}
 .pf-side .chip{background:rgba(255,255,255,.65)}
@@ -2744,9 +2755,12 @@ async function saveProfile(patch) {
 }
 function avatar(cls) {
   const p = prof.row || {}; const u = auth.user || {};
-  const box = el('span', {class:cls, 'aria-hidden':'true'}); const letter = (p.full_name || u.email || '?').trim()[0].toUpperCase();
+  const box = el('span', {class:cls + ' flow', 'aria-hidden':'true'}); const letter = (p.full_name || u.email || '?').trim()[0].toUpperCase();
   const src = safeUrl(p.avatar_url);
-  if (src) box.append(el('img', {src, alt:'', referrerpolicy:'no-referrer', onerror: () => { box.textContent = letter; }})); else box.textContent = letter;
+  if (src) {
+    box.classList.add('has-photo');
+    box.append(el('img', {src, alt:'', referrerpolicy:'no-referrer', onerror: () => { box.classList.remove('has-photo'); box.textContent = letter; }}));
+  } else box.textContent = letter;
   return box;
 }
 function choices(name, legend, options, value, cls = '') {
