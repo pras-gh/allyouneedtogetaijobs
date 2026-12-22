@@ -35,6 +35,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 - **Tracker:** application tracker with a funnel view and CSV export (stored in your browser only)
 - **Access control:** an Admin tab to give people Pro or beta features by email, see paying users, and run A/B tests with results. Payments switch Pro on and off automatically through a webhook.
 - **Go Pro ($9/month or $29/year, ₹399/month or ₹1,799/year in India):** a daily feed of real AI jobs (India and remote) with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
+- **Pricing cards:** Free and Pro (monthly, with a yearly option) are listed in `renderPricing()` in `index.html`. Lines that aren't live yet carry a "Coming soon" tag: video courses, AI interview practice and saved jobs. Remove the `true` on a line when that feature ships.
 
 ## Turning on payments
 
