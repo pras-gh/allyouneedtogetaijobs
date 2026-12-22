@@ -879,6 +879,9 @@ const CONFIG = {
   // 'lemonsqueezy' checks license keys against Lemon Squeezy's public license API.
   // Anything else accepts keys listed in manualKeys (fine for a small first batch).
   licenseProvider: 'lemonsqueezy',
+  // Your Lemon Squeezy store ID (the number in Settings > Stores). Keys from any other store are refused,
+  // and while this is empty no Lemon Squeezy key unlocks Pro.
+  lemonSqueezyStoreId: '',
   manualKeys: [],
   // Where waitlist emails go: a Formspree, Tally or Google Apps Script endpoint that accepts a POST.
   waitlistEndpoint: '',
@@ -1736,7 +1739,7 @@ $('#clearBtn').addEventListener('click', () => {
    That is fine for a $9 product; move checks to a server if it grows.
    ========================================================= */
 const params = new URLSearchParams(location.search);
-const isPro = () => !!state.license || accessActive() || params.get('pro') === 'preview';
+const isPro = () => !!state.license || accessActive() || (access.admin && params.get('pro') === 'preview');   // ?pro=preview works for admins only
 const today = () => new Date().toISOString().slice(0, 10);
 Object.assign(ui, {cur: state.cur || (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Calcutta' || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Kolkata' ? 'inr' : 'usd'), proTab:'foryou', mockIdx:-1, mockResult:null, resumeResult:null, pjOpen:0});
 state.skills ||= []; state.rubric ||= {}; state.mock ||= {day:'', n:0, scores:[]};
@@ -1797,10 +1800,10 @@ $('#licForm').addEventListener('submit', async e => {
   if (!key) return;
   msg.textContent = 'Checking…';
   let ok = CONFIG.manualKeys.includes(key);
-  if (!ok && CONFIG.licenseProvider === 'lemonsqueezy') {
+  if (!ok && CONFIG.licenseProvider === 'lemonsqueezy' && CONFIG.lemonSqueezyStoreId) {
     try {
       const r = await fetch('https://api.lemonsqueezy.com/v1/licenses/validate', {method:'POST', headers:{Accept:'application/json'}, body: new URLSearchParams({license_key:key})});
-      const j = await r.json(); ok = !!j.valid;
+      const j = await r.json(); ok = !!j.valid && String(j.meta && j.meta.store_id) === String(CONFIG.lemonSqueezyStoreId);
     } catch { msg.textContent = 'Couldn\'t reach the license server. Check your connection and try again.'; return; }
   }
   if (ok) { state.license = key; save(); renderAll(); toast('Pro unlocked'); }
@@ -2422,8 +2425,11 @@ function scoreAnswer(q, text) {
 }
 function featMock() {
   const pool = QB.filter(q => q[0] === 'all' || q[0] === state.role);
-  if (ui.mockIdx < 0 || ui.mockIdx >= pool.length) ui.mockIdx = Math.floor(Math.random() * pool.length);
-  const q = pool[ui.mockIdx];
+  if (ui.mockIdx < 0 || ui.mockIdx >= pool.length) {
+    const next = pool.map((_, i) => i).filter(i => pool[i] !== ui.mockLast);   // never the same question twice in a row
+    ui.mockIdx = next[Math.floor(Math.random() * next.length)];
+  }
+  const q = ui.mockLast = pool[ui.mockIdx];
   if (state.mock.day !== today()) { state.mock.day = today(); state.mock.n = 0; save(); }
   const left = CONFIG.freeMockPerDay - state.mock.n;
   const ta = el('textarea', {class:'big', style:'min-height:150px', placeholder:'Type your answer as you would say it.', 'aria-label':'Your answer'});
@@ -2460,9 +2466,25 @@ function featMock() {
 }
 
 /* ---- feature: proof projects ---- */
-function badgeSvg(project, name) {
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="#d3e0bd"/><rect x="40" y="40" width="1120" height="550" rx="48" fill="#fff"/><text x="100" y="150" font-family="Anton,Impact,sans-serif" font-size="44" fill="#111">AI JOBS · PROOF OF WORK</text><text x="100" y="270" font-family="Arial,sans-serif" font-weight="700" font-size="60" fill="#111">${esc(project.slice(0, 34))}</text><text x="100" y="340" font-family="Arial,sans-serif" font-size="34" fill="#555">Built by ${esc(name.slice(0, 40))}</text><text x="100" y="420" font-family="Arial,sans-serif" font-size="28" fill="#3f9d5b">✓ Passed all ${RUBRIC.length} proof checks · ${today()}</text><circle cx="1010" cy="430" r="90" fill="#c9b8ec"/><text x="1010" y="452" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="64" fill="#111">PRO</text></svg>`;
+// A 1200x630 PNG, because LinkedIn and most social sites don't take SVG images
+async function badgePng(project, name) {
+  await Promise.all([document.fonts.load('44px Anton'), document.fonts.load('700 60px "Fira Sans"')]).catch(() => {});
+  const c = el('canvas', {width:1200, height:630}); const g = c.getContext('2d');
+  const text = (t, x, y, size, color, font = '"Fira Sans",Arial,sans-serif', weight = '400') => {
+    const set = () => { g.font = `${weight} ${size}px ${font}`; };
+    for (set(); g.measureText(t).width > 1000 && size > 20; size -= 2) set();   // shrink long names to fit
+    set(); g.fillStyle = color; g.fillText(t, x, y);
+  };
+  const head = 'Anton,Impact,sans-serif';
+  g.fillStyle = '#d3e0bd'; g.fillRect(0, 0, 1200, 630);
+  g.fillStyle = '#fff'; g.beginPath(); g.roundRect(40, 40, 1120, 550, 48); g.fill();
+  text('AI JOBS · PROOF OF WORK', 100, 150, 44, '#111', head);
+  text(project, 100, 270, 60, '#111', undefined, '700');
+  text('Built by ' + name.slice(0, 40), 100, 340, 34, '#555');
+  text(`✓ Passed all ${RUBRIC.length} proof checks · ${today()}`, 100, 420, 28, '#3f9d5b');
+  g.fillStyle = '#c9b8ec'; g.beginPath(); g.arc(1010, 430, 90, 0, Math.PI * 2); g.fill();
+  g.textAlign = 'center'; text('PRO', 1010, 452, 64, '#111', head);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no image')), 'image/png'));
 }
 function featProjects() {
   const list = PJ.filter(p => p[2].includes(state.role));
@@ -2480,10 +2502,12 @@ function featProjects() {
       })),
       n === RUBRIC.length ? el('div', {class:'grid', style:'gap:8px;margin-top:6px'}, el('div', {class:'row'}, name, repo),
         el('div', {class:'row'},
-          el('button', {class:'btn dark sm', onclick: () => {
+          el('button', {class:'btn dark sm', onclick: async () => {
             state.myName = name.value.trim(); state.links = {...(state.links || {}), [key]: repo.value.trim()}; save();
-            const url = URL.createObjectURL(new Blob([badgeSvg(p[0], state.myName || 'me')], {type:'image/svg+xml'}));
-            el('a', {href:url, download:'proof-badge.svg'}).click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+            try {
+              const url = URL.createObjectURL(await badgePng(p[0], state.myName || 'me'));
+              el('a', {href:url, download:'proof-badge.png'}).click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (e) { console.warn('Badge failed:', e); toast('Couldn\'t make the badge. Please try again.'); }
           }}, 'Download proof badge'),
           el('button', {class:'btn sm', onclick: () => {
             const link = safeUrl(repo.value.trim()); if (!link) return toast('Add the project link first');
