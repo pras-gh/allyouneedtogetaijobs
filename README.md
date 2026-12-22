@@ -46,7 +46,9 @@ Everything Pro is configured in the `CONFIG` block at the top of the script in `
 3. Waitlist: once accounts are connected (see below), sign-ups are saved in Supabase (`public.waitlist`) and listed in **Admin → Waitlist**, with a CSV download. If you'd rather use a Formspree or Tally form, paste its endpoint into `CONFIG.waitlistEndpoint`. If neither is set up, the waitlist form stays hidden.
 4. Community: paste your Discord, WhatsApp or Slack invite into `CONFIG.communityUrl`. Only Pro users see it.
 
-To preview everything as a Pro user, open `index.html?pro=preview`.
+License keys only work once your Lemon Squeezy store ID is in `CONFIG.lemonSqueezyStoreId`. Keys from any other store are refused.
+
+To preview everything as a Pro user, log in as an admin (see [Access](#access-paid-users-granted-pro-beta-testers-and-ab-tests)) and add `?pro=preview` to the address.
 
 Pro checks run in the browser, so a determined user can get around them. That's fine for testing demand. Move the checks to a small server before the paid features grow.
 
