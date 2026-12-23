@@ -43,7 +43,7 @@ Everything Pro is configured in the `CONFIG` block at the top of the script in `
 
 1. **Rupee plans (Razorpay):** follow [Razorpay setup](#razorpay-setup) below. **Dollar plans:** create monthly and yearly subscription products in Lemon Squeezy (or Gumroad) and paste the checkout links into `CONFIG.checkout.usd`. Until a plan is set up, its buy button sends people to the waitlist.
 2. Licenses: with Lemon Squeezy, turn on license keys for both products. The site checks keys against Lemon Squeezy's public license API. For other providers, put keys you issue into `CONFIG.manualKeys`.
-3. Waitlist: once accounts are connected (see below), sign-ups are saved in Supabase (`public.waitlist`) and listed in **Admin → Waitlist**, with a CSV download. If you'd rather use a Formspree or Tally form, paste its endpoint into `CONFIG.waitlistEndpoint`. If neither is set up, the waitlist form stays hidden.
+3. Waitlist: once accounts are connected (see below), sign-ups are saved in Supabase (`public.waitlist`) and listed in **Admin → Waitlist**, with a CSV download. If you'd rather use a Formspree or Tally form, paste its endpoint into `CONFIG.waitlistEndpoint`. If neither is set up, the waitlist form stays hidden. To send people straight to the form, share `/?join=poster#pro`; the word after `join=` is saved as the sign-up's source (`link-poster`), so use a different word for each place you share it.
 4. Community: paste your Discord, WhatsApp or Slack invite into `CONFIG.communityUrl`. Only Pro users see it.
 
 License keys only work once your Lemon Squeezy store ID is in `CONFIG.lemonSqueezyStoreId`. Keys from any other store are refused.

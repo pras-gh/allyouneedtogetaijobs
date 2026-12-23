@@ -1903,7 +1903,7 @@ async function joinWaitlist(email, source = 'site') {
 $('#wlForm').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = $('#wlMsg'); const btn = e.target.querySelector('button'); btn.disabled = true; msg.textContent = 'Adding you…';
-  const r = await joinWaitlist($('#wlEmail').value, 'pro-waitlist'); btn.disabled = false;
+  const r = await joinWaitlist($('#wlEmail').value, joinFrom ? 'link-' + joinFrom : 'pro-waitlist'); btn.disabled = false;
   if (!r.ok) return msg.textContent = r.msg;
   msg.textContent = r.again ? 'You\'re already on the list. We\'ll be in touch soon.' : 'You\'re on the list! Watch your inbox for early-bird pricing.';
   e.target.reset(); track('join_waitlist');
@@ -3512,7 +3512,9 @@ async function renderAdmin() {
    BOOT
    ========================================================= */
 function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); if (state.tab === 'profile') renderLearning(); }
-const startTab = hashTab(); if (startTab) state.tab = startTab;
+// Shared links like /?join=poster#pro open the waitlist form itself. The word after join= is saved as where the sign-up came from.
+const joinFrom = params.has('join') && waitlistOn() ? (params.get('join').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || 'link') : '';
+const startTab = joinFrom ? 'pro' : hashTab(); if (startTab) state.tab = startTab;
 if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
 const jump = tab => go(tab);
@@ -3532,7 +3534,14 @@ document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click',
 })();
 $('#waitlist').hidden = !waitlistOn();
 renderTabs(); showView(); renderAll(); initAuth(); loadJobs();
-if (startTab) requestAnimationFrame(() => document.querySelector('main').scrollIntoView({block:'start'}));
+if (joinFrom) {
+  // Prices and job cards above the form change height while they load, so keep it in place until the visitor does something
+  const toForm = () => $('#waitlist').scrollIntoView({block:'center', behavior:'instant'});
+  const watch = new ResizeObserver(toForm), stop = () => watch.disconnect();
+  requestAnimationFrame(toForm); watch.observe(document.querySelector('main'));
+  for (const e of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(e, stop, {once:true, passive:true});
+  setTimeout(stop, 4000);
+} else if (startTab) requestAnimationFrame(() => document.querySelector('main').scrollIntoView({block:'start'}));
 async function loadJobs() {
   try {
     const r = await fetch('jobs.json', {cache:'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status);
