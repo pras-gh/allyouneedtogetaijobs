@@ -3334,14 +3334,16 @@ const yearlySaving = p => Math.round(100 * (1 - priceNum(p.yearly) / (12 * price
 function renderPricing() {
   $('#curSeg').replaceChildren(...[['usd','USD'],['inr','INR']].map(([k, l]) => el('button', {'aria-pressed': String(ui.cur === k), onclick: () => { ui.cur = state.cur = k; save(); renderPro(); }}, l)));
   const p = CONFIG.prices[ui.cur];
-  const free = ['Roadmaps for 6 roles (free login)',`${PB.length} company playbooks`,'Curated free resources (free login)','Project ideas (free login) and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,'Resume vs job match score','Your top 3 jobs for your resume',`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score',`${CONFIG.freePractice} interview practice problems`];
-  const pro = ['Exclusive: enter bounties to win prizes and meet hiring teams','Every job ranked for your resume, with every skill gap and where to learn it','Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Every interview practice problem, including the top questions to expect','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
+  const free = ['Roadmaps for 6 roles (free login)',`${PB.length} company playbooks`,'Curated free resources (free login)','Project ideas (free login) and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,'Resume vs job match score','Your top 3 jobs for your resume',`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
+  const pro = ['Exclusive: enter bounties to win prizes and meet hiring teams','Every job ranked for your resume, with every skill gap and where to learn it','Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
   const card = (name, amt, per, list, btn, opts = {}) => el('div', {class:'price' + (opts.best ? ' best' : '')},
     opts.tag ? el('span', {class:'tagline', text:opts.tag}) : null,
     el('div', {class:'co muted small', style:'text-transform:uppercase;letter-spacing:.08em', text:name}),
     el('div', {class:'amt'}, amt, el('small', {text:per})),
     el('ul', {}, list.map(([t, no]) => el('li', {class: no ? 'no' : '', text:t}))),
     btn);
+  free.push(`${CONFIG.freePractice} interview practice problems`);
+  pro.splice(-1, 0, 'Every interview practice problem, including the top questions to expect');
   $('#pricing').replaceChildren(
     card('Free', CONFIG.prices[ui.cur].symbol + '0', 'forever', free.map(t => [t]), el('button', {class:'btn', onclick: () => { state.tab = 'roadmap'; save(); renderTabs(); showView(); window.scrollTo({top:0, behavior:'smooth'}); }}, 'Start free')),
     card('Pro monthly', p.monthly, '/ month', pro.map(t => [t]), el('button', {class:'btn primary', onclick: () => buy('monthly')}, isPro() ? 'You have Pro' : `Get Pro for ${p.monthly}`), {best:true, tag:'Most popular'}),
