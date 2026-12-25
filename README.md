@@ -6,7 +6,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 
 ## What's inside
 
-- **Role picker:** AI engineer, ML engineer, AI product manager, forward-deployed / solutions engineer, AI consultant, data / AI analyst
+- **Role first:** visitors tap the job they want (AI engineer, ML engineer, AI product manager, forward-deployed / solutions engineer, AI consultant, data / AI analyst). The welcome page then becomes their own page: next step, progress, and one tap to learn, build, practise or apply. Playbooks, Learn and Build show only what's picked for that role, with **Show all** next to it. The role can be changed from the header on any page and is remembered on the next visit
 - **Roadmap:** four stages per role, with checkboxes and saved progress
 - **Playbooks:** learn from the builders, with primary sources and what to take away from each:
   - Anthropic's context engineering
@@ -118,7 +118,7 @@ Everyone who logs in has a profile: name, photo, current status, target role, ex
 
 The account window and the profile page also show **My learning**: roadmaps in progress with the next step, completed ones, and the learning plan. It reads the ticks on the Roadmap tab, so it works even before the `profiles` table exists.
 
-The target role also picks the roadmap people see. That mapping is `TARGET_ROADMAP` in `index.html`.
+The target role also arranges the site for that job, and onboarding starts with the role already picked on the site, if there is one. That mapping is `TARGET_ROADMAP` in `index.html`.
 
 ## Access: paid users, granted Pro, beta testers and A/B tests
 
