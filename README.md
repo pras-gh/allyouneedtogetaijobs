@@ -6,7 +6,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 
 ## What's inside
 
-- **Role picker:** AI engineer, ML engineer, AI product manager, forward-deployed / solutions engineer, AI consultant, data / AI analyst
+- **Role first:** visitors tap the job they want (AI engineer, ML engineer, AI product manager, forward-deployed / solutions engineer, AI consultant, data / AI analyst). Home then takes them to their own page: next step, progress, and one tap to learn, build, practise or apply. Playbooks, Learn and Build show only what's picked for that role, with **Show all** next to it. The role can be changed from the header on any page and is remembered on the next visit. The logo and the **Home** tab always open the welcome page
 - **Roadmap:** four stages per role, with checkboxes and saved progress
 - **Playbooks:** learn from the builders, with primary sources and what to take away from each:
   - Anthropic's context engineering
@@ -24,14 +24,17 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
   - Anthropic's Model Context Protocol (MCP)
   - Meta's open-weight Llama models
   - Google's Gemini long context and multimodal
+- **Concept diagrams:** at the top of Learn, open to everyone without a login. One for every playbook, every role and the other ideas taught in the roadmaps (LLM basics, fine-tuning, guardrails, SQL, A/B testing and more), sorted by topic. Each is stepped through box by box with an example and a common mistake. Playbooks and roadmap steps have a **See the diagram** link, and the Roadmap has **See this job as a diagram**. Picking a role diagram also switches the site to that role
 - **Learn:** curated free resources by topic, with search and a format / topic filter
 - **Data analytics:** the Data / AI analyst path opens with an 8-week beginner start (Excel, SQL, Power BI or Tableau, Python, pandas, notebooks, GitHub), backed by free courses, tools and practice datasets in Learn. The links come from Abhisek Sahu's [Free Data Analytics Tools Guide](https://amsterdamdataletter.substack.com/p/877)
 - **Build:** portfolio projects from starter to advanced, each listing what it proves
+- **Free login for the full lists:** logged-out visitors see the first 7 roadmap steps, 7 Learn resources and 7 Build projects for their role (`CONFIG.previewItems`), then a **Log in free** card. Logging in opens everything. If accounts aren't set up, or the login service can't load, everything stays open. The check runs in the browser, so the full lists are still in the page source.
 - **Apply:** job boards (global + India), resume and portfolio checklists, outreach templates with one-click copy
-- **Interview:** typical rounds per role and a randomised question drill with answers
+- **Interview practice:** problems by concept (RAG, LLM internals, evals, agents, systems coding, SQL, system design) with a solution workboard that runs Python, NumPy and SQL in the browser and has a whiteboard for design questions. Also a searchable list of questions asked in interviews, a ranking, and the rounds and question drill per role. See [Interview practice](#interview-practice)
 - **Resume vs job match:** upload a resume (PDF, Word or text, read in the browser and never uploaded) and score it against any job in the feed or a pasted job description. It shows the match %, the keywords found and missing (grouped, with the ones the job stresses most marked), and fixes such as metrics, section headings, links and years. Free users see the score and the top 3 missing keywords; Pro sees everything. Every job card has a **Check my match** button.
 - **Jobs for you:** with a resume uploaded, every job in the feed is ranked by match. Jobs without a description get their skills from the job title (`TITLE_HINTS`) and are marked as estimates. A "Learn these next" box lists the skills missing across your top 30 jobs. Each missing skill links to where to learn it on the site (your roadmap step, a company playbook or a free resource, set in `SKILL_LEARN`), and **Add to my plan** puts it in **My learning plan** at the top of the Roadmap, which syncs with login. Free users see their top 3 jobs and 3 gaps; Pro sees all.
 - **Referral Wizards:** people working at companies put up a card saying who they'd refer, and job seekers ask them for a referral. Wizards earn karma, level up from Apprentice to Archmage, and unlock a mystery surprise with their first referral. Emails are never shown publicly.
+- **Bounties (Pro only):** challenges with a prize, posted from the Admin tab. Pro members enter, you pick winners, and a bounty can have a job attached.
 - **Tracker:** application tracker with a funnel view and CSV export (stored in your browser only)
 - **Access control:** an Admin tab to give people Pro or beta features by email, see paying users, and run A/B tests with results. Payments switch Pro on and off automatically through a webhook.
 - **Go Pro ($9/month or $29/year, ₹399/month or ₹1,799/year in India):** a daily feed of real AI jobs (India and remote) with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
@@ -40,14 +43,43 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 
 Everything Pro is configured in the `CONFIG` block at the top of the script in `index.html`:
 
-1. Create two subscription products (monthly and yearly) in Lemon Squeezy (or Gumroad, or Razorpay payment pages for India) and paste the checkout links into `CONFIG.checkout`. Until you do, the buy buttons send people to the waitlist.
+1. **Rupee plans (Razorpay):** follow [Razorpay setup](#razorpay-setup) below. **Dollar plans:** create monthly and yearly subscription products in Lemon Squeezy (or Gumroad) and paste the checkout links into `CONFIG.checkout.usd`. Until a plan is set up, its buy button sends people to the waitlist.
 2. Licenses: with Lemon Squeezy, turn on license keys for both products. The site checks keys against Lemon Squeezy's public license API. For other providers, put keys you issue into `CONFIG.manualKeys`.
 3. Waitlist: once accounts are connected (see below), sign-ups are saved in Supabase (`public.waitlist`) and listed in **Admin → Waitlist**, with a CSV download. If you'd rather use a Formspree or Tally form, paste its endpoint into `CONFIG.waitlistEndpoint`. If neither is set up, the waitlist form stays hidden.
 4. Community: paste your Discord, WhatsApp or Slack invite into `CONFIG.communityUrl`. Only Pro users see it.
 
-To preview everything as a Pro user, open `index.html?pro=preview`.
+License keys only work once your Lemon Squeezy store ID is in `CONFIG.lemonSqueezyStoreId`. Keys from any other store are refused.
+
+To preview everything as a Pro user, log in as an admin (see [Access](#access-paid-users-granted-pro-beta-testers-and-ab-tests)) and add `?pro=preview` to the address.
 
 Pro checks run in the browser, so a determined user can get around them. That's fine for testing demand. Move the checks to a small server before the paid features grow.
+
+### Razorpay setup
+
+People pay in Razorpay's own window on the site. Two Supabase functions do the rest: `razorpay-checkout` starts and cancels subscriptions, and `payments-webhook` turns Pro on and off. Do everything once in Razorpay's **Test mode**, then again in **Live mode**.
+
+1. **Plans.** In Razorpay, open **Subscriptions → Plans** and create two: ₹399 every 1 month, and ₹1,799 every 1 year. Copy both plan IDs (`plan_...`). If Subscriptions isn't enabled on your account, turn it on or ask Razorpay support.
+2. **API keys.** In **Account & Settings → API Keys**, generate a key ID and secret.
+3. **Functions.** From this repo, run:
+   ```
+   npx supabase login
+   npx supabase functions deploy razorpay-checkout payments-webhook --use-api --remote=fadlmxxoqltvfmauvluj
+   ```
+4. **Secrets.** In Supabase, open **Edge Functions → Secrets** and add these. They belong only there, never in this repo or a chat.
+
+   | Name | Value |
+   | --- | --- |
+   | `RAZORPAY_KEY_ID` | the key ID |
+   | `RAZORPAY_KEY_SECRET` | the key secret |
+   | `RAZORPAY_PLAN_MONTHLY` | the ₹399 plan ID |
+   | `RAZORPAY_PLAN_YEARLY` | the ₹1,799 plan ID |
+   | `RAZORPAY_WEBHOOK_SECRET` | a long random string you make up |
+
+5. **Webhook.** In Razorpay's webhook settings, add `https://fadlmxxoqltvfmauvluj.supabase.co/functions/v1/payments-webhook` with the same webhook secret. Select `subscription.activated`, `subscription.charged`, `subscription.resumed`, `subscription.cancelled`, `subscription.completed`, `subscription.halted`, `subscription.paused` and `refund.processed`.
+6. **Test.** With test keys, only people in `public.admins` can check out, and everyone else still gets the waitlist. Log in as an admin, switch prices to INR, buy with a [Razorpay test card](https://razorpay.com/docs/payments/subscriptions/test), and check that Pro turns on. Then try **Account → Cancel renewal**.
+7. **Go live.** Replace the four Razorpay values with the live key and live plan IDs, and add the webhook again in Live mode. Checkout opens to everyone right away. Remove your own test purchase in the **Admin** tab before you buy for real.
+
+Good to know: cancelling stops future charges and keeps Pro until the paid period ends. If a renewal fails, Pro stays on for 4 extra days while Razorpay retries. A full refund ends Pro, but it doesn't stop the subscription, so cancel that in Razorpay too. One-off payment links don't turn Pro on. Use **Admin → Give someone access** for those.
 
 ## Deploy
 
@@ -86,7 +118,7 @@ Everyone who logs in has a profile: name, photo, current status, target role, ex
 
 The account window and the profile page also show **My learning**: roadmaps in progress with the next step, completed ones, and the learning plan. It reads the ticks on the Roadmap tab, so it works even before the `profiles` table exists.
 
-The target role also picks the roadmap people see. That mapping is `TARGET_ROADMAP` in `index.html`.
+The target role also arranges the site for that job, and onboarding starts with the role already picked on the site, if there is one. That mapping is `TARGET_ROADMAP` in `index.html`.
 
 ## Access: paid users, granted Pro, beta testers and A/B tests
 
@@ -96,14 +128,14 @@ Needs accounts (see above). Run the latest [`supabase/schema.sql`](supabase/sche
 2. **Paid users get Pro automatically.** Deploy the webhook in [`supabase/functions/payments-webhook`](supabase/functions/payments-webhook/index.ts):
    ```
    supabase functions deploy payments-webhook --no-verify-jwt
-   supabase secrets set LEMONSQUEEZY_SIGNING_SECRET=...   # and/or RAZORPAY_WEBHOOK_SECRET=...
+   supabase secrets set LEMONSQUEEZY_SIGNING_SECRET=...
    ```
    Then add `https://<project>.supabase.co/functions/v1/payments-webhook` as a webhook in the provider:
    - In Lemon Squeezy, use the same signing secret and select the `subscription_*` and `order_refunded` events.
-   - In Razorpay, select `subscription.*`, `payment.captured` and `refund.processed`.
+   - For Razorpay, follow [Razorpay setup](#razorpay-setup).
 
    The function checks the signature and writes the buyer's row in `entitlements`. Renewals keep Pro on. A cancellation keeps it until the paid period ends. Expiry or a refund turns it off.
-   The site asks people to log in before checkout and passes their email to Lemon Squeezy, so Pro turns on for the right account. For Razorpay, add the buyer's email to the payment link or subscription `notes.email`.
+   The site asks people to log in before checkout and passes their email to Lemon Squeezy, so Pro turns on for the right account. Razorpay subscriptions carry the same email in their notes.
 3. **Give access by hand.** In **Admin → Give someone access**, paste emails (one or many). Choose Pro, Pro plus beta features, or only beta flags or a forced test variant, with an optional end date. It works before they sign up. The list shows who paid, who was granted access and who is testing, and lets you remove Pro or clear flags.
 4. **Beta features.** Wrap anything in an element with `data-flag="name"` and only people with that flag see it. In code, use `hasFlag('name')`.
 5. **A/B tests.** In **Admin → A/B tests**, start a test with a key, 2 to 4 variants and a % of signed-in users.
@@ -128,6 +160,40 @@ The **Referrals** tab has three parts:
 **Setting the surprise.** `CONFIG.wizardSurprise` is the text a wizard sees after their first referral. It promises a shout-out, a year of Pro and a thank-you by default. Change it to whatever you will actually send. To see who has earned it, query `referral_requests` where `status = 'referred'` in Supabase.
 
 **Getting told about new asks.** Wizards see a "new asks" note when they log in. To email them as asks arrive, add a Supabase **Database Webhook** on inserts into `referral_requests` that calls your email tool (Resend, Zapier or Make).
+
+## Bounties
+
+Everyone can read the **Bounties** tab. Only people with Pro on their account can enter, once per bounty, and they can edit their entry until the deadline. The database checks Pro and the deadline, so the rule holds even if someone edits the page.
+
+**Turning it on.** Run the latest [`supabase/schema.sql`](supabase/schema.sql) again. It adds the `bounties` and `bounty_entries` tables. Until then the tab shows that no bounties are open.
+
+**Running one.** In **Admin → Bounties**, add the title, prize, challenge and last day. Add a company and role only if someone is really hiring. Entries appear under the bounty with the person's link, note and email. **Pick as winner** and **Mark as hired** show on the public page right away. The site doesn't send prizes or emails, so contact winners yourself.
+
+**Privacy.** The public page shows only the name and project link of people who won or got hired. If a role is attached, each person chooses whether you may share their entry and email with the company; the choice shows next to their entry.
+
+A Pro license key works on one browser and isn't tied to an account. To let that person enter bounties, give their email Pro in the Admin tab.
+
+## Interview practice
+
+The **Interview** tab has four parts: Problems, Questions asked, Ranking, and Rounds and drill.
+
+**Workboard.** Opening a problem loads the tool it needs from jsDelivr: [Pyodide](https://pyodide.org) for Python and NumPy, [sql.js](https://sql.js.org) for SQL, [CodeMirror](https://codemirror.net/5/) for the editor, [Excalidraw](https://excalidraw.com) for the whiteboard. Code runs in the visitor's browser and is never uploaded. Answers in progress stay on the device; which problems are solved syncs with login. Opened from a file (`file://`) the problems can't load, so use a local server such as `python3 -m http.server`.
+
+**Who can use it.** Anyone can open 3 problems or solutions for free (`CONFIG.freePractice` in `index.html`), with or without a login, and those stay open for them. The rest need Pro. Hints, solutions and the ranking come with each problem. Like the other limits on the site, this runs in the browser.
+
+The page doesn't show how many problems or questions there are, because the lists keep growing.
+
+**Top questions to expect.** The yellow box at the top lists up to 5 problems for the chosen role that were reported at two or more companies. It's worked out from the company links in the problems and in `practice/reported.mjs`, so it updates when you add reports.
+
+**Turning on the ranking.** Run the latest [`supabase/schema.sql`](supabase/schema.sql) again. Until then the tab says the ranking opens soon, and points are kept. People appear only after they pick a public name. Answers are checked in the browser, so someone determined could fake a solve: don't give prizes based on this ranking.
+
+**Adding a problem.** Problems live in `practice/problems-*.mjs`, and the fields are explained in [`practice/problems.mjs`](practice/problems.mjs). Write your own wording and data, and link to the report if you say a company asked it. Add its id and points to `practice_problems` in `supabase/schema.sql`, then run `node scripts/check-practice.mjs` (needs Python 3 with NumPy), which runs every solution against its tests.
+
+**Questions asked.** Three sources:
+
+- `practice/reported.mjs`: questions reported for a named company, each with a link. Added by hand.
+- `practice/rag-round.mjs`: the RAG round, with a written solution for each question. Opening a solution uses one of the 3 free questions. Model names and prices in it were checked in December 2026 and need a look now and then.
+- `questions.json`: questions from open-licensed lists on GitHub. `.github/workflows/questions.yml` runs `scripts/fetch-questions.mjs` every Monday, tags them by role and skill, and marks additions as New for two weeks. Only add a list whose license allows reuse.
 
 ## Contribute
 
@@ -156,6 +222,30 @@ One card in the Playbooks tab. `mono` is the 1 to 2 letter badge, `c` is its bac
  learn:['Concept one','Concept two','Concept three','Concept four'],
  links:[['Primary source title','https://company.com/blog/post'],['Docs or repo','https://github.com/company/repo']]},
 ```
+
+### `CONCEPTS`: a diagram
+
+The boxes and arrows are drawn for you. Pick a `shape`, then write one line per box: `[label, what happens, example, common mistake]`. A `|` in the label breaks the line.
+
+| Shape | Boxes | What it looks like |
+| :--- | :--- | :--- |
+| `line` | 6 | One step after another |
+| `loop` | 6 | Boxes 2 to 5 repeat, and box 3 leads out to box 6 |
+| `cycle` | 6 | The last box leads back to the first |
+| `fork` | 6 | Box 2 splits into 3 and 4, which meet again at 5 |
+| `join` | 6 | Boxes 1 and 2 both lead into 3 |
+| `back1`, `back2` | 7 | Box 4 goes on to 6, or through 5 back to box 2 (`back1`) or 3 (`back2`) |
+
+`g` is the topic it's listed under (one of `CV_GROUPS`), `steps` lists the titles of the roadmap steps that link to it, `pb` is the `topic` of a playbook to link to, and `lb` puts words on arrows, counted from 0 in the order of `CV_SHAPES`.
+
+```js
+{name:'Short name', g:'Data', shape:'line', title:'Diagram title', steps:['SQL fluency'], intro:'One line on the idea.', lb:{0:'yes'}, n:[
+  ['First|box','What happens here.','A concrete example.','What people get wrong.'],
+  // ...one line per box
+]},
+```
+
+For a layout of your own, leave out `shape` and give `nodes` and `edges` like the RAG diagram does.
 
 ### `PJ`: a portfolio project
 
