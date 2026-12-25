@@ -179,7 +179,7 @@ The **Interview** tab has four parts: Problems, Questions asked, Ranking, and Ro
 
 **Workboard.** Opening a problem loads the tool it needs from jsDelivr: [Pyodide](https://pyodide.org) for Python and NumPy, [sql.js](https://sql.js.org) for SQL, [CodeMirror](https://codemirror.net/5/) for the editor, [Excalidraw](https://excalidraw.com) for the whiteboard. Code runs in the visitor's browser and is never uploaded. Answers in progress stay on the device; which problems are solved syncs with login. Opened from a file (`file://`) the problems can't load, so use a local server such as `python3 -m http.server`.
 
-**Who can use it.** Anyone can open 3 problems for free (`CONFIG.freePractice` in `index.html`), with or without a login, and those stay open for them. The rest need Pro. Hints, solutions and the ranking come with each problem. Like the other limits on the site, this runs in the browser.
+**Who can use it.** Anyone can open 3 problems or solutions for free (`CONFIG.freePractice` in `index.html`), with or without a login, and those stay open for them. The rest need Pro. Hints, solutions and the ranking come with each problem. Like the other limits on the site, this runs in the browser.
 
 The page doesn't show how many problems or questions there are, because the lists keep growing.
 
@@ -189,9 +189,10 @@ The page doesn't show how many problems or questions there are, because the list
 
 **Adding a problem.** Problems live in `practice/problems-*.mjs`, and the fields are explained in [`practice/problems.mjs`](practice/problems.mjs). Write your own wording and data, and link to the report if you say a company asked it. Add its id and points to `practice_problems` in `supabase/schema.sql`, then run `node scripts/check-practice.mjs` (needs Python 3 with NumPy), which runs every solution against its tests.
 
-**Questions asked.** Two sources:
+**Questions asked.** Three sources:
 
 - `practice/reported.mjs`: questions reported for a named company, each with a link. Added by hand.
+- `practice/rag-round.mjs`: the RAG round, with a written solution for each question. Opening a solution uses one of the 3 free questions. Model names and prices in it were checked in December 2026 and need a look now and then.
 - `questions.json`: questions from open-licensed lists on GitHub. `.github/workflows/questions.yml` runs `scripts/fetch-questions.mjs` every Monday, tags them by role and skill, and marks additions as New for two weeks. Only add a list whose license allows reuse.
 
 ## Contribute

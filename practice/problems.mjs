@@ -22,6 +22,7 @@ import { SYSTEMS } from './problems-systems.mjs';
 import { SQL } from './problems-sql.mjs';
 import { DESIGN } from './problems-design.mjs';
 export { REPORTED } from './reported.mjs';
+export { RAG_ROUND } from './rag-round.mjs';
 
 export const PROBLEMS = [...PYTHON, ...SYSTEMS, ...SQL, ...DESIGN];
 export const POINTS = {Easy: 10, Medium: 20, Hard: 40};
