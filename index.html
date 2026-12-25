@@ -2291,7 +2291,7 @@ const OFF_NAV = ['profile'];   // sections with their own way in, so the tab row
 const LS = 'aijobs.v1';
 const state = Object.assign({role:'aie', tab:'home', done:{}, apps:[], open:{}, plan:[], pr:{}}, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => { localStorage.setItem(LS, JSON.stringify(state)); queueSync(); };
-const ui = {resType:null, resTopic:null, lvl:'All', board:'global', pbTag:'All', qRound:'All', qIdx:-1, showAns:false, concept:0, step:0, iv:'problems'};
+const ui = {resType:null, resTopic:null, lvl:'All', board:'global', pbTag:'All', qRound:'All', qTrail:{seen:[], at:-1}, showAns:false, concept:0, step:0, iv:'problems'};
 
 /* helpers */
 const $ = s => document.querySelector(s);
@@ -2368,7 +2368,7 @@ function showView() {
 // The one place that changes the role. Everything is already in the page, so it switches at once: nothing is fetched.
 function setRole(id) {
   Object.assign(state, {role:id, picked:Date.now()}); save();
-  Object.assign(ui, {all:{}, pbTag:'All', lvl:'All', qRound:'All', qIdx:-1, showAns:false});
+  Object.assign(ui, {all:{}, pbTag:'All', lvl:'All', qRound:'All', qTrail:{seen:[], at:-1}, showAns:false});
   if (CONCEPTS[ui.concept].role) { ui.concept = CONCEPTS.findIndex(c => c.role === id); ui.step = 0; }
   // Draw what's on screen first, then the other sections right after, so slow phones switch at once too
   showView(); renderRolePop(); renderStats(); (IN_VIEW[state.tab] || (() => {}))();
@@ -2734,7 +2734,17 @@ function renderApply() {
    INTERVIEW
    ========================================================= */
 function qPool() { return QB.filter(q => (q[0] === 'all' || q[0] === state.role) && (ui.qRound === 'All' || q[1] === ui.qRound)); }
-function nextQ() { const pool = qPool(); if (!pool.length) { ui.qIdx = -1; return; } let i; do { i = Math.floor(Math.random() * pool.length); } while (pool.length > 1 && i === ui.qIdx); ui.qIdx = i; ui.showAns = false; }
+// The questions seen so far, so people can go back. by: 1 = next (a new one at the end), -1 = previous.
+// trail = {seen: [{q: question, ...what they answered}], at: which one is showing}
+const newTrail = () => ({seen:[], at:-1});
+const trailNow = t => t.seen[t.at];
+function stepTrail(t, pool, by = 1) {
+  if (t.seen[t.at + by]) { t.at += by; return; }
+  if (by < 0) return;
+  const now = trailNow(t), fresh = pool.filter(q => !t.seen.some(x => x.q === q)), from = fresh.length ? fresh : pool.filter(q => !now || q !== now.q);
+  if (from.length) t.at = t.seen.push({q: from[Math.floor(Math.random() * from.length)]}) - 1;
+}
+function stepQ(by) { stepTrail(ui.qTrail, qPool(), by); ui.showAns = false; renderInterview(); }
 function renderInterview() {
   renderPractice();
   $('#roundsFor').textContent = `Typical rounds for ${roleName(state.role)} roles`;
@@ -2742,9 +2752,9 @@ function renderInterview() {
   $('#rounds').replaceChildren(...ROUNDS[state.role].map(([t, d], i) => { const c = el('div', {class:'card'}, el('div', {class:'muted small', text:'Round ' + (i + 1)}), el('h3', {text:t}), el('p', {class:'small muted', text:d})); c.style.background = colors[i]; c.style.borderColor = 'transparent'; return c; }));
   const rounds = ['All', ...new Set(QB.filter(q => q[0] === 'all' || q[0] === state.role).map(q => q[1]))];
   if (!rounds.includes(ui.qRound)) ui.qRound = 'All';
-  $('#qSeg').replaceChildren(...rounds.map(r => el('button', {'aria-pressed': String(ui.qRound === r), onclick: () => { ui.qRound = r; nextQ(); renderInterview(); }}, r)));
-  const pool = qPool(); if (ui.qIdx < 0 || ui.qIdx >= pool.length) nextQ();
-  const q = pool[ui.qIdx]; const card = $('#qcard');
+  $('#qSeg').replaceChildren(...rounds.map(r => el('button', {'aria-pressed': String(ui.qRound === r), onclick: () => { ui.qRound = r; ui.qTrail = newTrail(); ui.showAns = false; renderInterview(); }}, r)));
+  const pool = qPool(); if (!ui.qTrail.seen.length || ui.qTrail.seen.some(x => !pool.includes(x.q))) { ui.qTrail = newTrail(); ui.showAns = false; stepTrail(ui.qTrail, pool); }   // first visit, or another role
+  const q = (trailNow(ui.qTrail) || {}).q; const card = $('#qcard');
   if (!q) return card.replaceChildren(el('div', {class:'empty', text:'No questions here yet. Add some to QB and open a pull request.'}));
   card.replaceChildren(...[
     el('div', {class:'pills'}, el('span', {class:'chip lav', text:q[1]}), el('span', {class:'chip', text: q[0] === 'all' ? 'Any role' : roleName(q[0])})),
@@ -2752,7 +2762,8 @@ function renderInterview() {
     ui.showAns ? el('div', {class:'answer', text:q[3]}) : null,
     el('div', {style:'display:flex;gap:10px;flex-wrap:wrap;margin-top:auto'},
       el('button', {class:'btn ' + (ui.showAns ? '' : 'yellow'), onclick: () => { ui.showAns = !ui.showAns; renderInterview(); }}, ui.showAns ? 'Hide answer' : 'Reveal answer'),
-      el('button', {class:'btn primary', onclick: () => { nextQ(); renderInterview(); }}, 'Next question'))].filter(Boolean));
+      ui.qTrail.at > 0 ? el('button', {class:'btn', onclick: () => stepQ(-1)}, 'Previous') : null,
+      el('button', {class:'btn primary', onclick: () => stepQ(1)}, 'Next question'))].filter(Boolean));
 }
 
 /* =========================================================
@@ -2911,11 +2922,19 @@ function showSolution(id) {
   pr.open.has(id) ? pr.open.delete(id) : pr.open.add(id);
   renderPractice(); $(`[data-sol="${id}"]`).focus({preventScroll:true});
 }
+// Closes this solution and goes to the question before or after it. Its solution stays closed, so people answer first.
+function stepSolution(from, to) {
+  pr.open.delete(from); pr.max = Math.max(pr.max, pr.sols.indexOf(to) + 1); renderPractice();
+  const b = $(`[data-sol="${to}"]`); b.closest('.iq').scrollIntoView({block:'start'}); b.focus({preventScroll:true});
+}
 function renderAsked() {
   const sets = el('div', {class:'cv-pick', role:'group', 'aria-label':'Question set'}, ...[['','All questions'],['rag','RAG round with solutions']].map(([v, t]) => el('button', {type:'button', 'aria-pressed': String(pr.set === v), onclick: () => { pr.set = v; pr.max = 30; renderPractice(); }}, t)));
   const found = pr.asked.filter(x => (!pr.set || x.sol) && prMatches(x)); const all = canSeeAll(); const max = all ? pr.max : CONFIG.previewItems;
   const note = el('p', {class:'small muted', style:'margin:0 0 14px;max-width:900px'}, pr.set ? 'What to expect when the job is building RAG apps, from APIs and chunking to evals, cost and monitoring. Say your answer out loud first, then open the solution.' : 'Questions with a company name were reported by candidates or interview guides, with a link to the source.'
     + (pr.meta && !pr.set ? ` The rest come from open interview lists, checked every week (last on ${new Date(pr.meta.updated).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})}).` : ''));
+  pr.sols = found.slice(0, all ? undefined : max).map(x => x.sol ? x.sol.id : '');
+  const near = (id, by) => { let i = pr.sols.indexOf(id) + by; while (pr.sols[i] === '') i += by; return pr.sols[i]; };
+  const stepTo = (id, by) => near(id, by) ? el('button', {class:'btn sm' + (by > 0 ? ' primary' : ''), type:'button', onclick: () => stepSolution(id, near(id, by))}, by < 0 ? '← Previous' : 'Next question →') : null;
   const rows = found.slice(0, max).map(x => el('article', {class:'iq'},
     el('div', {}, el('h4', {text:x.q}), el('div', {class:'pills'},
       ...x.cos.map(c => el('button', {class:'chip lav', type:'button', style:'border:0;cursor:pointer', title:`Only ${c}`, onclick: () => { pr.co = c; renderPractice(); }}, c)),
@@ -2925,7 +2944,8 @@ function renderAsked() {
     el('div', {class:'iq-go'}, x.sol ? el('button', {class:'btn sm' + (pr.open.has(x.sol.id) ? '' : ' yellow'), type:'button', 'data-sol':x.sol.id, 'aria-expanded': String(pr.open.has(x.sol.id)), onclick: () => showSolution(x.sol.id)}, prLocked(x.sol.id) ? el('span', {class:'badge-pro', text:'PRO'}) : null, pr.open.has(x.sol.id) ? 'Hide solution' : 'Show solution') : null,
       x.id ? el('button', {class:'btn sm primary', type:'button', onclick: () => openProblem(x.id)}, 'Practise this') : null,
       safeUrl(x.url) ? extLink(x.url, x.src || 'Source') : null),
-    x.sol && pr.open.has(x.sol.id) ? el('div', {class:'iq-sol wb-read'}, ...richBlocks(x.sol.a), x.sol.code ? el('pre', {class:'code', tabindex:'0', text:x.sol.code}) : null) : null));
+    x.sol && pr.open.has(x.sol.id) ? el('div', {class:'iq-sol wb-read'}, ...richBlocks(x.sol.a), x.sol.code ? el('pre', {class:'code', tabindex:'0', text:x.sol.code}) : null,
+      el('div', {class:'row'}, stepTo(x.sol.id, -1), stepTo(x.sol.id, 1))) : null));
   $('#ivAsked').replaceChildren(...[sets, pr.set ? practicePlan() : null, note].filter(Boolean), ...(rows.length ? rows : [prEmpty('questions')]),
     ...(found.length <= max ? [] : all ? [el('button', {class:'btn', type:'button', onclick: () => { pr.max += 30; renderPractice(); }}, 'Show more')] : [loginMore('A free login opens every question, and new ones as they are added.')]));
 }
@@ -3024,7 +3044,7 @@ async function loadWhiteboard() {
 }
 
 /* ---- the solution workboard ---- */
-const wb = {p:null, tab:'problem', show:'read', busy:false, cm:null, root:null, tick:null};
+const wb = {p:null, ids:[], tab:'problem', show:'read', busy:false, cm:null, root:null, tick:null};
 const rich = t => t.split('`').map((s, i) => i % 2 ? el('code', {text:s}) : s);
 function richBlocks(text) {
   return text.trim().split(/\n\s*\n/).map(b => {
@@ -3041,6 +3061,8 @@ function sqlTable(t, max = 50) {
 function openProblem(id) {
   const p = pr.list.find(x => x.id === id); if (!p) return;
   if (prLocked(id)) { closeBoard(); $('#wbDlg').close(); return practiceWall(); }
+  // Keep the order people started with, even when solving a problem takes it out of a filtered list
+  if (!$('#wbDlg').open || !wb.ids.includes(id)) wb.ids = (pr.shown || []).includes(id) ? pr.shown : pr.list.map(x => x.id);
   closeBoard();
   if (!state.pr[id]) { state.pr[id] = {}; save(); }
   Object.assign(wb, {p, tab:'problem', show:'read', busy:false, tables:null, own:'', began:Date.now()});
@@ -3054,15 +3076,19 @@ function closeBoard() {
   if (wb.busy && wb.p.k !== 'design') stopRunner(wb.p.k, 'Closed');
   Object.assign(wb, {cm:null, root:null, tick:null, busy:false, p:null});
 }
+// Previous or Next problem. Nothing at either end of the list
+function stepButton(by, cls = 'btn sm') {
+  const id = wb.ids[wb.ids.indexOf(wb.p.id) + by];
+  return id ? el('button', {class:cls, type:'button', 'aria-label': by < 0 ? 'Previous problem' : 'Next problem', onclick: () => openProblem(id)}, by < 0 ? '← Previous' : 'Next →', prLocked(id) ? el('span', {class:'badge-pro', text:'PRO'}) : null) : null;
+}
 function drawBoard() {
-  const p = wb.p, ids = (pr.shown || []).includes(p.id) ? pr.shown : pr.list.map(x => x.id), i = ids.indexOf(p.id);
-  const step = (by, label, t) => el('button', {class:'btn sm', type:'button', 'aria-label':label, disabled: !ids[i + by], onclick: () => openProblem(ids[i + by])}, t);
+  const p = wb.p;
   const clock = el('span', {class:'wb-time', title:'Time on this problem'});
   const tick = () => { const s = Math.floor((Date.now() - wb.began) / 1000); clock.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
   tick(); wb.tick = setInterval(tick, 1000);
   $('#wbDlg').replaceChildren(
-    el('header', {class:'wb-head'}, el('button', {class:'btn sm', type:'button', onclick: () => $('#wbDlg').close()}, '← All problems'), el('h2', {id:'wbTitle', tabindex:'-1', style:'outline:0', text:p.t}), el('span', {class:'chip ' + LEVEL_CHIP[p.d], text:p.d}),
-      el('div', {class:'end'}, clock, step(-1, 'Previous problem', '‹'), step(1, 'Next problem', '›'))),
+    el('header', {class:'wb-head'}, el('button', {class:'btn sm', type:'button', onclick: () => $('#wbDlg').close()}, 'All problems'), el('h2', {id:'wbTitle', tabindex:'-1', style:'outline:0', text:p.t}), el('span', {class:'chip ' + LEVEL_CHIP[p.d], text:p.d}),
+      el('div', {class:'end'}, clock, stepButton(-1), stepButton(1))),
     el('div', {class:'wb-flip'}, el('div', {class:'seg', id:'wbFlip'})),
     el('div', {class:'wb-main', id:'wbMain'}, el('section', {class:'wb-pane', 'aria-label':'Problem'}, el('div', {class:'wb-tabs'}, el('div', {class:'seg', id:'wbTabs'})), el('div', {class:'wb-read', id:'wbRead', tabindex:'0'})), el('section', {class:'wb-pane', id:'wbWork', 'aria-label':'Your answer'})));
   drawFlip(); drawRead(); p.k === 'design' ? drawWhiteboard() : drawEditor();
@@ -3105,10 +3131,11 @@ function drawReview(box, p, more) {
   const d = wbDrafts[p.id] ||= {}; const ticks = d.checks ||= {}; const n = () => p.check.filter((_, i) => ticks[i]).length; const need = Math.ceil(p.check.length * .75);
   const msg = el('p', {class:'small', role:'status', style:'margin:12px 0 0'});
   const done = el('button', {class:'btn primary', type:'button', onclick: () => { state.pr[p.id] = {...state.pr[p.id], s: state.pr[p.id].s || today()}; save(); drawRead(); renderPractice(); }}, 'Mark as done');
-  const say = () => { const ok = !!(state.pr[p.id] || {}).s; done.hidden = ok || n() < need; msg.textContent = ok ? `Done. You covered ${n()} of ${p.check.length}.` : n() < need ? `${n()} of ${p.check.length} covered. Cover ${need} to mark it as done.` : `${n()} of ${p.check.length} covered. Nice work.`; };
+  const next = stepButton(1, 'btn primary');
+  const say = () => { const ok = !!(state.pr[p.id] || {}).s; if (next) next.hidden = !ok; done.hidden = ok || n() < need; msg.textContent = ok ? `Done. You covered ${n()} of ${p.check.length}.` : n() < need ? `${n()} of ${p.check.length} covered. Cover ${need} to mark it as done.` : `${n()} of ${p.check.length} covered. Nice work.`; };
   box.replaceChildren(el('p', {text:'Draw and explain your answer first, then tick what you covered. Be strict: an interviewer would be.'}),
     ...p.check.map((c, i) => { const cb = el('input', {type:'checkbox'}); cb.checked = !!ticks[i]; cb.addEventListener('change', () => { ticks[i] = cb.checked; saveDrafts(); say(); }); return el('label', {class:'wb-check'}, cb, el('span', {text:c})); }),
-    msg, done, el('details', {class:'wb-hint', style:'margin-top:16px'}, el('summary', {text:'What interviewers look for'}), ...richBlocks(p.why)), ...(more ? [more] : []));
+    msg, done, ...(next ? [next] : []), el('details', {class:'wb-hint', style:'margin-top:16px'}, el('summary', {text:'What interviewers look for'}), ...richBlocks(p.why)), ...(more ? [more] : []));
   say();
 }
 
@@ -3175,7 +3202,7 @@ async function runAnswer(submit) {
     const rec = state.pr[p.id] || {}; const fresh = !rec.s; state.pr[p.id] = {...rec, s: rec.s || today()}; save();
     if (fresh) { title = rec.p ? 'Solved. No points this time, because you opened the solution first.' : `Solved. +${pr.points[p.d]} points.`; confetti(['🎉','✨','🧠'], $('#wbDlg')); loadRanking(); }
     renderPractice(); drawRead();
-    cards.push(el('div', {class:'row'}, el('button', {class:'btn sm', type:'button', onclick: () => { wb.tab = 'solution'; wb.show = 'read'; drawFlip(); drawRead(); }}, 'Compare with our solution')));
+    cards.push(el('div', {class:'row'}, el('button', {class:'btn sm', type:'button', onclick: () => { wb.tab = 'solution'; wb.show = 'read'; drawFlip(); drawRead(); }}, 'Compare with our solution'), stepButton(1, 'btn sm primary')));
   }
   drawOut(el('p', {class:'wb-verdict ' + (pass ? 'ok' : 'no'), text:title}), ...cards);
 }
@@ -3247,7 +3274,7 @@ $('#clearBtn').addEventListener('click', () => {
 const params = new URLSearchParams(location.search);
 const isPro = () => !!state.license || accessActive() || (access.admin && params.get('pro') === 'preview');   // ?pro=preview works for admins only
 const today = () => new Date().toISOString().slice(0, 10);
-Object.assign(ui, {cur: state.cur || (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Calcutta' || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Kolkata' ? 'inr' : 'usd'), proTab:'foryou', mockIdx:-1, mockResult:null, resumeResult:null, pjOpen:0});
+Object.assign(ui, {cur: state.cur || (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Calcutta' || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Kolkata' ? 'inr' : 'usd'), proTab:'foryou', mockTrail:newTrail(), resumeResult:null, pjOpen:0});
 state.skills ||= []; state.rubric ||= {}; state.mock ||= {day:'', n:0, scores:[]};
 
 function goWaitlist(msg) {
@@ -3999,17 +4026,15 @@ function scoreAnswer(q, text) {
 }
 function featMock() {
   const pool = QB.filter(q => q[0] === 'all' || q[0] === state.role);
-  if (ui.mockIdx < 0 || ui.mockIdx >= pool.length) {
-    const next = pool.map((_, i) => i).filter(i => pool[i] !== ui.mockLast);   // never the same question twice in a row
-    ui.mockIdx = next[Math.floor(Math.random() * next.length)];
-  }
-  const q = ui.mockLast = pool[ui.mockIdx];
+  const trail = ui.mockTrail; if (!trail.seen.length || trail.seen.some(x => !pool.includes(x.q))) { ui.mockTrail = newTrail(); stepTrail(ui.mockTrail, pool); }
+  const now = trailNow(ui.mockTrail), q = now.q;   // now.text and now.result: what they typed and its score
   if (state.mock.day !== today()) { state.mock.day = today(); state.mock.n = 0; save(); }
   const left = CONFIG.freeMockPerDay - state.mock.n;
-  const ta = el('textarea', {class:'big', style:'min-height:150px', placeholder:'Type your answer as you would say it.', 'aria-label':'Your answer'});
+  const ta = el('textarea', {class:'big', style:'min-height:150px', placeholder:'Type your answer as you would say it.', 'aria-label':'Your answer', oninput: e => { now.text = e.target.value; }}); ta.value = now.text || '';
+  const move = by => { stepTrail(ui.mockTrail, pool, by); renderProFeature(); };
   const out = el('div', {});
   const draw = () => {
-    const r = ui.mockResult; if (!r) return out.replaceChildren();
+    const r = now.result; if (!r) return out.replaceChildren();
     const ring = el('div', {class:'score-ring'}, el('span', {text:String(r.score)}));
     const c = r.score >= 75 ? '#3f9d5b' : r.score >= 50 ? '#e2b93b' : '#d9534f';
     ring.style.background = `conic-gradient(${c} ${r.score * 3.6}deg, #eceef1 0)`;
@@ -4031,10 +4056,11 @@ function featMock() {
       el('button', {class:'btn primary', onclick: () => {
         if (ta.value.trim().split(/\s+/).length < 5) return toast('Write a bit more first');
         if (!isPro() && state.mock.n >= CONFIG.freeMockPerDay) { out.replaceChildren(el('div', {style:'margin-top:16px;min-height:300px', class:'lockbox locked'}, el('div', {class:'lock-content'}, el('div', {style:'height:300px'})), paywall('unlimited mock interviews'))); return; }
-        ui.mockResult = scoreAnswer(q, ta.value); state.mock.n++; state.mock.scores = [...state.mock.scores, ui.mockResult.score].slice(-50); save(); draw();
+        now.result = scoreAnswer(q, ta.value); state.mock.n++; state.mock.scores = [...state.mock.scores, now.result.score].slice(-50); save(); draw();
         if (!isPro()) leftChip.textContent = `${Math.max(0, CONFIG.freeMockPerDay - state.mock.n)} free scores left today`;
       }}, 'Score my answer'),
-      el('button', {class:'btn', onclick: () => { ui.mockIdx = -1; ui.mockResult = null; renderProFeature(); }}, 'Next question')),
+      ui.mockTrail.at > 0 ? el('button', {class:'btn', onclick: () => move(-1)}, 'Previous') : null,
+      el('button', {class:'btn', onclick: () => move(1)}, 'Next question')),
     out,
     el('p', {class:'note', style:'margin-top:14px', text:'Scoring compares your answer with the key ideas in a model answer. It runs in your browser, so nothing you type is sent anywhere.'}));
 }
