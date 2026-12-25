@@ -6,7 +6,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 
 ## What's inside
 
-- **Role first:** visitors tap the job they want (AI engineer, ML engineer, AI product manager, forward-deployed / solutions engineer, AI consultant, data / AI analyst). The welcome page then becomes their own page: next step, progress, and one tap to learn, build, practise or apply. Playbooks, Learn and Build show only what's picked for that role, with **Show all** next to it. The role can be changed from the header on any page and is remembered on the next visit
+- **Role first:** visitors tap the job they want (AI engineer, ML engineer, AI product manager, forward-deployed / solutions engineer, AI consultant, data / AI analyst). Home then takes them to their own page: next step, progress, and one tap to learn, build, practise or apply. Playbooks, Learn and Build show only what's picked for that role, with **Show all** next to it. The role can be changed from the header on any page and is remembered on the next visit. The logo and the **Home** tab always open the welcome page
 - **Roadmap:** four stages per role, with checkboxes and saved progress
 - **Playbooks:** learn from the builders, with primary sources and what to take away from each:
   - Anthropic's context engineering

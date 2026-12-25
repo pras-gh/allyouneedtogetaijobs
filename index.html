@@ -358,6 +358,7 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
 }
 /* Eleven tabs fit one row on smaller laptops with tighter padding; below 1260px they become a swipeable strip */
 @media (min-width:1260px) and (max-width:1535px){.tabs{gap:2px}.tab{padding:9px 10px}}
+@media (min-width:1260px) and (max-width:1299px){.tabs{gap:0}.tab{padding:9px 7px}}
 @media (max-width:1259px){
   html{scroll-padding-top:136px}
   .bar{flex-wrap:wrap;row-gap:8px;padding:10px 10px 8px 18px}
@@ -662,8 +663,8 @@ dialog.wb[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
 .more-wrap{position:relative}
 .more-wrap .pop{right:0;top:calc(100% + 10px);min-width:190px}
 .tab.in-more{display:none}
-.picked .hero,.picked .marquee,.picked .stats,.picked .club{display:none}
-.picked.at-home .club{display:grid;margin:30px 0 0}
+.inner .hero,.inner .marquee,.inner .stats,.inner .club{display:none}
+.aim .aim-go{width:100%;justify-content:space-between;margin-bottom:12px;padding:14px 20px;font-size:18px;text-align:left}
 main{margin-top:22px}
 .home{margin-top:22px}
 .home-top{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -682,7 +683,6 @@ main{margin-top:22px}
 .home-tile:hover,.home-tile:focus-visible{border-color:var(--ink);outline:0}
 .home-tile b{font-size:18px;line-height:1.3}
 .home-tile small{font-size:14px;color:#5b6068}
-.home-pro{margin-top:18px}
 .role-bar{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:16px}
 @media (max-width:1259px){.tab.in-more{display:inline-flex}.more-wrap{display:none}.bar .role-pick{min-width:0;flex:1 1 0;text-align:right}.bar .auth-btn{margin-left:0}}
 @media (max-width:1000px){
@@ -701,14 +701,13 @@ main{margin-top:22px}
   .home-role,.home-next{padding:20px;border-radius:24px}
   .home-tile{padding:14px;border-radius:20px}
   .home-tile b{font-size:16px}
-  .home-pro{margin-top:10px}.home-pro .btn{width:100%;justify-content:center}
 }
 @media (pointer:coarse){.role-btn{min-height:44px}}
 </style>
 </head>
 <body>
-<script>/* Returning visitors who picked a role go straight to their own page, with no flash of the welcome page */
-try { if (JSON.parse(localStorage.getItem('aijobs.v1') || '{}').picked) document.body.classList.add('picked'); } catch {}</script>
+<script>/* A link straight to a section, like /#learn, opens it with no flash of the home page */
+if (/^#(?!home$)[a-z]+$/.test(location.hash)) document.body.classList.add('inner');</script>
 <div class="wrap">
 
 <header class="bar">
@@ -746,7 +745,8 @@ try { if (JSON.parse(localStorage.getItem('aijobs.v1') || '{}').picked) document
   <div class="hero-side">
     <div class="aim">
       <h2 id="aimTitle">Which job do you want?</h2>
-      <p>Tap one. The whole site sorts itself for that job.</p>
+      <p id="aimText"></p>
+      <button class="btn dark aim-go" id="aimGo" type="button" hidden></button>
       <div class="aim-list" id="aimList" role="group" aria-labelledby="aimTitle"></div>
     </div>
   </div>
@@ -783,7 +783,6 @@ try { if (JSON.parse(localStorage.getItem('aijobs.v1') || '{}').picked) document
 <!-- Shown on top of the roadmap once a role is picked -->
 <section class="home" id="home" aria-labelledby="homeTitle" hidden>
   <div id="homeBody"></div>
-  <div class="home-pro" id="homePro"></div>
 </section>
 
 <main>
@@ -2274,7 +2273,7 @@ const cvGroup = c => c.role ? 'Roles' : c.g;
 
 const STATUSES = ['Wishlist','Applied','Screen','Interview','Offer','Rejected'];
 const STATUS_COLORS = ['#c9b8ec','#4f7df5','#f7e27c','#d3e0bd','#3f9d5b','#f5b9b4'];
-const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['refer','Referrals'],['bounty','Bounties'],['interview','Interview'],['tracker','Tracker'],['contribute','Contribute'],['pro','Go Pro'],['profile','My profile']];
+const TABS = [['home','Home'],['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['refer','Referrals'],['bounty','Bounties'],['interview','Interview'],['tracker','Tracker'],['contribute','Contribute'],['pro','Go Pro'],['profile','My profile']];
 const MORE_NAV = ['refer','tracker','contribute','admin'];   // under More on wide screens, to keep the row to the main steps
 const OFF_NAV = ['profile'];   // sections with their own way in, so the tab row stays short
 
@@ -2282,7 +2281,7 @@ const OFF_NAV = ['profile'];   // sections with their own way in, so the tab row
    STATE (localStorage)
    ========================================================= */
 const LS = 'aijobs.v1';
-const state = Object.assign({role:'aie', tab:'roadmap', done:{}, apps:[], open:{}, plan:[], pr:{}}, JSON.parse(localStorage.getItem(LS) || '{}'));
+const state = Object.assign({role:'aie', tab:'home', done:{}, apps:[], open:{}, plan:[], pr:{}}, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => { localStorage.setItem(LS, JSON.stringify(state)); queueSync(); };
 const ui = {resType:null, resTopic:null, lvl:'All', board:'global', pbTag:'All', qRound:'All', qIdx:-1, showAns:false, concept:0, step:0, iv:'problems'};
 
@@ -2340,16 +2339,17 @@ function go(tab, scroll = true) {
   state.tab = tab; save();
   $('#tabs').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded','false');
   renderTabs(); showView();
-  // With a role picked, every section starts at the top of the page, so there's nothing to scroll past
-  if (scroll) state.picked ? window.scrollTo({top:0, behavior:'instant'}) : document.querySelector('main').scrollIntoView({behavior:'smooth', block:'start'});
-  if (location.hash !== '#' + tab) history.replaceState(null, '', location.pathname + location.search + '#' + tab);
+  // Every section starts at the top of the page, so there's nothing to scroll past
+  if (scroll) window.scrollTo({top:0, behavior:'instant'});
+  const hash = tab === 'home' ? '' : '#' + tab;
+  if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
 }
 // A link like /#refer opens that section. Login links (#access_token=...) are left alone.
 const hashTab = () => { const h = decodeURIComponent(location.hash.slice(1)); return TABS.some(([id]) => id === h) ? h : null; };
 window.addEventListener('hashchange', () => { const t = hashTab(); if (t) go(t); });
 function showView() {
-  const home = !!state.picked && state.tab === 'roadmap';
-  document.body.classList.toggle('picked', !!state.picked); document.body.classList.toggle('at-home', home); $('#home').hidden = !home;
+  document.body.classList.toggle('inner', state.tab !== 'home');   // the welcome banner is only on Home
+  $('#home').hidden = !(state.picked && state.tab === 'roadmap');   // the page for the picked role
   for (const v of document.querySelectorAll('main > .view')) v.hidden = v.id !== 'v-' + state.tab || !TABS.some(([id]) => id === state.tab);
   if (state.tab === 'pro' && typeof track === 'function') track('view_pricing');
   if (state.tab === 'admin' && typeof renderAdmin === 'function') renderAdmin();
@@ -2372,10 +2372,12 @@ const roleRank = roles => { const i = roles.indexOf(state.role); return i < 0 ? 
 function renderRolePop() {
   $('#rolePop').replaceChildren(...ROLES.map(r => { const on = !!state.picked && r.id === state.role;
     return el('button', {role:'option', 'aria-selected': String(on), class: on ? 'on' : '',
-      onclick: () => { closePops(); setRole(r.id); $('#roleBtn').focus({preventScroll:true}); toast('Now arranged for ' + r.name); }},
+      onclick: () => { closePops(); setRole(r.id); if (state.tab === 'home') go('roadmap'); $('#roleBtn').focus({preventScroll:true}); toast('Now arranged for ' + r.name); }},
       el('span', {}, r.name, el('span', {class:'desc', text:r.desc})), on ? '✓' : null); }));
-  $('#aimList').replaceChildren(...ROLES.map(r => el('button', {type:'button',
+  $('#aimList').replaceChildren(...ROLES.filter(r => !state.picked || r.id !== state.role).map(r => el('button', {type:'button',
     onclick: () => { setRole(r.id); go('roadmap'); $('#homeTitle').focus({preventScroll:true}); }}, el('b', {text:r.name}), el('small', {text:r.desc}), el('span', {'aria-hidden':'true', text:'→'}))));
+  $('#aimText').textContent = state.picked ? 'Carry on where you left off, or tap another job to switch.' : 'Tap one. The whole site sorts itself for that job.';
+  $('#aimGo').hidden = !state.picked; $('#aimGo').replaceChildren(`Continue as ${roleName(state.role)}`, el('span', {'aria-hidden':'true', text:'→'}));
   $('#roleName').textContent = state.picked ? ROLES.find(r => r.id === state.role).short : 'Pick your role';
 }
 // Playbooks, Learn and Build show only what's picked for the role, with one tap to see the rest
@@ -2426,8 +2428,6 @@ function renderHome() {
       tile('Build', pj[0], 'A project that proves it', '#fbe0dd', () => go('build')),
       tile('Practise', 'Interview questions', `${qs} for this job, with answers`, '#e6eedb', () => go('interview')),
       tile('Apply', jobs ? `${jobs} open ${jobs === 1 ? 'job' : 'jobs'}` : 'Open jobs', 'India and remote, updated daily', '#e2eafe', openJobs)));
-  if (!$('#homePro').contains($('#ctaPro'))) { $('#homePro').append($('#ctaPro')); document.querySelector('main').after($('#club')); }
-  $('#homePro').hidden = isPro();
 }
 function renderStats() {
   renderHome();
@@ -5130,13 +5130,13 @@ async function adminBounties() {
    ========================================================= */
 function renderAll() { renderRolePop(); renderStats(); renderSections(); }
 function renderSections() { renderRoadmap(); renderPlaybooks(); renderConcepts(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); renderBounties(); if (state.tab === 'profile') renderLearning(); }
-const startTab = hashTab(); if (startTab) state.tab = startTab;
-if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
+const startTab = hashTab(); state.tab = startTab || 'home';   // the plain address always opens Home
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
 // Before role pages, the choice was saved without a date: a role other than the default, or ticked steps, means it was chosen
 if (!state.picked && (state.role !== 'aie' || Object.keys(state.done).some(k => k.startsWith('aie.')))) state.picked = 1;
 const jump = tab => go(tab);
-$('#logo').addEventListener('click', e => { if (state.picked) { e.preventDefault(); go('roadmap'); } });
+$('#logo').addEventListener('click', e => { e.preventDefault(); go('home'); });
+$('#aimGo').addEventListener('click', () => go('roadmap'));
 $('#ctaPro').addEventListener('click', () => { track('click_pro_cta'); jump('pro'); });
 $('#ctaPlay').addEventListener('click', () => jump('playbooks'));
 $('#toRefer').addEventListener('click', e => { e.preventDefault(); jump('refer'); });
@@ -5150,7 +5150,6 @@ document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click',
 })();
 $('#waitlist').hidden = !waitlistOn();
 renderTabs(); showView(); renderAll(); initAuth(); loadJobs();
-if (startTab && !state.picked) requestAnimationFrame(() => document.querySelector('main').scrollIntoView({block:'start'}));
 async function loadJobs() {
   try {
     const r = await fetch('jobs.json', {cache:'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status);
