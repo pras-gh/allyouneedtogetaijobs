@@ -1,8 +1,11 @@
 // Checks every practice problem: fields, links, and that each solution passes while the starter code fails.
 // Run: node scripts/check-practice.mjs   (needs python3 with numpy, nothing else)
+// Add --examples to run the code in the RAG round too (needs fastapi, httpx, pytest, pandas and openpyxl)
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { PROBLEMS, REPORTED, POINTS } from '../practice/problems.mjs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PROBLEMS, REPORTED, RAG_ROUND, POINTS } from '../practice/problems.mjs';
 import { HARNESS } from '../practice/harness.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -33,6 +36,12 @@ for (const [q, cos, r, s, round, when, url, id] of REPORTED) {
   need(r.every(x => roles.has(x)) && s.every(x => terms.has(x)), `reported "${q}": unknown role or skill`);
   need(Array.isArray(cos) && round && /^(\d{4}(-\d\d)?)?$/.test(when) && /^https:\/\//.test(url), `reported "${q}": check the round, date and link`);
   need(!id || ids.has(id), `reported "${q}": no problem called ${id}`);
+}
+
+for (const x of RAG_ROUND) {
+  need(!ids.has(x.id) && /^rag-[a-z0-9-]{2,40}$/.test(x.id), `${x.id}: id used twice or badly written`); ids.add(x.id);
+  need(x.q && x.t && x.a.length > 150 && x.skills.length && x.skills.every(s => terms.has(s)) && x.roles.every(r => roles.has(r)), `${x.id}: a field is missing, or an unknown skill or role`);
+  need((x.a.match(/`/g) || []).length % 2 === 0, `${x.id}: a backtick is not closed`);
 }
 
 const jobs = PROBLEMS.filter(p => p.k !== 'design').map(({id, k, pre = '', start, sol, tests, db, db2, ord}) => ({id, k, pre, start, sol, tests, db, db2, ord: !!ord}));
@@ -68,6 +77,11 @@ const run = spawnSync('python3', ['-W', 'error::RuntimeWarning', '-c', py, ...pr
 if (process.argv.includes('-v')) console.log(run.stderr);
 if (run.status) bad.push(run.stderr);
 bad.push(...run.stdout.split('\n').filter(Boolean));
+if (process.argv.includes('--examples')) for (const x of RAG_ROUND.filter(x => x.run)) {
+  const dir = mkdtempSync(join(tmpdir(), 'rag-')); writeFileSync(join(dir, 'test_example.py'), x.code);
+  const r = spawnSync('python3', [...(/^def test_/m.test(x.code) ? ['-m', 'pytest', '-q'] : []), 'test_example.py'], {cwd: dir, encoding: 'utf8'});
+  need(r.status === 0, `${x.id}: the example fails\n${r.stdout}${r.stderr}`);
+}
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
 const n = k => PROBLEMS.filter(p => p.k === k).length;
-console.log(`All good: ${n('py')} Python, ${n('sql')} SQL and ${n('design')} design problems, ${REPORTED.length} reported questions.`);
+console.log(`All good: ${n('py')} Python, ${n('sql')} SQL and ${n('design')} design problems, ${REPORTED.length} reported questions, ${RAG_ROUND.length} RAG questions with solutions.`);

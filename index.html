@@ -521,6 +521,8 @@ select.btn{max-width:100%;text-overflow:ellipsis}
 .iq{background:#fff;border-radius:18px;padding:16px 20px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center}
 .iq h4{margin:0;font-size:17px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
 .iq .pills{margin-top:8px}
+.iq-sol.wb-read{grid-column:1/-1;border-top:1px solid var(--line);margin-top:6px;padding:16px 0 0;overflow:visible}
+.iq-sol .code{margin:0}
 .iq-go{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .iq-go a,.wb-read .chip a{display:inline-flex;align-items:center;gap:5px}
 .iq-go a{font-size:14px;color:var(--mute);text-decoration:none;white-space:nowrap}
@@ -2758,7 +2760,7 @@ function renderInterview() {
    Problems and the code runners live in practice/ and load when Interview is first opened.
    state.pr = {problem id: {s: date solved, p: 1 if the solution was opened first}}
    ========================================================= */
-const pr = {load:'', list:[], points:{}, asked:[], meta:null, q:'', role:null, skill:'', co:'', level:'', status:'', concept:'', max:30,
+const pr = {load:'', list:[], points:{}, asked:[], meta:null, q:'', role:null, skill:'', co:'', level:'', status:'', concept:'', set:'', open:new Set(), max:30,
   rank:{state:'', rows:[], name:null, week:false}};
 const CODE_KEY = 'aijobs.code';   // answers in progress. Kept on this device only
 const wbDrafts = (() => { try { return JSON.parse(localStorage.getItem(CODE_KEY)) || {}; } catch { return {}; } })();
@@ -2794,6 +2796,19 @@ function prTop(role) {
   return pr.list.filter(p => !role || p.r.includes(role)).map(p => [p, cos(p)]).filter(x => x[1].length > 1).sort((a, b) => b[1].length - a[1].length).slice(0, 5);
 }
 
+function practiceWall() {
+  const price = CONFIG.prices[ui.cur];
+  refDialog(el('h3', {class:'h', id:'refTitle', text:'Keep practising with Pro'}),
+    el('p', {class:'muted', style:'margin:0', text:`You've used your ${CONFIG.freePractice} free questions. They stay open for you. Pro opens every problem and solution, including the ones most likely to come up in your interview.`}),
+    el('p', {class:'small', style:'margin:0', text:`${price.monthly}/month or ${price.yearly}/year.`}),
+    el('button', {class:'btn primary', type:'button', onclick: () => { $('#refDlg').close(); go('pro'); }}, 'See what Pro includes'),
+    authOn() && !auth.user ? el('button', {class:'cv-more', type:'button', onclick: () => { $('#refDlg').close(); openAuth(); }}, 'Already have Pro? Log in') : '');
+}
+function practicePlan() {
+  const left = prFreeLeft();
+  return prAll() ? null : el('p', {class:'note pr-plan'}, left ? `Your first ${CONFIG.freePractice} are free, problems or solutions. ${left} left. ` : `You've used your ${CONFIG.freePractice} free questions. `, el('button', {class:'cv-more', style:'padding:0', type:'button', onclick: () => go('pro')}, 'Open everything with Pro'));
+}
+
 async function loadPractice() {
   if (pr.load) return;
   pr.load = 'busy'; renderPractice();
@@ -2802,6 +2817,7 @@ async function loadPractice() {
     pr.list = m.PROBLEMS; pr.points = m.POINTS;
     const known = new Set(pr.list.map(p => p.id));
     pr.asked = m.REPORTED.map(([q, cos, roles, skills, round, when, url, id]) => ({q, cos, roles, skills, round, when, url, id: known.has(id) ? id : ''}));
+    pr.asked.push(...m.RAG_ROUND.map(x => ({q:x.q, cos:[], roles:x.roles, skills:x.skills, round:x.t, when:'', url:'', sol:x})));
     if (asked && Array.isArray(asked.questions)) {
       pr.meta = asked;
       for (const x of asked.questions) if (x && typeof x.q === 'string' && asked.sources[x.src]) pr.asked.push({q:x.q, cos:[], roles:x.roles || [], skills:x.skills || [], round:x.group || '', when:'', url:x.url, src:asked.sources[x.src].name, lists:x.lists || 1, isNew:!!x.first && Date.now() - new Date(x.first) < 14 * 864e5});
@@ -2869,8 +2885,7 @@ function renderProblems() {
     ...top.map(([p, cos], i) => el('button', {class:'pr-row', type:'button', onclick: () => openProblem(p.id)}, el('b', {class:'pr-no', text:String(i + 1)}),
       el('span', {}, el('span', {class:'pr-name', text:p.t}), el('br'), el('span', {class:'pr-sub', text:'Reported at ' + cos.slice(0, 3).join(', ') + (cos.length > 3 ? ` and ${cos.length - 3} more` : '')})),
       el('span', {class:'pr-asked', text:PR_KIND[p.k]}), levelChip(p))));
-  const left = prFreeLeft();
-  const plan = prAll() ? null : el('p', {class:'note pr-plan'}, left ? `Your first ${CONFIG.freePractice} problems are free. ${left} left. ` : `You've used your ${CONFIG.freePractice} free problems. `, el('button', {class:'cv-more', style:'padding:0', type:'button', onclick: () => go('pro')}, 'Open every problem with Pro'));
+  const plan = practicePlan();
   const groups = names.filter(c => list.some(p => p.c === c)).map(c => {
     const mine = pr.list.filter(p => p.c === c && (!role || p.r.includes(role))); const done = mine.filter(p => prStatus(p.id) === 'done').length;
     const dg = CONCEPTS.findIndex(x => x.title === PR_DIAGRAM[c]);
@@ -2889,19 +2904,29 @@ function renderProblems() {
 }
 
 const prMonth = w => /^\d{4}-\d{2}/.test(w) ? new Date(w.slice(0, 7) + '-15').toLocaleDateString('en-GB', {month:'short', year:'numeric'}) : '';
+// Opens or closes a solution. The first time counts as one of the free questions.
+function showSolution(id) {
+  if (prLocked(id)) return practiceWall();
+  if (!state.pr[id]) { state.pr[id] = {}; save(); }
+  pr.open.has(id) ? pr.open.delete(id) : pr.open.add(id);
+  renderPractice(); $(`[data-sol="${id}"]`).focus({preventScroll:true});
+}
 function renderAsked() {
-  const found = pr.asked.filter(prMatches); const all = canSeeAll(); const max = all ? pr.max : CONFIG.previewItems;
-  const note = el('p', {class:'small muted', style:'margin:0 0 14px;max-width:900px'}, 'Questions with a company name were reported by candidates or interview guides, with a link to the source.'
-    + (pr.meta ? ` The rest come from open interview lists, checked every week (last on ${new Date(pr.meta.updated).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})}).` : ''));
+  const sets = el('div', {class:'cv-pick', role:'group', 'aria-label':'Question set'}, ...[['','All questions'],['rag','RAG round with solutions']].map(([v, t]) => el('button', {type:'button', 'aria-pressed': String(pr.set === v), onclick: () => { pr.set = v; pr.max = 30; renderPractice(); }}, t)));
+  const found = pr.asked.filter(x => (!pr.set || x.sol) && prMatches(x)); const all = canSeeAll(); const max = all ? pr.max : CONFIG.previewItems;
+  const note = el('p', {class:'small muted', style:'margin:0 0 14px;max-width:900px'}, pr.set ? 'What to expect when the job is building RAG apps, from APIs and chunking to evals, cost and monitoring. Say your answer out loud first, then open the solution.' : 'Questions with a company name were reported by candidates or interview guides, with a link to the source.'
+    + (pr.meta && !pr.set ? ` The rest come from open interview lists, checked every week (last on ${new Date(pr.meta.updated).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})}).` : ''));
   const rows = found.slice(0, max).map(x => el('article', {class:'iq'},
     el('div', {}, el('h4', {text:x.q}), el('div', {class:'pills'},
       ...x.cos.map(c => el('button', {class:'chip lav', type:'button', style:'border:0;cursor:pointer', title:`Only ${c}`, onclick: () => { pr.co = c; renderPractice(); }}, c)),
       x.isNew ? el('span', {class:'chip sun', text:'New'}) : null, x.lists > 1 ? el('span', {class:'chip sage', text:`In ${x.lists} lists`}) : null,
       x.round ? el('span', {class:'chip', text:x.round}) : null, prMonth(x.when) ? el('span', {class:'chip', text:prMonth(x.when)}) : null,
       ...x.skills.slice(0, 3).map(s => el('button', {class:'chip', type:'button', style:'border:0;cursor:pointer', title:`Only ${s}`, onclick: () => { pr.skill = s; renderPractice(); }}, s)))),
-    el('div', {class:'iq-go'}, x.id ? el('button', {class:'btn sm primary', type:'button', onclick: () => openProblem(x.id)}, 'Practise this') : null,
-      safeUrl(x.url) ? extLink(x.url, x.src || 'Source') : null)));
-  $('#ivAsked').replaceChildren(note, ...(rows.length ? rows : [prEmpty('questions')]),
+    el('div', {class:'iq-go'}, x.sol ? el('button', {class:'btn sm' + (pr.open.has(x.sol.id) ? '' : ' yellow'), type:'button', 'data-sol':x.sol.id, 'aria-expanded': String(pr.open.has(x.sol.id)), onclick: () => showSolution(x.sol.id)}, prLocked(x.sol.id) ? el('span', {class:'badge-pro', text:'PRO'}) : null, pr.open.has(x.sol.id) ? 'Hide solution' : 'Show solution') : null,
+      x.id ? el('button', {class:'btn sm primary', type:'button', onclick: () => openProblem(x.id)}, 'Practise this') : null,
+      safeUrl(x.url) ? extLink(x.url, x.src || 'Source') : null),
+    x.sol && pr.open.has(x.sol.id) ? el('div', {class:'iq-sol wb-read'}, ...richBlocks(x.sol.a), x.sol.code ? el('pre', {class:'code', tabindex:'0', text:x.sol.code}) : null) : null));
+  $('#ivAsked').replaceChildren(...[sets, pr.set ? practicePlan() : null, note].filter(Boolean), ...(rows.length ? rows : [prEmpty('questions')]),
     ...(found.length <= max ? [] : all ? [el('button', {class:'btn', type:'button', onclick: () => { pr.max += 30; renderPractice(); }}, 'Show more')] : [loginMore('A free login opens every question, and new ones as they are added.')]));
 }
 
@@ -3015,14 +3040,7 @@ function sqlTable(t, max = 50) {
 }
 function openProblem(id) {
   const p = pr.list.find(x => x.id === id); if (!p) return;
-  if (prLocked(id)) {
-    closeBoard(); $('#wbDlg').close(); const price = CONFIG.prices[ui.cur];
-    return refDialog(el('h3', {class:'h', id:'refTitle', text:'Keep practising with Pro'}),
-      el('p', {class:'muted', style:'margin:0', text:`You've used your ${CONFIG.freePractice} free problems. They stay open for you. Pro opens every problem, including the ones most likely to come up in your interview.`}),
-      el('p', {class:'small', style:'margin:0', text:`${price.monthly}/month or ${price.yearly}/year.`}),
-      el('button', {class:'btn primary', type:'button', onclick: () => { $('#refDlg').close(); go('pro'); }}, 'See what Pro includes'),
-      authOn() && !auth.user ? el('button', {class:'cv-more', type:'button', onclick: () => { $('#refDlg').close(); openAuth(); }}, 'Already have Pro? Log in') : '');
-  }
+  if (prLocked(id)) { closeBoard(); $('#wbDlg').close(); return practiceWall(); }
   closeBoard();
   if (!state.pr[id]) { state.pr[id] = {}; save(); }
   Object.assign(wb, {p, tab:'problem', show:'read', busy:false, tables:null, own:'', began:Date.now()});
@@ -3341,8 +3359,8 @@ function renderPricing() {
     el('div', {class:'amt'}, amt, el('small', {text:per})),
     el('ul', {}, list.map(([t, no]) => el('li', {class: no ? 'no' : '', text:t}))),
     btn);
-  free.push(`${CONFIG.freePractice} interview practice problems`);
-  pro.splice(-1, 0, 'Every interview practice problem, including the top questions to expect');
+  free.push(`${CONFIG.freePractice} interview practice questions`);
+  pro.splice(-1, 0, 'Every interview practice problem and solution, including the top questions to expect');
   $('#pricing').replaceChildren(
     card('Free', CONFIG.prices[ui.cur].symbol + '0', 'forever', free.map(t => [t]), el('button', {class:'btn', onclick: () => { state.tab = 'roadmap'; save(); renderTabs(); showView(); window.scrollTo({top:0, behavior:'smooth'}); }}, 'Start free')),
     card('Pro monthly', p.monthly, '/ month', pro.map(t => [t]), el('button', {class:'btn primary', onclick: () => buy('monthly')}, isPro() ? 'You have Pro' : `Get Pro for ${p.monthly}`), {best:true, tag:'Most popular'}),
