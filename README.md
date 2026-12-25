@@ -30,7 +30,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 - **Build:** portfolio projects from starter to advanced, each listing what it proves
 - **Free login for the full lists:** logged-out visitors see the first 7 roadmap steps, 7 Learn resources and 7 Build projects for their role (`CONFIG.previewItems`), then a **Log in free** card. Logging in opens everything. If accounts aren't set up, or the login service can't load, everything stays open. The check runs in the browser, so the full lists are still in the page source.
 - **Apply:** job boards (global + India), resume and portfolio checklists, outreach templates with one-click copy
-- **Interview:** typical rounds per role and a randomised question drill with answers
+- **Interview practice:** 53 problems by concept (RAG, LLM internals, evals, agents, systems coding, SQL, system design) with a solution workboard that runs Python, NumPy and SQL in the browser and has a whiteboard for design questions. Also a searchable list of questions asked in interviews, a ranking, and the rounds and question drill per role. See [Interview practice](#interview-practice)
 - **Resume vs job match:** upload a resume (PDF, Word or text, read in the browser and never uploaded) and score it against any job in the feed or a pasted job description. It shows the match %, the keywords found and missing (grouped, with the ones the job stresses most marked), and fixes such as metrics, section headings, links and years. Free users see the score and the top 3 missing keywords; Pro sees everything. Every job card has a **Check my match** button.
 - **Jobs for you:** with a resume uploaded, every job in the feed is ranked by match. Jobs without a description get their skills from the job title (`TITLE_HINTS`) and are marked as estimates. A "Learn these next" box lists the skills missing across your top 30 jobs. Each missing skill links to where to learn it on the site (your roadmap step, a company playbook or a free resource, set in `SKILL_LEARN`), and **Add to my plan** puts it in **My learning plan** at the top of the Roadmap, which syncs with login. Free users see their top 3 jobs and 3 gaps; Pro sees all.
 - **Referral Wizards:** people working at companies put up a card saying who they'd refer, and job seekers ask them for a referral. Wizards earn karma, level up from Apprentice to Archmage, and unlock a mystery surprise with their first referral. Emails are never shown publicly.
@@ -172,6 +172,28 @@ Everyone can read the **Bounties** tab. Only people with Pro on their account ca
 **Privacy.** The public page shows only the name and project link of people who won or got hired. If a role is attached, each person chooses whether you may share their entry and email with the company; the choice shows next to their entry.
 
 A Pro license key works on one browser and isn't tied to an account. To let that person enter bounties, give their email Pro in the Admin tab.
+
+## Interview practice
+
+The **Interview** tab has four parts: Problems, Questions asked, Ranking, and Rounds and drill.
+
+**Workboard.** Opening a problem loads the tool it needs from jsDelivr: [Pyodide](https://pyodide.org) for Python and NumPy, [sql.js](https://sql.js.org) for SQL, [CodeMirror](https://codemirror.net/5/) for the editor, [Excalidraw](https://excalidraw.com) for the whiteboard. Code runs in the visitor's browser and is never uploaded. Answers in progress stay on the device; which problems are solved syncs with login. Opened from a file (`file://`) the problems can't load, so use a local server such as `python3 -m http.server`.
+
+**Who can use it.** `CONFIG.practiceAccess` in `index.html`:
+
+- `'login'` (now): visitors open their first 7 problems, and a free login opens the rest
+- `'pro'`: everyone gets `CONFIG.freePractice` problems (10), and the rest need Pro
+
+Like the other limits on the site, this runs in the browser.
+
+**Turning on the ranking.** Run the latest [`supabase/schema.sql`](supabase/schema.sql) again. Until then the tab says the ranking opens soon, and points are kept. People appear only after they pick a public name. Answers are checked in the browser, so someone determined could fake a solve: don't give prizes based on this ranking.
+
+**Adding a problem.** Problems live in `practice/problems-*.mjs`, and the fields are explained in [`practice/problems.mjs`](practice/problems.mjs). Write your own wording and data, and link to the report if you say a company asked it. Add its id and points to `practice_problems` in `supabase/schema.sql`, then run `node scripts/check-practice.mjs` (needs Python 3 with NumPy), which runs every solution against its tests.
+
+**Questions asked.** Two sources:
+
+- `practice/reported.mjs`: questions reported for a named company, each with a link. Added by hand.
+- `questions.json`: about 900 questions from open-licensed lists on GitHub. `.github/workflows/questions.yml` runs `scripts/fetch-questions.mjs` every Monday, tags them by role and skill, and marks additions as New for two weeks. Only add a list whose license allows reuse.
 
 ## Contribute
 

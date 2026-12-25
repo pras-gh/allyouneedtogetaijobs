@@ -412,6 +412,101 @@ revoke all on public.bounty_winners from anon, authenticated;
 grant select on public.bounty_winners to anon, authenticated;
 
 -- =========================================================
+-- Interview practice: which problems a person solved, and the public ranking.
+-- Answers are checked in the browser, so the ranking is for motivation. Don't attach prizes to it.
+-- The points live here, so nobody can send their own. A name shows only if the person joins the ranking.
+-- =========================================================
+create table if not exists public.practice_problems (
+  id     text primary key,
+  points int not null check (points between 1 and 100)
+);
+alter table public.practice_problems enable row level security;   -- no policies: only the functions below read it
+insert into public.practice_problems (id, points) values
+  ('cosine-top-k', 10), ('markdown-chunks', 20), ('bm25', 20), ('rank-fusion', 10),
+  ('semantic-cache', 20), ('softmax-cross-entropy', 10), ('causal-attention', 20), ('multi-head-attention', 40),
+  ('top-k-top-p', 20), ('bpe', 20), ('kv-cache', 40), ('beam-search', 40),
+  ('k-means', 20), ('logistic-regression', 20), ('streaming-entropy', 20), ('retrieval-metrics', 10),
+  ('judge-agreement', 10), ('roc-auc', 20), ('ab-test', 20), ('tool-arguments', 10),
+  ('retry-backoff', 10), ('agent-loop', 20), ('token-budget', 20), ('json-from-text', 20),
+  ('duplicate-files', 10), ('rate-limiter', 20), ('lru-cache', 20), ('time-kv', 20),
+  ('spreadsheet-cycles', 20), ('batch-requests', 20), ('db-transactions', 40), ('gpu-credits', 40),
+  ('sql-second-salary', 10), ('sql-above-manager', 10), ('sql-latest-row', 10), ('sql-heavy-callers', 10),
+  ('sql-ctr', 10), ('sql-top-three', 20), ('sql-third-order', 20), ('sql-rolling-average', 20),
+  ('sql-funnel', 20), ('sql-prompt-versions', 20), ('sql-retention', 40), ('sql-streaks', 40),
+  ('sql-double-charge', 40)
+on conflict (id) do update set points = excluded.points;
+
+create table if not exists public.practice_solves (
+  user_id   uuid not null references auth.users (id) on delete cascade,
+  problem   text not null references public.practice_problems (id) on delete cascade,
+  solved_at timestamptz not null default now(),
+  primary key (user_id, problem)
+);
+create index if not exists practice_solves_when on public.practice_solves (solved_at);
+alter table public.practice_solves enable row level security;
+revoke all on public.practice_problems, public.practice_solves from anon, authenticated;
+
+create table if not exists public.practice_names (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  name       text not null check (name ~ '^[A-Za-z0-9][A-Za-z0-9 _-]{1,18}[A-Za-z0-9]$'),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists practice_names_once on public.practice_names (lower(name));
+alter table public.practice_names enable row level security;
+revoke all on public.practice_names from anon, authenticated;
+
+-- Save solved problems for the signed-in person. Unknown ids are ignored and solving twice changes nothing.
+create or replace function public.log_solves(problems text[]) returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Log in first' using errcode = '42501'; end if;
+  insert into public.practice_solves (user_id, problem)
+    select auth.uid(), p.id from public.practice_problems p where p.id = any (problems)
+    on conflict do nothing;
+end $$;
+
+-- Join the ranking or change the name shown. An empty name leaves the ranking.
+create or replace function public.set_practice_name(new_name text) returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Log in first' using errcode = '42501'; end if;
+  if coalesce(btrim(new_name), '') = '' then
+    delete from public.practice_names where user_id = auth.uid();
+  else
+    insert into public.practice_names (user_id, name) values (auth.uid(), btrim(new_name))
+      on conflict (user_id) do update set name = excluded.name;
+  end if;
+end $$;
+
+-- The top 50 of the last 7 days or of all time, plus the caller's own row. No user ids or emails.
+create or replace function public.practice_board(this_week boolean default false)
+  returns table (place bigint, name text, points bigint, solved bigint, me boolean)
+  language sql stable security definer set search_path = public as $$
+  with totals as (
+    select n.user_id, n.name, sum(p.points) as points, count(*) as solved, max(s.solved_at) as reached
+    from public.practice_names n
+    join public.practice_solves s on s.user_id = n.user_id
+    join public.practice_problems p on p.id = s.problem
+    where not this_week or s.solved_at > now() - interval '7 days'
+    group by n.user_id, n.name
+  ), ranked as (
+    select row_number() over (order by t.points desc, t.reached, t.name) as place, t.* from totals t
+  )
+  select r.place, r.name, r.points, r.solved, coalesce(r.user_id = auth.uid(), false) as me
+  from ranked r where r.place <= 50 or r.user_id = auth.uid() order by r.place
+$$;
+
+create or replace function public.my_practice_name() returns text
+  language sql stable security definer set search_path = public as $$
+  select name from public.practice_names where user_id = auth.uid()
+$$;
+
+revoke all on function public.log_solves(text[]), public.set_practice_name(text), public.my_practice_name(),
+  public.practice_board(boolean) from public, anon, authenticated;
+grant execute on function public.log_solves(text[]), public.set_practice_name(text), public.my_practice_name() to authenticated;
+grant execute on function public.practice_board(boolean) to anon, authenticated;
+
+-- =========================================================
 -- Data API access. Since 2026 Supabase no longer grants the site's roles access to new tables
 -- automatically, so each table lists what the browser (anon / authenticated) and the payment
 -- webhook (service_role) may touch. Row level security above still decides which rows.
@@ -426,6 +521,7 @@ grant insert, update, delete on public.experiments to authenticated;
 grant select on public.exp_events to authenticated;
 grant all on public.progress, public.referrers, public.referral_requests, public.admins,
   public.entitlements, public.experiments, public.exp_events, public.waitlist,
-  public.bounties, public.bounty_entries to service_role;
+  public.bounties, public.bounty_entries,
+  public.practice_problems, public.practice_solves, public.practice_names to service_role;
 grant select on public.bounties to anon, authenticated;
 grant insert, update, delete on public.bounties to authenticated;
