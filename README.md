@@ -33,6 +33,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 - **Resume vs job match:** upload a resume (PDF, Word or text, read in the browser and never uploaded) and score it against any job in the feed or a pasted job description. It shows the match %, the keywords found and missing (grouped, with the ones the job stresses most marked), and fixes such as metrics, section headings, links and years. Free users see the score and the top 3 missing keywords; Pro sees everything. Every job card has a **Check my match** button.
 - **Jobs for you:** with a resume uploaded, every job in the feed is ranked by match. Jobs without a description get their skills from the job title (`TITLE_HINTS`) and are marked as estimates. A "Learn these next" box lists the skills missing across your top 30 jobs. Each missing skill links to where to learn it on the site (your roadmap step, a company playbook or a free resource, set in `SKILL_LEARN`), and **Add to my plan** puts it in **My learning plan** at the top of the Roadmap, which syncs with login. Free users see their top 3 jobs and 3 gaps; Pro sees all.
 - **Referral Wizards:** people working at companies put up a card saying who they'd refer, and job seekers ask them for a referral. Wizards earn karma, level up from Apprentice to Archmage, and unlock a mystery surprise with their first referral. Emails are never shown publicly.
+- **Bounties:** challenges with a prize, posted from the Admin tab. Pro members enter, you pick winners, and a bounty can have a job attached.
 - **Tracker:** application tracker with a funnel view and CSV export (stored in your browser only)
 - **Access control:** an Admin tab to give people Pro or beta features by email, see paying users, and run A/B tests with results. Payments switch Pro on and off automatically through a webhook.
 - **Go Pro ($9/month or $29/year, ₹399/month or ₹1,799/year in India):** a daily feed of real AI jobs (India and remote) with a "why you fit" score, a resume review, scored mock interviews, proof-of-work rubrics with a shareable badge, and a private community. Free users get a taste of each feature.
@@ -158,6 +159,18 @@ The **Referrals** tab has three parts:
 **Setting the surprise.** `CONFIG.wizardSurprise` is the text a wizard sees after their first referral. It promises a shout-out, a year of Pro and a thank-you by default. Change it to whatever you will actually send. To see who has earned it, query `referral_requests` where `status = 'referred'` in Supabase.
 
 **Getting told about new asks.** Wizards see a "new asks" note when they log in. To email them as asks arrive, add a Supabase **Database Webhook** on inserts into `referral_requests` that calls your email tool (Resend, Zapier or Make).
+
+## Bounties
+
+Everyone can read the **Bounties** tab. Only people with Pro on their account can enter, once per bounty, and they can edit their entry until the deadline. The database checks Pro and the deadline, so the rule holds even if someone edits the page.
+
+**Turning it on.** Run the latest [`supabase/schema.sql`](supabase/schema.sql) again. It adds the `bounties` and `bounty_entries` tables. Until then the tab shows that no bounties are open.
+
+**Running one.** In **Admin → Bounties**, add the title, prize, challenge and last day. Add a company and role only if someone is really hiring. Entries appear under the bounty with the person's link, note and email. **Pick as winner** and **Mark as hired** show on the public page right away. The site doesn't send prizes or emails, so contact winners yourself.
+
+**Privacy.** The public page shows only the name and project link of people who won or got hired. If a role is attached, each person chooses whether you may share their entry and email with the company; the choice shows next to their entry.
+
+A Pro license key works on one browser and isn't tied to an account. To let that person enter bounties, give their email Pro in the Admin tab.
 
 ## Contribute
 

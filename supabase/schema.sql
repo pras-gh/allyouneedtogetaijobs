@@ -320,6 +320,98 @@ exception when insufficient_privilege or undefined_table or invalid_schema_name 
 end $$;
 
 -- =========================================================
+-- Bounties: admins post a challenge, Pro members enter, admins pick winners and mark who got hired.
+-- Everyone can read live bounties. Entries and emails are visible only to the person who entered and to admins.
+-- =========================================================
+create table if not exists public.bounties (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null check (char_length(btrim(title)) between 1 and 100),
+  brief       text not null check (char_length(btrim(brief)) between 1 and 3000),
+  judging     text not null default '' check (char_length(judging) <= 1000),
+  prize       text not null check (char_length(btrim(prize)) between 1 and 120),
+  company     text not null default '' check (char_length(company) <= 80),       -- who set it or is hiring
+  hiring_role text not null default '' check (char_length(hiring_role) <= 100),  -- empty = no job attached
+  link        text not null default '' check (link = '' or (link ~* '^https://' and char_length(link) <= 500)),
+  deadline    timestamptz not null,
+  live        boolean not null default true,                                     -- false = hidden from the site
+  created_at  timestamptz not null default now()
+);
+alter table public.bounties enable row level security;
+drop policy if exists "anyone reads live bounties" on public.bounties;
+create policy "anyone reads live bounties" on public.bounties for select using (live);
+drop policy if exists "admins manage bounties" on public.bounties;
+create policy "admins manage bounties" on public.bounties for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+create table if not exists public.bounty_entries (
+  id         uuid primary key default gen_random_uuid(),
+  bounty_id  uuid not null references public.bounties (id) on delete cascade,
+  user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  email      text not null default (auth.jwt() ->> 'email'),
+  name       text not null check (char_length(btrim(name)) between 1 and 80),
+  work_url   text not null check (work_url ~* '^https://' and char_length(work_url) <= 500),
+  note       text not null check (char_length(btrim(note)) between 1 and 1000),
+  hire_ok    boolean not null default false,   -- they agreed to share this entry and their email with the hiring company
+  won        boolean not null default false,
+  hired      boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (bounty_id, user_id)
+);
+alter table public.bounty_entries enable row level security;
+
+-- Entrants fill in only these columns. Who they are, their email and the result come from the server.
+revoke all on public.bounty_entries from anon, authenticated;
+grant select on public.bounty_entries to authenticated;
+grant insert (bounty_id, name, work_url, note, hire_ok) on public.bounty_entries to authenticated;
+grant update (name, work_url, note, hire_ok) on public.bounty_entries to authenticated;
+
+-- True when the signed-in person has Pro right now (bought, granted or beta).
+create or replace function public.has_pro() returns boolean
+  language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.entitlements e
+    where e.email = lower(auth.jwt() ->> 'email') and e.pro and (e.expires_at is null or e.expires_at > now()))
+$$;
+revoke all on function public.has_pro() from public, anon;
+grant execute on function public.has_pro() to authenticated;
+
+create or replace function public.bounty_is_open(bid uuid) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.bounties b where b.id = bid and b.live and b.deadline > now())
+$$;
+revoke all on function public.bounty_is_open(uuid) from public, anon;
+grant execute on function public.bounty_is_open(uuid) to authenticated;
+
+drop policy if exists "see own entries" on public.bounty_entries;
+create policy "see own entries" on public.bounty_entries for select to authenticated
+  using (auth.uid() = user_id or public.is_admin());
+drop policy if exists "pro members enter open bounties" on public.bounty_entries;
+create policy "pro members enter open bounties" on public.bounty_entries for insert to authenticated
+  with check (auth.uid() = user_id and public.has_pro() and public.bounty_is_open(bounty_id));
+drop policy if exists "edit own entry until the deadline" on public.bounty_entries;
+create policy "edit own entry until the deadline" on public.bounty_entries for update to authenticated
+  using (auth.uid() = user_id and public.bounty_is_open(bounty_id))
+  with check (auth.uid() = user_id and public.bounty_is_open(bounty_id));
+
+-- Only admins can record a result, and only through this function.
+create or replace function public.set_bounty_result(entry uuid, is_winner boolean, is_hired boolean) returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
+  update public.bounty_entries set won = is_winner, hired = is_hired where id = entry;
+end $$;
+revoke all on function public.set_bounty_result(uuid, boolean, boolean) from public, anon;
+grant execute on function public.set_bounty_result(uuid, boolean, boolean) to authenticated;
+
+-- Public results: name and project link of people who won or got hired. No emails, notes or user ids.
+-- It runs as the view owner on purpose, so visitors can read these columns without reading the entries.
+create or replace view public.bounty_winners as
+  select e.bounty_id, e.name, e.work_url, e.won, e.hired
+  from public.bounty_entries e join public.bounties b on b.id = e.bounty_id
+  where b.live and (e.won or e.hired);
+revoke all on public.bounty_winners from anon, authenticated;
+grant select on public.bounty_winners to anon, authenticated;
+
+-- =========================================================
 -- Data API access. Since 2026 Supabase no longer grants the site's roles access to new tables
 -- automatically, so each table lists what the browser (anon / authenticated) and the payment
 -- webhook (service_role) may touch. Row level security above still decides which rows.
@@ -333,4 +425,7 @@ grant select on public.experiments to anon, authenticated;
 grant insert, update, delete on public.experiments to authenticated;
 grant select on public.exp_events to authenticated;
 grant all on public.progress, public.referrers, public.referral_requests, public.admins,
-  public.entitlements, public.experiments, public.exp_events, public.waitlist to service_role;
+  public.entitlements, public.experiments, public.exp_events, public.waitlist,
+  public.bounties, public.bounty_entries to service_role;
+grant select on public.bounties to anon, authenticated;
+grant insert, update, delete on public.bounties to authenticated;

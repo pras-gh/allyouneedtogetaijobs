@@ -347,6 +347,12 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
 .surprise{background:var(--ink);color:#fff;border-radius:20px;padding:16px 18px;margin-top:12px}
 .surprise b{color:var(--sun)}
 .ask{display:grid;gap:8px}
+/* bounties */
+.bn h3{font-family:var(--head);font-weight:400;font-size:26px;text-transform:uppercase;line-height:1.05}
+.bn .prize{background:var(--sun);border-radius:14px;padding:10px 14px;font-weight:600}
+.bn .brief{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;color:#333}
+.bn .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.wall a.wz{color:#fff}
 .ask .pitch{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:10px 12px;font-size:14.5px}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
 .confetti span{position:absolute;top:-40px;font-size:26px;animation:fall 1.8s ease-in forwards}
@@ -367,7 +373,8 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
   .funnel{grid-template-columns:repeat(3,1fr)}
   .form{grid-template-columns:1fr 1fr}
 }
-/* Ten tabs need about 1260px on one row; below that they fold into the Menu button */
+/* Eleven tabs fit one row on smaller laptops with tighter padding; below 1260px they become a swipeable strip */
+@media (min-width:1260px) and (max-width:1535px){.tabs{gap:2px}.tab{padding:9px 10px}}
 @media (max-width:1259px){
   html{scroll-padding-top:136px}
   .bar{flex-wrap:wrap;row-gap:8px;padding:10px 10px 8px 18px}
@@ -803,6 +810,28 @@ select.btn{max-width:100%;text-overflow:ellipsis}
     </div>
   </section>
 
+  <!-- BOUNTIES -->
+  <section class="view" id="v-bounty" role="tabpanel" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Bounties</h2><p class="muted">Real problems with a prize. Pro members build a solution and send it in, the best work wins, and some bounties come with a job to interview for.</p></div>
+      </div>
+      <p class="note" id="bnNote" hidden style="margin:0 0 16px"></p>
+      <div class="wall" id="bnWall" hidden></div>
+      <div class="grid g3" id="bnBoard"></div>
+      <div class="white" style="margin-top:22px">
+        <h3 class="h" style="font-size:26px;margin-bottom:10px">How it works</h3>
+        <ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px">
+          <li>Pick an open bounty and build your answer. Anyone can read the brief; sending an entry needs Pro.</li>
+          <li>Send a link to your work and a short note on your approach. One entry each, and you can edit it until the deadline.</li>
+          <li>Entries are judged on the work itself. It's a skill contest, not a lucky draw.</li>
+          <li>Winners are shown here with their project link. Everyone else's entry stays private.</li>
+          <li>If the bounty has a role attached, you choose whether the hiring company sees your entry and email. They make the hiring decision, so a win is a strong introduction and not a promise of a job.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
   <!-- PROFILE (opened from the account button, not from the tab row) -->
   <section class="view" id="v-profile" role="tabpanel" aria-label="My profile" hidden>
     <div class="panel">
@@ -815,7 +844,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   <!-- ADMIN (only shown to emails in public.admins) -->
   <section class="view" id="v-admin" role="tabpanel" hidden>
     <div class="panel">
-      <div class="panel-head"><div><h2>Admin</h2><p class="muted">Give people Pro or beta features, see who paid, and run A/B tests. Only you can see this tab.</p></div></div>
+      <div class="panel-head"><div><h2>Admin</h2><p class="muted">Give people Pro or beta features, see who paid, post bounties, and run A/B tests. Only you can see this tab.</p></div></div>
       <div id="adminBody"></div>
     </div>
   </section>
@@ -1400,7 +1429,7 @@ Happy to share more or do a quick call. Thanks for your time.
 
 const STATUSES = ['Wishlist','Applied','Screen','Interview','Offer','Rejected'];
 const STATUS_COLORS = ['#c9b8ec','#4f7df5','#f7e27c','#d3e0bd','#3f9d5b','#f5b9b4'];
-const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['refer','Referrals'],['interview','Interview'],['tracker','Tracker'],['contribute','Contribute'],['pro','Go Pro'],['profile','My profile']];
+const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['refer','Referrals'],['bounty','Bounties'],['interview','Interview'],['tracker','Tracker'],['contribute','Contribute'],['pro','Go Pro'],['profile','My profile']];
 const OFF_NAV = ['profile'];   // sections with their own way in, so the tab row stays short
 
 /* =========================================================
@@ -1849,7 +1878,7 @@ function renderPricing() {
   $('#curSeg').replaceChildren(...[['usd','USD'],['inr','INR']].map(([k, l]) => el('button', {'aria-pressed': String(ui.cur === k), onclick: () => { ui.cur = state.cur = k; save(); renderPro(); }}, l)));
   const p = CONFIG.prices[ui.cur];
   const free = ['Roadmaps for 6 roles (free login)',`${PB.length} company playbooks`,'Curated free resources (free login)','Project ideas (free login) and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,'Resume vs job match score','Your top 3 jobs for your resume',`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
-  const pro = ['Every job ranked for your resume, with every skill gap and where to learn it','Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
+  const pro = ['Every job ranked for your resume, with every skill gap and where to learn it','Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board',...(openBounties().length ? ['Enter bounties: win prizes and meet hiring teams'] : []),'Everything in Free'];
   const card = (name, amt, per, list, btn, opts = {}) => el('div', {class:'price' + (opts.best ? ' best' : '')},
     opts.tag ? el('span', {class:'tagline', text:opts.tag}) : null,
     el('div', {class:'co muted small', style:'text-transform:uppercase;letter-spacing:.08em', text:name}),
@@ -2752,13 +2781,13 @@ async function onSession(session) {
   if (!auth.user) setSync('off');
   await loadProfile();
   renderAuthBtn(); renderClub(); if ($('#authDlg').open) renderAuthDlg();
-  loadReferrals(); await loadAccess();
+  loadReferrals(); await loadAccess(); loadBounties();
   maybeOnboard();
   if (auth.user && ui.pendingBuy) { const plan = ui.pendingBuy; setPendingBuy(null); if (!isPro()) { $('#authDlg').close(); buy(plan); } }
 }
 async function initAuth() {
   renderAuthBtn(); renderClub();
-  if (!authOn()) return loadReferrals();
+  if (!authOn()) { loadBounties(); return loadReferrals(); }
   auth.note = takeAuthError();
   try {
     const [m, google] = await Promise.all([import(CONFIG.supabaseJs), googleEnabled()]);
@@ -2769,7 +2798,7 @@ async function initAuth() {
     await onSession(data.session);
     auth.sb.auth.onAuthStateChange((_e, s) => { onSession(s); });
   } catch (e) { console.warn('Login unavailable:', e); auth.sb = null; auth.failed = true; renderPreviews(); }
-  renderAuthBtn(); showView(); if (!auth.sb) loadReferrals();
+  renderAuthBtn(); showView(); if (!auth.sb) { loadReferrals(); loadBounties(); }
   if (auth.note && !auth.user && !$('#authDlg').open) openAuth();
 }
 function renderAuthBtn() {
@@ -3495,6 +3524,7 @@ async function renderAdmin() {
     el('div', {class:'stats', style:'margin-bottom:18px'}, ...[['💳', counts.paid, 'Paying users'], ['🎁', counts.granted, 'Granted Pro'], ['📬', waiting.length, 'On the waitlist'], ['🔬', access.experiments.filter(x => x.enabled).length, 'Tests running']].map(([e, n, l]) => el('div', {class:'stat'}, el('span', {style:'font-size:30px', text:e}), el('div', {}, el('b', {text:String(n)}), el('em', {text:l}))))),
     el('div', {class:'grid g2', style:'align-items:start'}, grant,
       el('div', {class:'white grid', style:'gap:12px'}, el('h3', {class:'h', style:'font-size:26px', text:`Who has access (${rows.length})`}), q, listBox)),
+    await adminBounties(),
     el('div', {class:'white grid', style:'gap:12px;margin-top:18px'},
       el('div', {class:'row', style:'justify-content:space-between'}, el('h3', {class:'h', style:'font-size:26px', text:`Waitlist (${waiting.length})`}),
         waiting.length ? el('button', {class:'btn sm dark', onclick: () => {
@@ -3509,9 +3539,153 @@ async function renderAdmin() {
 }
 
 /* =========================================================
+   BOUNTIES: admins post them in the Admin tab, Pro members enter, winners show on the board.
+   The database checks Pro and the deadline too (supabase/schema.sql), so editing the page doesn't get anyone in.
+   ========================================================= */
+const bn = {list:[], winners:[], mine:[], err:''};
+const bnOpen = b => b.live && new Date(b.deadline) > new Date();
+const openBounties = () => bn.list.filter(bnOpen);
+const bnDate = d => new Date(d).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'});
+async function loadBounties() {
+  if (auth.sb) {
+    try {
+      const uid = auth.user && auth.user.id;
+      const [b, w, m] = await Promise.all([
+        auth.sb.from('bounties').select('*').eq('live', true).order('deadline', {ascending:false}).limit(60),
+        auth.sb.from('bounty_winners').select('*'),
+        uid ? auth.sb.from('bounty_entries').select('*').eq('user_id', uid) : {data:[]}]);
+      // Before schema.sql is run the table doesn't exist yet: show the empty board, not an error
+      const missing = b.error && /PGRST205|42P01/.test(b.error.code || '');
+      bn.err = b.error && !missing ? 'We couldn\'t load the bounties. Try again in a minute.' : '';
+      bn.list = b.data || []; bn.winners = w.data || []; bn.mine = m.data || [];
+    } catch (e) { console.warn('Bounties unavailable:', e); bn.err = 'We couldn\'t load the bounties. Try again in a minute.'; }
+  }
+  renderBounties(); renderPricing();
+}
+function renderBounties() {
+  $('#bnNote').hidden = !bn.err; $('#bnNote').textContent = bn.err;
+  const open = openBounties().sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+  const past = bn.list.filter(b => !bnOpen(b));
+  const empty = el('div', {class:'white', style:'grid-column:1/-1;display:grid;gap:10px;justify-items:start'},
+    el('span', {style:'font-size:40px', text:'🎯'}), el('h3', {class:'h', style:'font-size:30px', text:'No open bounties right now'}),
+    el('p', {class:'muted', style:'margin:0;max-width:640px', text:'New ones are posted here with the prize, the deadline and any role attached.'}));
+  $('#bnBoard').replaceChildren(...(open.length || bn.err ? [] : [empty]), ...[...open, ...past].map(bountyCard));
+  const wins = bn.winners.filter(w => bn.list.some(b => b.id === w.bounty_id)).slice(0, 12);
+  $('#bnWall').hidden = !wins.length;
+  $('#bnWall').replaceChildren(el('b', {text:'Winners'}), ...wins.map(w => el('a', {class:'wz', href:safeUrl(w.work_url), target:'_blank', rel:'noopener noreferrer', text:`${w.won ? '🏆' : '💼'} ${w.name}${w.hired ? ' · hired' : ''}`})));
+}
+function bountyCard(b) {
+  const open = bnOpen(b); const mine = bn.mine.find(m => m.bounty_id === b.id);
+  const wins = bn.winners.filter(w => w.bounty_id === b.id);
+  return el('article', {class:'card bn'},
+    el('div', {class:'pills'}, el('span', {class:'chip ' + (open ? 'sage' : ''), text: open ? 'Open' : wins.length ? 'Finished' : 'Judging'}),
+      open && b.hiring_role ? el('span', {class:'chip lav', text:'💼 Hiring'}) : null,
+      mine ? el('span', {class:'chip sun', text: mine.hired ? '🎉 You got hired' : mine.won ? '🏆 You won' : 'Entered ✓'}) : null),
+    el('h3', {text:b.title}),
+    el('div', {class:'prize', text:'🏆 ' + b.prize}),
+    el('div', {class:'meta'}, b.company ? el('span', {text:'🏢 ' + b.company}) : null, el('span', {text:(open ? '⏳ Closes ' : 'Closed ') + bnDate(b.deadline)})),
+    b.hiring_role ? el('p', {class:'small'}, el('b', {text:'Role: '}), b.hiring_role) : null,
+    el('p', {class:'brief', text:b.brief}),
+    b.judging ? el('p', {class:'brief'}, el('b', {text:'Judged on: '}), b.judging) : null,
+    wins.length ? el('p', {class:'small'}, el('b', {text:'Results: '}), wins.map(w => `${w.name} (${[w.won && 'won', w.hired && 'hired'].filter(Boolean).join(', ')})`).join(' · ')) : null,
+    el('div', {class:'foot'},
+      safeUrl(b.link) ? extLink(b.link, 'More details', 'small') : el('span'),
+      open ? el('button', {class:'btn primary sm', type:'button', onclick: () => enterBounty(b)}, mine ? 'Edit my entry' : isPro() ? 'Enter' : 'Enter with Pro') : null));
+}
+function enterBounty(b) {
+  const mine = bn.mine.find(m => m.bounty_id === b.id);
+  if (!auth.user) { toast('Log in first, then send your entry'); return openAuth(); }
+  // A license key or the admin preview unlocks Pro on this browser only; the database needs Pro on the account
+  if (!mine && !accessActive()) return refDialog(el('h3', {class:'h', id:'refTitle', text:'Bounties are for Pro members'}),
+    el('p', {class:'muted', style:'margin:0', text: isPro() ? 'Your Pro is unlocked on this browser but isn\'t linked to your account, so we can\'t accept an entry yet. Contact us and we\'ll link it.' : `Go Pro to enter "${b.title}" and every other bounty while your plan is active.`}),
+    isPro() ? el('button', {class:'btn', onclick: () => $('#refDlg').close()}, 'Got it') : el('button', {class:'btn primary', onclick: () => { $('#refDlg').close(); jump('pro'); }}, 'See Pro'));
+  const f = (id, label, attrs, tag = 'input') => el('div', {class:'field'}, el('label', {for:id, text:label}), el(tag, {id, ...attrs}));
+  const err = el('p', {class:'small', role:'alert', style:'color:#c2413a;margin:0'});
+  const form = el('form', {class:'grid', style:'gap:12px', novalidate:''},
+    f('bn-name', 'Your name', {maxlength:80, autocomplete:'name'}),
+    f('bn-url', 'Link to your work (repo, demo or write-up)', {type:'url', placeholder:'https://', maxlength:500}),
+    f('bn-text', 'What you built and why it works', {rows:5, maxlength:1000}, 'textarea'),
+    b.hiring_role ? el('label', {class:'pledge', style:'margin:0'}, el('input', {type:'checkbox', id:'bn-hire'}), `Share my entry and email (${auth.user.email}) with ${b.company || 'the hiring company'} for the ${b.hiring_role} role.`) : null,
+    err, el('p', {class:'fine', style:'margin:0', text:'If you win or get hired, your name and project link are shown on this page. Otherwise your entry stays private.'}),
+    el('button', {class:'btn primary', type:'submit', style:'justify-content:center'}, mine ? 'Save my entry' : 'Send my entry'));
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = id => $('#' + id).value.trim();
+    if (!v('bn-name') || !v('bn-text')) return err.textContent = 'Add your name and a note on what you built.';
+    if (!/^https:\/\//i.test(v('bn-url'))) return err.textContent = 'The link must start with https://';
+    const row = {name:v('bn-name'), work_url:v('bn-url'), note:v('bn-text'), hire_ok: !!($('#bn-hire') && $('#bn-hire').checked)};
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true; err.textContent = '';
+    // An update the database refuses (deadline passed) changes no rows and gives no error, so check what came back
+    const {data, error} = mine ? await auth.sb.from('bounty_entries').update(row).eq('id', mine.id).select('id')
+      : await auth.sb.from('bounty_entries').insert({...row, bounty_id:b.id}).select('id');
+    btn.disabled = false;
+    if (error || !data.length) return err.textContent = !error || error.code === '42501' ? 'This entry wasn\'t accepted. The deadline may have passed, or your Pro plan may have ended.'
+      : error.code === '23505' ? 'You\'ve already entered this bounty. Refresh the page to edit your entry.' : 'That didn\'t go through: ' + error.message;
+    $('#refDlg').close(); if (!mine) confetti(['🎯','🏆','✨']); toast(mine ? 'Entry saved' : 'You\'re in. Good luck!'); loadBounties();
+  });
+  refDialog(el('h3', {class:'h', id:'refTitle', text:b.title}), el('p', {class:'muted', style:'margin:0', text:`Prize: ${b.prize} · closes ${bnDate(b.deadline)}`}), form);
+  $('#bn-name').value = mine ? mine.name : (prof.row && prof.row.full_name) || '';
+  if (mine) { $('#bn-url').value = mine.work_url; $('#bn-text').value = mine.note; if ($('#bn-hire')) $('#bn-hire').checked = mine.hire_ok; }
+}
+/* Admin tab: post and edit bounties, read entries, pick winners */
+async function adminBounties() {
+  const [b, n] = await Promise.all([auth.sb.from('bounties').select('*').order('created_at', {ascending:false}), auth.sb.from('bounty_entries').select('*').order('created_at')]);
+  const box = el('div', {class:'white grid', style:'gap:12px;margin-top:18px'}, el('h3', {class:'h', style:'font-size:26px', text:'Bounties'}));
+  if (b.error || n.error) { box.append(el('p', {class:'note', style:'margin:0', text:'Bounties aren\'t set up yet. Run the latest supabase/schema.sql in the Supabase SQL editor, then reload.'})); return box; }
+  const fields = [['title','Title',{maxlength:100}],['prize','Prize',{maxlength:120, placeholder:'What the winner gets'}],['company','Company (optional)',{maxlength:80}],['hiring_role','Role they\'re hiring for (optional)',{maxlength:100}],
+    ['deadline','Last day to enter',{type:'date'}],['link','Link to more details (optional)',{type:'url', placeholder:'https://', maxlength:500}],
+    ['brief','The challenge: what to build and what to send',{rows:5, maxlength:3000},'textarea'],['judging','How it\'s judged (optional)',{rows:2, maxlength:1000},'textarea']];
+  // The admin page redraws when the browser tab regains focus, so a half-written bounty is kept here
+  const draft = ui.bnDraft ||= {id:null, v:{}};
+  const input = k => form.querySelector('#bo-' + k);
+  const msg = el('p', {class:'small', role:'status', style:'margin:0'});
+  const submit = el('button', {class:'btn primary', type:'submit'}, 'Post bounty');
+  const form = el('form', {class:'grid', style:'gap:12px', novalidate:''},
+    el('div', {class:'form f2'}, fields.map(([k, label, attrs, tag]) => el('div', {class:'field', style: tag ? 'grid-column:1/-1' : ''}, el('label', {for:'bo-' + k, text:label}), el(tag || 'input', {id:'bo-' + k, ...attrs})))),
+    msg, el('div', {class:'row'}, submit, el('button', {class:'btn', type:'reset'}, 'Clear')));
+  form.addEventListener('reset', () => { Object.assign(draft, {id:null, v:{}}); submit.textContent = 'Post bounty'; msg.textContent = ''; });
+  form.addEventListener('input', () => { for (const [k] of fields) draft.v[k] = input(k).value; });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const row = Object.fromEntries(fields.map(([k]) => [k, input(k).value.trim()]));
+    if (!row.title || !row.prize || !row.brief || !row.deadline) return msg.textContent = 'Add a title, prize, challenge and last day.';
+    if (row.link && !/^https:\/\//i.test(row.link)) return msg.textContent = 'The link must start with https://';
+    row.deadline = new Date(row.deadline + 'T23:59:59').toISOString();
+    const {error} = draft.id ? await auth.sb.from('bounties').update(row).eq('id', draft.id) : await auth.sb.from('bounties').insert(row);
+    if (error) return msg.textContent = 'Couldn\'t save: ' + error.message;
+    toast(draft.id ? 'Bounty saved' : 'Bounty posted'); ui.bnDraft = null; refresh();
+  });
+  const refresh = () => { loadBounties(); renderAdmin(); };
+  const fill = () => { for (const [k] of fields) input(k).value = draft.v[k] || ''; submit.textContent = draft.id ? 'Save changes' : 'Post bounty'; };
+  const edit = x => {
+    const d = new Date(x.deadline); Object.assign(draft, {id:x.id, v:{...x}});
+    draft.v.deadline = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(q => String(q).padStart(2, '0')).join('-');
+    fill(); msg.textContent = ''; form.scrollIntoView({behavior:'smooth', block:'center'});
+  };
+  fill();
+  const result = async (en, won, hired) => { const {error} = await auth.sb.rpc('set_bounty_result', {entry:en.id, is_winner:won, is_hired:hired}); if (error) return toast('Couldn\'t update. Try again.'); refresh(); };
+  const entryRow = (x, en) => el('div', {class:'ask', style:'border-top:1px solid var(--line);padding-top:10px'},
+    el('div', {class:'row', style:'justify-content:space-between'}, el('b', {text:en.name}), el('div', {class:'pills'}, en.won ? el('span', {class:'chip sun', text:'🏆 Winner'}) : null, en.hired ? el('span', {class:'chip sage', text:'💼 Hired'}) : null,
+      x.hiring_role ? el('span', {class:'chip', text: en.hire_ok ? 'OK to share with company' : 'Don\'t share with company'}) : null)),
+    el('div', {class:'row small'}, safeUrl(en.work_url) ? el('a', {href:en.work_url, target:'_blank', rel:'noopener noreferrer', text:'Their work ↗'}) : null, el('a', {href:`mailto:${encodeURIComponent(en.email)}?subject=${encodeURIComponent('Your bounty entry: ' + x.title)}`, text:en.email})),
+    el('p', {class:'pitch', text:en.note}),
+    el('div', {class:'row'}, el('button', {class:'btn sm', type:'button', onclick: () => result(en, !en.won, en.hired)}, en.won ? 'Undo winner' : 'Pick as winner'),
+      el('button', {class:'btn sm', type:'button', onclick: () => result(en, en.won, !en.hired)}, en.hired ? 'Undo hired' : 'Mark as hired')));
+  box.append(form, el('p', {class:'small muted', style:'margin:0', text:'Winners and hires appear on the Bounties page right away, with their name and project link. Nobody is emailed automatically.'}),
+    ...(b.data || []).map(x => { const es = n.data.filter(q => q.bounty_id === x.id);
+      return el('div', {class:'card'},
+        el('div', {class:'row', style:'justify-content:space-between'}, el('b', {text:x.title}), el('span', {class:'chip ' + (bnOpen(x) ? 'sage' : ''), text: !x.live ? 'Hidden' : bnOpen(x) ? 'Open' : 'Closed'})),
+        el('span', {class:'small muted', text:`${x.prize} · last day ${bnDate(x.deadline)} · ${es.length} ${es.length === 1 ? 'entry' : 'entries'}`}),
+        el('div', {class:'row'}, el('button', {class:'btn sm', type:'button', onclick: () => edit(x)}, 'Edit'),
+          el('button', {class:'btn sm', type:'button', onclick: async () => { const {error} = await auth.sb.from('bounties').update({live:!x.live}).eq('id', x.id); if (error) return toast('Couldn\'t update. Try again.'); refresh(); }}, x.live ? 'Hide from site' : 'Show on site')),
+        ...es.map(en => entryRow(x, en))); }));
+  return box;
+}
+
+/* =========================================================
    BOOT
    ========================================================= */
-function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); if (state.tab === 'profile') renderLearning(); }
+function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); renderBounties(); if (state.tab === 'profile') renderLearning(); }
 const startTab = hashTab(); if (startTab) state.tab = startTab;
 if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
