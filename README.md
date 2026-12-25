@@ -24,7 +24,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
   - Anthropic's Model Context Protocol (MCP)
   - Meta's open-weight Llama models
   - Google's Gemini long context and multimodal
-- **Concept diagrams:** at the top of Learn, open to everyone without a login. RAG architecture, the AI agent loop, the context window and the eval loop, each stepped through box by box with an example and a common mistake. Matching playbooks have a **See the diagram** button
+- **Concept diagrams:** at the top of Learn, open to everyone without a login. One for every playbook, every role and the other ideas taught in the roadmaps (LLM basics, fine-tuning, guardrails, SQL, A/B testing and more), sorted by topic. Each is stepped through box by box with an example and a common mistake. Playbooks and roadmap steps have a **See the diagram** link, and the Roadmap has **See this job as a diagram**. Picking a role diagram also switches the site to that role
 - **Learn:** curated free resources by topic, with search and a format / topic filter
 - **Data analytics:** the Data / AI analyst path opens with an 8-week beginner start (Excel, SQL, Power BI or Tableau, Python, pandas, notebooks, GitHub), backed by free courses, tools and practice datasets in Learn. The links come from Abhisek Sahu's [Free Data Analytics Tools Guide](https://amsterdamdataletter.substack.com/p/877)
 - **Build:** portfolio projects from starter to advanced, each listing what it proves
@@ -190,15 +190,27 @@ One card in the Playbooks tab. `mono` is the 1 to 2 letter badge, `c` is its bac
 
 ### `CONCEPTS`: a diagram
 
-Boxes and arrows, drawn for you. Each node has a label `t` (`|` breaks the line), a colour `c` (`lav`, `sun`, `rose` or `sage`), its `[column, row]` on wide screens `w` and on phones `p` (two columns only), then what happens `d`, an example `ex` and a common mistake `no`. List nodes in the order people should step through them. Edges are `[from, to, label]` by position in the list, and joined nodes must share a row or a column. `pb` is the `topic` of the playbook to link to.
+The boxes and arrows are drawn for you. Pick a `shape`, then write one line per box: `[label, what happens, example, common mistake]`. A `|` in the label breaks the line.
+
+| Shape | Boxes | What it looks like |
+| :--- | :--- | :--- |
+| `line` | 6 | One step after another |
+| `loop` | 6 | Boxes 2 to 5 repeat, and box 3 leads out to box 6 |
+| `cycle` | 6 | The last box leads back to the first |
+| `fork` | 6 | Box 2 splits into 3 and 4, which meet again at 5 |
+| `join` | 6 | Boxes 1 and 2 both lead into 3 |
+| `back1`, `back2` | 7 | Box 4 goes on to 6, or through 5 back to box 2 (`back1`) or 3 (`back2`) |
+
+`g` is the topic it's listed under (one of `CV_GROUPS`), `steps` lists the titles of the roadmap steps that link to it, `pb` is the `topic` of a playbook to link to, and `lb` puts words on arrows, counted from 0 in the order of `CV_SHAPES`.
 
 ```js
-{name:'Short name', pb:'RAG architecture', title:'Diagram title', intro:'One line on the idea.',
- nodes:[
-  {t:'First|box', c:'sun', w:[0,0], p:[0,0], d:'What happens here.', ex:'A concrete example.', no:'What people get wrong.'},
-  {t:'Second box', c:'sage', w:[1,0], p:[0,1], d:'What happens here.', ex:'A concrete example.', no:'What people get wrong.'}],
- edges:[[0,1,'label']]},
+{name:'Short name', g:'Data', shape:'line', title:'Diagram title', steps:['SQL fluency'], intro:'One line on the idea.', lb:{0:'yes'}, n:[
+  ['First|box','What happens here.','A concrete example.','What people get wrong.'],
+  // ...one line per box
+]},
 ```
+
+For a layout of your own, leave out `shape` and give `nodes` and `edges` like the RAG diagram does.
 
 ### `PJ`: a portfolio project
 
