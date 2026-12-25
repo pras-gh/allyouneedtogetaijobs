@@ -519,6 +519,104 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   .stat b{font-size:19px}
   .funnel{grid-template-columns:repeat(2,1fr)}
 }
+/* interview practice */
+.pr-bar .search{flex:1 1 250px;min-width:230px;max-width:380px}
+.pr-bar select{max-width:175px;padding:11px 10px 11px 16px}
+.pr-group{background:#fff;border-radius:24px;padding:20px 24px;margin-bottom:16px}
+.pr-top{display:flex;justify-content:space-between;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:6px}
+.pr-top h3{font-size:26px}
+.pr-row{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;width:100%;padding:12px 8px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.pr-row:hover{background:var(--card)}
+.pr-tick{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
+.pr-tick.tried{border-color:var(--sun);background:#fdf6d4}
+.pr-tick.done{border-color:var(--ok);background:var(--ok)}
+.pr-name{font-weight:600}
+.pr-sub{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.pr-asked{font-size:14px;color:var(--mute);text-align:right}
+.iq{background:#fff;border-radius:18px;padding:16px 20px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center}
+.iq h4{margin:0;font-size:17px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.iq .pills{margin-top:8px}
+.iq-go{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.iq-go a,.wb-read .chip a{display:inline-flex;align-items:center;gap:5px}
+.iq-go a{font-size:14px;color:var(--mute);text-decoration:none;white-space:nowrap}
+.iq-go a:hover{color:var(--blue)}
+.rk{width:100%;border-collapse:collapse}
+.rk th{font-size:13px;color:var(--mute);font-weight:500;text-align:left;padding:6px 10px}
+.rk td{padding:11px 10px;border-top:1px solid var(--line)}
+.rk th:nth-child(n+3),.rk td:nth-child(n+3){text-align:right}
+.rk td:nth-child(2){overflow-wrap:anywhere}
+.rk .me td{background:#fbf2c2;font-weight:600}
+.rk-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+@media (max-width:1000px){.rk-grid{grid-template-columns:minmax(0,1fr)}}
+/* the solution workboard: full screen, problem on the left, answer on the right */
+dialog.wb{border:0;padding:0;margin:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:var(--card);color:var(--ink)}
+dialog.wb[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.wb-head{display:flex;align-items:center;gap:8px 12px;padding:10px 16px;background:var(--sage)}
+.wb-head h2{font-size:24px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.wb-head .end{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
+.wb-time{font-variant-numeric:tabular-nums;font-size:15px;font-weight:600}
+.wb-main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px;padding:12px;min-height:0}
+.wb-pane{min-height:0;min-width:0;background:#fff;border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
+.wb-tabs{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.wb-tabs .seg{background:var(--card);border:0;padding:4px}
+.wb-tabs .seg button{padding:6px 14px;font-size:15px}
+.wb-tabs .end{margin-left:auto;display:flex;gap:8px;align-items:center}
+.wb-read{overflow:auto;padding:18px 20px 28px;flex:1;min-height:0}
+.wb-read p,.wb-read ul{margin:0 0 12px;max-width:75ch}
+.wb-read ul{padding-left:20px}
+.wb-read h4{margin:20px 0 8px;font-size:16px}
+.wb-read code{background:var(--card);border-radius:6px;padding:1px 6px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.code{background:var(--card);border-radius:12px;padding:12px 14px;margin:0 0 12px;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;tab-size:4}
+.wb-hint{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.wb-hint summary{cursor:pointer;font-weight:600}
+.wb-hint p{margin:8px 0 0}
+.wb-edit{flex:1 1 55%;min-height:120px;position:relative;overflow:hidden}
+.wb-edit textarea.plain{width:100%;height:100%;border:0;outline:0;resize:none;padding:14px;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:4}
+.wb-edit .CodeMirror{height:100%;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.wb-out{flex:1 1 45%;min-height:0;overflow:auto;padding:12px 16px;border-top:1px solid var(--line)}
+.wb-out .code{white-space:pre-wrap;overflow-wrap:anywhere}
+.wb-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line)}
+.wb-foot .small{margin-right:auto}
+.wb-foot .btn:disabled{opacity:.5;cursor:default}
+.wb-verdict{font-weight:600;font-size:18px;margin:0 0 10px}
+.wb-verdict.ok{color:#2c7a44}.wb-verdict.no{color:#b3362f}
+.wb-test{border:1px solid var(--line);border-left:5px solid #d9534f;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.wb-test.ok{border-left-color:var(--ok)}
+.wb-test .code{margin:4px 0 8px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.wb-test .small{font-weight:600}
+.wb-table{overflow:auto;margin:4px 0 12px;max-width:100%}
+.wb-table table{border-collapse:collapse;font-size:14px}
+.wb-table th,.wb-table td{border:1px solid var(--line);padding:5px 10px;text-align:left;white-space:nowrap}
+.wb-table th{background:var(--card);font-weight:600}
+.wb-draw{flex:1 1 65%;min-height:260px;position:relative}
+.wb-draw .excalidraw{--color-primary:#4f7df5}
+.wb-notes{border:0;border-top:1px solid var(--line);outline:0;resize:none;padding:14px 16px;flex:0 1 28%;min-height:90px;font-size:15px}
+.wb-check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.wb-check input{width:20px;height:20px;flex:none;margin-top:2px}
+.wb-flip{display:none}
+@media (max-width:900px){
+  .wb-head{flex-wrap:wrap;padding:8px 12px}
+  .wb-head h2{font-size:20px;order:3;width:100%;white-space:normal}
+  .wb-flip{display:block;padding:10px 12px 0}
+  .wb-flip .seg{display:grid;grid-template-columns:1fr 1fr}
+  dialog.wb[open]{grid-template-rows:auto auto minmax(0,1fr)}
+  .wb-main{grid-template-columns:minmax(0,1fr);padding:10px 12px}
+  .wb-main[data-show=read] .wb-pane:last-child,.wb-main[data-show=work] .wb-pane:first-child{display:none}
+  .wb-edit .CodeMirror{font-size:16px}
+}
+@media (max-width:760px){
+  .pr-bar select{flex:1 1 40%;max-width:none;min-width:0}
+  .pr-bar .search{min-width:0;max-width:none;flex:1 1 100%}
+  .pr-group{padding:16px 12px;border-radius:20px}
+  .pr-row{grid-template-columns:24px minmax(0,1fr) auto}
+  .pr-asked{display:none}
+  .iq{grid-template-columns:minmax(0,1fr);padding:14px 16px}
+  .iq-go{flex-direction:row;align-items:center;justify-content:space-between}
+  .wb-foot .btn{padding:11px 18px}
+  .wb-notes{flex:0 0 84px;min-height:0}
+  .wb-notes + .wb-foot .small{display:none}
+  .wb-notes + .wb-foot .btn{margin-left:auto}
+}
 /* concept diagrams (top of Learn) */
 .cv{margin-bottom:16px}
 .cv-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
@@ -635,6 +733,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   <button class="auth-x" id="refClose" aria-label="Close">×</button>
   <div class="auth-in" id="refBody"></div>
 </dialog>
+<dialog class="wb" id="wbDlg" aria-labelledby="wbTitle"></dialog>
 
 
 <section class="stats" id="stats"></section>
@@ -731,10 +830,29 @@ select.btn{max-width:100%;text-overflow:ellipsis}
         <div><h2>Interview</h2><p class="muted" id="ivIntro"></p></div>
         <button class="btn sm yellow" data-add="qb">+ Add a question</button>
       </div>
-      <div class="grid g4" id="rounds"></div>
-      <h3 class="h" style="font-size:32px;margin:30px 0 14px">Question drill</h3>
-      <div class="controls"><div class="seg" id="qSeg"></div></div>
-      <div class="qcard" id="qcard"></div>
+      <div class="controls"><div class="seg" id="ivSeg"></div></div>
+      <div id="prBar" hidden>
+        <div class="controls pr-bar">
+          <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b6f76" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="prQ" type="search" placeholder="Search a topic, skill or company" aria-label="Search questions"></label>
+          <select class="btn" id="prRole" aria-label="Role"></select>
+          <select class="btn" id="prSkill" aria-label="Skill"></select>
+          <select class="btn" id="prCo" aria-label="Company"></select>
+          <select class="btn" id="prLevel" aria-label="Difficulty"></select>
+          <select class="btn" id="prStatus" aria-label="Status"></select>
+          <button class="btn sm" id="prClear" type="button" hidden>Clear filters</button>
+        </div>
+      </div>
+      <div id="ivProblems"></div>
+      <div id="ivAsked" hidden></div>
+      <div id="ivRank" hidden></div>
+      <div id="ivDrill" hidden>
+        <h3 class="h" style="font-size:32px;margin:0 0 14px" id="roundsFor"></h3>
+        <div class="grid g4" id="rounds"></div>
+        <h3 class="h" style="font-size:32px;margin:30px 0 4px">Question drill</h3>
+        <p class="muted" style="margin:0 0 14px">Answer out loud before you reveal.</p>
+        <div class="controls"><div class="seg" id="qSeg"></div></div>
+        <div class="qcard" id="qcard"></div>
+      </div>
     </div>
   </section>
 
@@ -989,7 +1107,16 @@ const CONFIG = {
   // Free limits
   freeJobs: 3, freeMockPerDay: 2, freeProjects: 1,
   // How many roadmap steps, Learn resources and Build projects visitors see before logging in (login is free)
-  previewItems: 7
+  previewItems: 7,
+  // Interview practice (practice/). 'login': visitors open the first previewItems problems and a free login opens the rest.
+  // 'pro': everyone can open freePractice problems and the rest need Pro.
+  practiceAccess: 'login', freePractice: 10,
+  // Tools the solution workboard loads when someone opens a problem: Python, SQLite, the code editor, the whiteboard
+  pyodide: 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/',
+  sqlJs: 'https://cdn.jsdelivr.net/npm/sql.js@1.13.0/dist/',
+  codeMirror: 'https://cdn.jsdelivr.net/npm/codemirror@5.65.20/',
+  excalidraw: 'https://cdn.jsdelivr.net/npm/@excalidraw/excalidraw@0.17.6/dist/',
+  react: ['https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js', 'https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js']
 };
 
 /* Keywords the job matcher looks for, in job descriptions and resumes. [label, regex, group]
@@ -2103,9 +2230,9 @@ const OFF_NAV = ['profile'];   // sections with their own way in, so the tab row
    STATE (localStorage)
    ========================================================= */
 const LS = 'aijobs.v1';
-const state = Object.assign({role:'aie', tab:'roadmap', done:{}, apps:[], open:{}, plan:[]}, JSON.parse(localStorage.getItem(LS) || '{}'));
+const state = Object.assign({role:'aie', tab:'roadmap', done:{}, apps:[], open:{}, plan:[], pr:{}}, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => { localStorage.setItem(LS, JSON.stringify(state)); queueSync(); };
-const ui = {resType:null, resTopic:null, lvl:'All', board:'global', pbTag:'All', qRound:'All', qIdx:-1, showAns:false, concept:0, step:0};
+const ui = {resType:null, resTopic:null, lvl:'All', board:'global', pbTag:'All', qRound:'All', qIdx:-1, showAns:false, concept:0, step:0, iv:'problems'};
 
 /* helpers */
 const $ = s => document.querySelector(s);
@@ -2167,6 +2294,7 @@ function showView() {
   if (state.tab === 'pro' && typeof track === 'function') track('view_pricing');
   if (state.tab === 'admin' && typeof renderAdmin === 'function') renderAdmin();
   if (state.tab === 'profile') { renderProfile(); renderLearning(); }
+  if (state.tab === 'interview') loadPractice();
 }
 
 function renderRolePop() {
@@ -2481,7 +2609,8 @@ function renderApply() {
 function qPool() { return QB.filter(q => (q[0] === 'all' || q[0] === state.role) && (ui.qRound === 'All' || q[1] === ui.qRound)); }
 function nextQ() { const pool = qPool(); if (!pool.length) { ui.qIdx = -1; return; } let i; do { i = Math.floor(Math.random() * pool.length); } while (pool.length > 1 && i === ui.qIdx); ui.qIdx = i; ui.showAns = false; }
 function renderInterview() {
-  $('#ivIntro').textContent = `Typical rounds for ${roleName(state.role)} roles, then a randomised drill. Answer out loud before you reveal.`;
+  renderPractice();
+  $('#roundsFor').textContent = `Typical rounds for ${roleName(state.role)} roles`;
   const colors = ['#ece5fb','#fbf2c2','#fbe0dd','#e6eedb'];
   $('#rounds').replaceChildren(...ROUNDS[state.role].map(([t, d], i) => { const c = el('div', {class:'card'}, el('div', {class:'muted small', text:'Round ' + (i + 1)}), el('h3', {text:t}), el('p', {class:'small muted', text:d})); c.style.background = colors[i]; c.style.borderColor = 'transparent'; return c; }));
   const rounds = ['All', ...new Set(QB.filter(q => q[0] === 'all' || q[0] === state.role).map(q => q[1]))];
@@ -2498,6 +2627,420 @@ function renderInterview() {
       el('button', {class:'btn ' + (ui.showAns ? '' : 'yellow'), onclick: () => { ui.showAns = !ui.showAns; renderInterview(); }}, ui.showAns ? 'Hide answer' : 'Reveal answer'),
       el('button', {class:'btn primary', onclick: () => { nextQ(); renderInterview(); }}, 'Next question'))].filter(Boolean));
 }
+
+/* =========================================================
+   INTERVIEW PRACTICE: problems by concept, questions asked in interviews, the ranking.
+   Problems and the code runners live in practice/ and load when Interview is first opened.
+   state.pr = {problem id: {s: date solved, p: 1 if the solution was opened first}}
+   ========================================================= */
+const pr = {load:'', list:[], points:{}, asked:[], meta:null, q:'', role:null, skill:'', co:'', level:'', status:'', concept:'', max:30,
+  rank:{state:'', rows:[], name:null, week:false}};
+const CODE_KEY = 'aijobs.code';   // answers in progress. Kept on this device only
+const wbDrafts = (() => { try { return JSON.parse(localStorage.getItem(CODE_KEY)) || {}; } catch { return {}; } })();
+const saveDrafts = () => { try { localStorage.setItem(CODE_KEY, JSON.stringify(wbDrafts)); return true; } catch { return false; } };
+const PR_LEVELS = [[0,'Intern'],[60,'Junior'],[180,'Mid-level'],[360,'Senior'],[600,'Staff'],[850,'Principal']];
+const LEVEL_CHIP = {Easy:'sage', Medium:'sun', Hard:'rose'};
+const PR_KIND = {py:'Python', sql:'SQL', design:'Whiteboard'};
+// The step-by-step diagram that goes with each concept
+const PR_DIAGRAM = {'RAG and search':'RAG architecture','Inside an LLM':'Inside a transformer','Machine learning':'How classical ML works','Evals and metrics':'The eval loop',
+  'Agents and tools':'The AI agent loop','SQL':'How a SQL query runs','System design':'From your laptop to live','Product and cases':'Designing for an AI that can be wrong'};
+
+// Two devices: keep the earliest solve, and one honest solve anywhere counts
+function mergePractice(a = {}, b = {}) {
+  const out = {...a};
+  for (const [id, y] of Object.entries(b || {})) {
+    const x = out[id]; if (!x) { out[id] = y; continue; }
+    const s = [x.s, y.s].filter(Boolean).sort()[0]; const honest = (x.s && !x.p) || (y.s && !y.p);
+    out[id] = {...(s && {s}), ...(!honest && (x.p || y.p) && {p:1})};
+  }
+  return out;
+}
+const prStatus = id => { const r = state.pr[id]; return !r ? 'new' : r.s ? 'done' : 'tried'; };
+const prRanked = () => pr.list.filter(p => p.k !== 'design' && state.pr[p.id] && state.pr[p.id].s && !state.pr[p.id].p);
+const prPoints = () => prRanked().reduce((n, p) => n + pr.points[p.d], 0);
+// Who may open a problem: '' yes, 'login' or 'pro' if that's needed first. Problems already opened stay open.
+function prGate(id) {
+  if (state.pr[id]) return '';
+  const opened = Object.keys(state.pr).length;
+  if (!canSeeAll() && opened >= CONFIG.previewItems) return 'login';
+  return CONFIG.practiceAccess === 'pro' && !isPro() && opened >= CONFIG.freePractice ? 'pro' : '';
+}
+
+async function loadPractice() {
+  if (pr.load) return;
+  pr.load = 'busy'; renderPractice();
+  try {
+    const [m, asked] = await Promise.all([import('./practice/problems.mjs'), fetch('questions.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null)]);
+    pr.list = m.PROBLEMS; pr.points = m.POINTS;
+    const known = new Set(pr.list.map(p => p.id));
+    pr.asked = m.REPORTED.map(([q, cos, roles, skills, round, when, url, id]) => ({q, cos, roles, skills, round, when, url, id: known.has(id) ? id : ''}));
+    if (asked && Array.isArray(asked.questions)) {
+      pr.meta = asked;
+      for (const x of asked.questions) if (x && typeof x.q === 'string' && asked.sources[x.src]) pr.asked.push({q:x.q, cos:[], roles:x.roles || [], skills:x.skills || [], round:x.group || '', when:'', url:x.url, src:asked.sources[x.src].name, lists:x.lists || 1, isNew:!!x.first && Date.now() - new Date(x.first) < 14 * 864e5});
+    }
+    pr.load = 'ok';
+  } catch (e) { console.warn('Practice did not load:', e); pr.load = 'err'; }
+  renderPractice(); loadRanking();
+}
+
+const prText = x => [x.t, x.q, x.c, x.round, ...(x.cos || (x.at || []).map(a => a[0])), ...(x.s || x.skills), ...(x.r || x.roles).map(roleName)].join(' ').toLowerCase();
+function prMatches(x) {
+  const role = pr.role === null ? state.role : pr.role; const roles = x.r || x.roles;
+  if (role && !roles.includes(role)) return false;
+  if (pr.skill && !(x.s || x.skills).includes(pr.skill)) return false;
+  if (pr.co && !(x.cos || x.at.map(a => a[0])).includes(pr.co)) return false;
+  if (ui.iv === 'problems' && ((pr.level && x.d !== pr.level) || (pr.status && prStatus(x.id) !== pr.status))) return false;
+  const text = prText(x); return pr.q.toLowerCase().split(/\s+/).every(w => text.includes(w));
+}
+function renderPractice() {
+  const tabs = [['problems','Problems'],['asked','Questions asked'],['rank','Ranking'],['drill','Rounds and drill']];
+  $('#ivSeg').replaceChildren(...tabs.map(([id, t]) => el('button', {type:'button', 'aria-pressed': String(ui.iv === id), onclick: () => { ui.iv = id; renderPractice(); if (id === 'rank') loadRanking(); }}, t)));
+  $('#ivIntro').textContent = {problems:'Solve real AI interview problems by concept. Write Python or SQL, or draw your design, and check it right here.', asked:'Questions asked in AI interviews. Search by role, skill or company, then practise them here.',
+    rank:'Earn points for every coding problem you solve, and see where you stand.', drill:'Know the rounds, then practise answering out loud.'}[ui.iv];
+  for (const [id, box] of [['problems','#ivProblems'],['asked','#ivAsked'],['rank','#ivRank'],['drill','#ivDrill']]) $(box).hidden = ui.iv !== id;
+  const searchable = ui.iv === 'problems' || ui.iv === 'asked';
+  $('#prBar').hidden = !searchable || pr.load !== 'ok';
+  if (ui.iv === 'drill') return;
+  const box = $({problems:'#ivProblems', asked:'#ivAsked', rank:'#ivRank'}[ui.iv]);
+  if (pr.load !== 'ok') return box.replaceChildren(el('div', {class:'white'}, el('p', {class:'muted', style:'margin:0', text: pr.load === 'err' ? 'The problems didn\'t load. Check your connection and try again.' : 'Loading the problems…'}),
+    pr.load === 'err' ? el('button', {class:'btn sm', style:'margin-top:12px', onclick: () => { pr.load = ''; loadPractice(); }}, 'Try again') : null));
+  if (searchable) renderPrBar();
+  ({problems:renderProblems, asked:renderAsked, rank:renderRanking})[ui.iv]();
+}
+function renderPrBar() {
+  const all = ui.iv === 'problems' ? pr.list : pr.asked; const role = pr.role === null ? state.role : pr.role;
+  const inRole = all.filter(x => !role || (x.r || x.roles).includes(role));
+  const count = get => { const n = {}; for (const x of inRole) for (const v of get(x)) n[v] = (n[v] || 0) + 1; return n; };
+  const fill = (id, first, opts, value) => { const s = $(id); s.replaceChildren(el('option', {value:'', text:first}), ...opts.map(([v, t]) => el('option', {value:v, text:t || v}))); s.value = value; s.classList.toggle('active', !!value && id !== '#prRole'); };
+  const counted = (n, cur) => { if (cur && !n[cur]) n[cur] = 0; return Object.entries(n).sort((a, b) => a[0].localeCompare(b[0])).map(([v, c]) => [v, `${v} (${c})`]); };
+  fill('#prRole', 'All roles', ROLES.map(r => [r.id, r.name]), role);
+  fill('#prSkill', 'All skills', counted(count(x => x.s || x.skills), pr.skill), pr.skill);
+  fill('#prCo', 'All companies', counted(count(x => new Set(x.cos || x.at.map(a => a[0]))), pr.co), pr.co);
+  fill('#prLevel', 'Any difficulty', [['Easy'],['Medium'],['Hard']], pr.level);
+  fill('#prStatus', 'Any status', [['new','Not started'],['tried','Started'],['done','Solved']], pr.status);
+  $('#prLevel').hidden = $('#prStatus').hidden = ui.iv !== 'problems';
+  $('#prClear').hidden = !(pr.q || pr.skill || pr.co || pr.concept || (ui.iv === 'problems' && (pr.level || pr.status)));
+}
+for (const [id, key] of [['#prRole','role'],['#prSkill','skill'],['#prCo','co'],['#prLevel','level'],['#prStatus','status']]) $(id).addEventListener('change', e => { pr[key] = e.target.value; pr.max = 30; renderPractice(); });
+$('#prQ').addEventListener('input', e => { pr.q = e.target.value.trim(); pr.max = 30; renderPractice(); });
+$('#prClear').addEventListener('click', () => { Object.assign(pr, {q:'', skill:'', co:'', level:'', status:'', concept:'', max:30}); $('#prQ').value = ''; renderPractice(); });
+const prEmpty = what => el('div', {class:'white'}, el('p', {class:'muted', style:'margin:0', text:`No ${what} match. Try All roles, or clear the filters.`}));
+
+function renderProblems() {
+  const role = pr.role === null ? state.role : pr.role;
+  const found = pr.list.filter(prMatches);
+  const names = [...new Set(pr.list.map(p => p.c))];
+  const chips = el('div', {class:'cv-pick', role:'group', 'aria-label':'Concept'}, el('button', {type:'button', 'aria-pressed': String(!pr.concept), onclick: () => { pr.concept = ''; renderPractice(); }}, `All (${found.length})`),
+    ...names.filter(c => c === pr.concept || found.some(p => p.c === c)).map(c => el('button', {type:'button', 'aria-pressed': String(pr.concept === c), onclick: () => { pr.concept = c; renderPractice(); }}, `${c} (${found.filter(p => p.c === c).length})`)));
+  let list = found.filter(p => !pr.concept || p.c === pr.concept);
+  const all = canSeeAll(); const order = names.flatMap(c => list.filter(p => p.c === c).sort((a, b) => pr.points[a.d] - pr.points[b.d]));
+  list = all ? order : order.slice(0, CONFIG.previewItems); pr.shown = list.map(p => p.id);
+  const groups = names.filter(c => list.some(p => p.c === c)).map(c => {
+    const mine = pr.list.filter(p => p.c === c && (!role || p.r.includes(role))); const done = mine.filter(p => prStatus(p.id) === 'done').length;
+    const dg = CONCEPTS.findIndex(x => x.title === PR_DIAGRAM[c]);
+    return el('section', {class:'pr-group'}, el('div', {class:'pr-top'}, el('h3', {class:'h', text:c}),
+      el('div', {class:'meta'}, dg >= 0 ? el('button', {class:'cv-more', style:'padding:0', type:'button', onclick: () => goConcept(dg)}, 'See the diagram') : null, el('span', {text:`${done} of ${mine.length} solved`}))),
+      ...list.filter(p => p.c === c).map(p => {
+        const st = prStatus(p.id); const cos = [...new Set(p.at.map(a => a[0]))];
+        return el('button', {class:'pr-row', type:'button', 'data-p':p.id, onclick: () => openProblem(p.id)},
+          el('span', {class:'pr-tick' + (st === 'new' ? '' : ' ' + st), role:'img', 'aria-label':{new:'Not started', tried:'Started', done:'Solved'}[st], text: st === 'done' ? '✓' : ''}),
+          el('span', {}, el('span', {class:'pr-name', text:p.t}), el('br'), el('span', {class:'pr-sub', text:[PR_KIND[p.k], ...p.s.filter(s => s !== PR_KIND[p.k]).slice(0, 3)].join(' · ')})),
+          el('span', {class:'pr-asked', text: cos.length ? 'Asked at ' + cos.slice(0, 2).join(', ') + (cos.length > 2 ? ` +${cos.length - 2}` : '') : ''}),
+          el('span', {class:'chip ' + LEVEL_CHIP[p.d], text:p.d}));
+      }));
+  });
+  $('#ivProblems').replaceChildren(chips, ...(groups.length ? groups : [prEmpty('problems')]),
+    ...(!all && order.length > list.length ? [loginMore('A free login opens every problem and saves what you solve.')] : []));
+}
+
+const prMonth = w => /^\d{4}-\d{2}/.test(w) ? new Date(w.slice(0, 7) + '-15').toLocaleDateString('en-GB', {month:'short', year:'numeric'}) : '';
+function renderAsked() {
+  const found = pr.asked.filter(prMatches); const all = canSeeAll(); const max = all ? pr.max : CONFIG.previewItems;
+  const reported = found.filter(x => !x.src).length;
+  const note = el('p', {class:'small muted', style:'margin:0 0 14px;max-width:900px'}, `${found.length} question${found.length === 1 ? '' : 's'}. ${reported} ${reported === 1 ? 'was' : 'were'} reported by candidates or interview guides, with the company and a link to the source.`
+    + (pr.meta ? ` The rest come from open interview lists, checked every week (last on ${new Date(pr.meta.updated).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'})}).` : ''));
+  const rows = found.slice(0, max).map(x => el('article', {class:'iq'},
+    el('div', {}, el('h4', {text:x.q}), el('div', {class:'pills'},
+      ...x.cos.map(c => el('button', {class:'chip lav', type:'button', style:'border:0;cursor:pointer', title:`Only ${c}`, onclick: () => { pr.co = c; renderPractice(); }}, c)),
+      x.isNew ? el('span', {class:'chip sun', text:'New'}) : null, x.lists > 1 ? el('span', {class:'chip sage', text:`In ${x.lists} lists`}) : null,
+      x.round ? el('span', {class:'chip', text:x.round}) : null, prMonth(x.when) ? el('span', {class:'chip', text:prMonth(x.when)}) : null,
+      ...x.skills.slice(0, 3).map(s => el('button', {class:'chip', type:'button', style:'border:0;cursor:pointer', title:`Only ${s}`, onclick: () => { pr.skill = s; renderPractice(); }}, s)))),
+    el('div', {class:'iq-go'}, x.id ? el('button', {class:'btn sm primary', type:'button', onclick: () => openProblem(x.id)}, 'Practise this') : null,
+      safeUrl(x.url) ? extLink(x.url, x.src || 'Source') : null)));
+  $('#ivAsked').replaceChildren(note, ...(rows.length ? rows : [prEmpty('questions')]),
+    ...(found.length <= max ? [] : all ? [el('button', {class:'btn', type:'button', onclick: () => { pr.max += 30; renderPractice(); }}, `Show more (${found.length - max} left)`)] : [loginMore('A free login opens every question, and new ones as they are added.')]));
+}
+
+/* ---- ranking: practice_board() and friends in supabase/schema.sql ---- */
+const rankMissing = e => /PGRST202|PGRST205|42883|42P01/.test(e && e.code || '');
+async function loadRanking() {
+  const k = pr.rank; if (pr.load !== 'ok' || (!auth.sb && !auth.failed && authOn())) return;
+  if (!auth.sb) { k.state = 'off'; if (ui.iv === 'rank') renderPractice(); return; }
+  try {
+    const uid = auth.user && auth.user.id; const ids = prRanked().map(p => p.id).sort(); const sig = uid + ids.join();
+    if (uid && ids.length && k.sent !== sig) { const {error} = await auth.sb.rpc('log_solves', {problems:ids}); if (error) throw error; k.sent = sig; }
+    const [b, n] = await Promise.all([auth.sb.rpc('practice_board', {this_week:k.week}), uid ? auth.sb.rpc('my_practice_name') : {data:null}]);
+    if (b.error || n.error) throw b.error || n.error;
+    k.rows = b.data || []; k.name = n.data || null; k.state = 'ok';
+  } catch (e) { k.state = rankMissing(e) ? 'off' : 'err'; if (k.state === 'err') console.warn('Ranking unavailable:', e); }
+  if (ui.iv === 'rank') renderPractice();
+}
+async function setRankName(name, msg) {
+  const {error} = await auth.sb.rpc('set_practice_name', {new_name:name});
+  if (error) return msg(error.code === '23505' ? 'That name is taken. Try another.' : error.code === '23514' ? 'Use 3 to 20 letters, numbers, spaces, - or _.' : 'Couldn\'t save. Try again in a minute.');
+  toast(name ? 'You\'re in the ranking' : 'You left the ranking'); loadRanking();
+}
+function renderRanking() {
+  const k = pr.rank, pts = prPoints(), li = PR_LEVELS.findLastIndex(l => pts >= l[0]), next = PR_LEVELS[li + 1]; const solved = prRanked();
+  const me = el('div', {class:'desk-k'}, el('div', {class:'big', text:String(pts)}), el('div', {}, el('b', {style:'font-size:20px', text:`${PR_LEVELS[li][1]} level`}),
+    el('div', {class:'small', text: next ? `${next[0] - pts} points to ${next[1]}` : 'Top level reached'}),
+    el('div', {class:'meter'}, el('i', {style:`width:${next ? 100 * (pts - PR_LEVELS[li][0]) / (next[0] - PR_LEVELS[li][0]) : 100}%`})),
+    el('div', {class:'small', style:'margin-top:8px', text:['Easy','Medium','Hard'].map(d => `${solved.filter(p => p.d === d).length} of ${pr.list.filter(p => p.k !== 'design' && p.d === d).length} ${d.toLowerCase()}`).join(' · ')})));
+  const how = el('div', {class:'white'}, el('h3', {class:'h', style:'font-size:26px;margin-bottom:10px', text:'How it works'}), el('ul', {class:'small', style:'margin:0;padding-left:18px;display:grid;gap:6px'},
+    ...[`Python and SQL problems give ${pr.points.Easy} points (easy), ${pr.points.Medium} (medium) or ${pr.points.Hard} (hard) once every test passes.`,'If you open the solution first, the problem still counts as solved but gives no points.','Only people who pick a public name are listed. Your email is never shown.','Answers are checked in your browser, so this ranking is for motivation, not for prizes or hiring.'].map(t => el('li', {text:t}))));
+  const board = el('div', {class:'white'});
+  if (k.state === 'ok') {
+    board.append(el('div', {class:'pr-top'}, el('h3', {class:'h', text:'Top solvers'}), el('div', {class:'seg', style:'background:var(--card);border:0'}, ...[[true,'This week'],[false,'All time']].map(([v, t]) => el('button', {type:'button', 'aria-pressed': String(k.week === v), onclick: () => { k.week = v; loadRanking(); }}, t)))),
+      k.rows.length ? el('table', {class:'rk'}, el('thead', {}, el('tr', {}, ...['Rank','Name','Solved','Points'].map(t => el('th', {scope:'col', text:t})))), el('tbody', {}, ...k.rows.map(r => el('tr', {class: r.me ? 'me' : ''}, el('td', {text:({1:'🥇', 2:'🥈', 3:'🥉'})[r.place] || String(r.place)}), el('td', {text:r.name + (r.me ? ' (you)' : '')}), el('td', {text:String(r.solved)}), el('td', {text:String(r.points)})))))
+        : el('p', {class:'muted', style:'margin:0', text: k.week ? 'Nobody has solved a problem this week yet. Be the first.' : 'Nobody is on the board yet. Be the first.'}));
+  } else board.append(el('h3', {class:'h', style:'font-size:26px;margin-bottom:8px', text: k.state === 'off' ? 'The ranking opens soon' : k.state === 'err' ? 'The ranking didn\'t load' : 'Loading the ranking…'}),
+    el('p', {class:'muted', style:'margin:0', text: k.state === 'off' ? 'Keep solving. Your points are saved and will count when it opens.' : k.state === 'err' ? 'Your points are safe. Try again in a minute.' : ''}));
+  let join = null;
+  if (k.state === 'ok' && !auth.user) join = el('div', {class:'white', style:'margin-bottom:16px;display:grid;gap:10px;justify-items:start'}, el('h3', {class:'h', style:'font-size:26px', text:'Join the ranking'}), el('p', {class:'small muted', style:'margin:0', text:'Log in, pick a public name, and your points count.'}), el('button', {class:'btn primary', type:'button', onclick:openAuth}, 'Log in free'));
+  else if (k.state === 'ok') {
+    const msg = el('p', {class:'small', role:'status', style:'margin:8px 0 0;color:#b3362f'}); const input = el('input', {value:k.name || '', maxlength:20, placeholder:'Public name', 'aria-label':'Public name', autocomplete:'off'});
+    const form = el('form', {class:'row'}, input, el('button', {class:'btn dark', type:'submit'}, k.name ? 'Save' : 'Join'));
+    form.addEventListener('submit', e => { e.preventDefault(); const v = input.value.trim(); if (!v) return msg.textContent = 'Type a name first.'; setRankName(v, t => msg.textContent = t); });
+    join = el('div', {class:'white', style:'margin-bottom:16px'}, el('h3', {class:'h', style:'font-size:26px;margin-bottom:6px', text: k.name ? 'Your public name' : 'Join the ranking'}), el('p', {class:'small muted', style:'margin:0 0 12px', text: k.name ? 'This is what others see.' : 'Everyone can see this name, so use a nickname if you prefer.'}), form, msg,
+      k.name ? el('button', {class:'cv-more', type:'button', onclick: () => setRankName('', t => msg.textContent = t)}, 'Leave the ranking') : null);
+  }
+  $('#ivRank').replaceChildren(me, el('div', {class:'rk-grid'}, board, el('div', {}, join, how)));
+}
+
+/* ---- code runners: Python (Pyodide) and SQL (SQLite) in background workers, so a stuck answer never freezes the page ---- */
+const RUNNERS = {
+  py:{file:'practice/runner-py.mjs', opts:{type:'module'}, base:CONFIG.pyodide, limit:10000},
+  sql:{file:'practice/runner-sql.js', opts:{}, base:CONFIG.sqlJs, limit:10000}
+};
+const RUNNER_DOWN = 'The code runner didn\'t load. Check your connection and try again.';
+let runId = 0;
+// Runs a job and resolves with its result. Without a job it only gets the runner ready.
+function runCode(kind, job, say = () => {}) {
+  const r = RUNNERS[kind];
+  if (!r.w) {
+    const w = r.w = new Worker(r.file, r.opts); r.jobs = new Map();
+    w.onmessage = ({data:d}) => {
+      if (r.w !== w) return;
+      if (d.status) return r.jobs.forEach(j => j.say(d.status));
+      const j = r.jobs.get(d.id); if (!j) return;
+      if (d.running && j.job) { j.say('Running'); j.timer = setTimeout(() => stopRunner(kind, `Stopped after ${r.limit / 1000} seconds. Look for a loop that never ends, or a slow approach.`), r.limit); return; }
+      clearTimeout(j.timer); r.jobs.delete(d.id);
+      d.failed ? j.no(new Error(/fetch|importScripts|import|network/i.test(d.failed) ? RUNNER_DOWN : d.failed)) : j.ok(d.done);
+    };
+    w.onerror = () => { if (r.w === w) stopRunner(kind, RUNNER_DOWN); };
+  }
+  return new Promise((ok, no) => { const id = ++runId; r.jobs.set(id, {ok, no, say, job}); r.w.postMessage({id, base:r.base, job}); });
+}
+function stopRunner(kind, why) {
+  const r = RUNNERS[kind]; if (!r.w) return;
+  r.w.terminate(); r.w = null;
+  for (const j of r.jobs.values()) { clearTimeout(j.timer); j.no(new Error(why)); }
+}
+const loadedFiles = {};
+function loadFile(url) {
+  return loadedFiles[url] ||= new Promise((ok, no) => {
+    const n = url.endsWith('.css') ? el('link', {rel:'stylesheet', href:url}) : el('script', {src:url});
+    n.onload = ok; n.onerror = () => { n.remove(); delete loadedFiles[url]; no(new Error('Could not load ' + url)); };
+    document.head.append(n);
+  });
+}
+async function loadEditor() {
+  const u = CONFIG.codeMirror; await Promise.all([loadFile(u + 'lib/codemirror.css'), loadFile(u + 'lib/codemirror.js')]);
+  await Promise.all(['mode/python/python.js','mode/sql/sql.js','addon/edit/closebrackets.js','addon/edit/matchbrackets.js'].map(f => loadFile(u + f)));
+}
+async function loadWhiteboard() {
+  window.EXCALIDRAW_ASSET_PATH = CONFIG.excalidraw;
+  for (const u of CONFIG.react) await loadFile(u);
+  await loadFile(CONFIG.excalidraw + 'excalidraw.production.min.js');
+}
+
+/* ---- the solution workboard ---- */
+const wb = {p:null, tab:'problem', show:'read', busy:false, cm:null, root:null, tick:null};
+const rich = t => t.split('`').map((s, i) => i % 2 ? el('code', {text:s}) : s);
+function richBlocks(text) {
+  return text.trim().split(/\n\s*\n/).map(b => {
+    const lines = b.split('\n'); const at = lines.findIndex(l => l.startsWith('- '));
+    if (at < 0) return [el('p', {}, ...rich(b))];
+    return [at ? el('p', {}, ...rich(lines.slice(0, at).join('\n'))) : null, el('ul', {}, ...lines.slice(at).join('\n').replace(/^- /, '').split('\n- ').map(l => el('li', {}, ...rich(l))))].filter(Boolean);
+  }).flat();
+}
+function sqlTable(t, max = 50) {
+  if (!t) return el('p', {class:'small muted', text:'No table came back.'});
+  return el('div', {class:'wb-table'}, el('table', {}, el('thead', {}, el('tr', {}, ...t.cols.map(c => el('th', {scope:'col', text:c})))), el('tbody', {}, ...t.rows.slice(0, max).map(r => el('tr', {}, ...r.map(v => el('td', {text: v === null ? 'NULL' : String(v)})))))),
+    t.rows.length > max ? el('p', {class:'small muted', text:`First ${max} of ${t.rows.length} rows`}) : t.rows.length ? null : el('p', {class:'small muted', text:'0 rows'}));
+}
+function openProblem(id) {
+  const p = pr.list.find(x => x.id === id); if (!p) return;
+  const gate = prGate(id);
+  if (gate === 'login') return openAuth();
+  if (gate === 'pro') { closeBoard(); $('#wbDlg').close(); return refDialog(el('h3', {class:'h', id:'refTitle', text:'Keep practising with Pro'}), el('p', {class:'muted', style:'margin:0', text:`You've opened your ${CONFIG.freePractice} free problems. They stay open for you.`}),
+    el('button', {class:'btn primary', type:'button', onclick: () => { $('#refDlg').close(); go('pro'); }}, 'See what Pro includes')); }
+  closeBoard();
+  if (!state.pr[id]) { state.pr[id] = {}; save(); }
+  Object.assign(wb, {p, tab:'problem', show:'read', busy:false, tables:null, own:'', began:Date.now()});
+  drawBoard();
+  if (!$('#wbDlg').open) $('#wbDlg').showModal();
+  $('#wbTitle').focus();
+}
+// Lets go of the editor, the drawing and the clock. The answer itself is already saved.
+function closeBoard() {
+  clearInterval(wb.tick); if (wb.root) wb.root.unmount();
+  if (wb.busy && wb.p.k !== 'design') stopRunner(wb.p.k, 'Closed');
+  Object.assign(wb, {cm:null, root:null, tick:null, busy:false, p:null});
+}
+function drawBoard() {
+  const p = wb.p, ids = (pr.shown || []).includes(p.id) ? pr.shown : pr.list.map(x => x.id), i = ids.indexOf(p.id);
+  const step = (by, label, t) => el('button', {class:'btn sm', type:'button', 'aria-label':label, disabled: !ids[i + by], onclick: () => openProblem(ids[i + by])}, t);
+  const clock = el('span', {class:'wb-time', title:'Time on this problem'});
+  const tick = () => { const s = Math.floor((Date.now() - wb.began) / 1000); clock.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+  tick(); wb.tick = setInterval(tick, 1000);
+  $('#wbDlg').replaceChildren(
+    el('header', {class:'wb-head'}, el('button', {class:'btn sm', type:'button', onclick: () => $('#wbDlg').close()}, '← All problems'), el('h2', {id:'wbTitle', tabindex:'-1', style:'outline:0', text:p.t}), el('span', {class:'chip ' + LEVEL_CHIP[p.d], text:p.d}),
+      el('div', {class:'end'}, clock, step(-1, 'Previous problem', '‹'), step(1, 'Next problem', '›'))),
+    el('div', {class:'wb-flip'}, el('div', {class:'seg', id:'wbFlip'})),
+    el('div', {class:'wb-main', id:'wbMain'}, el('section', {class:'wb-pane', 'aria-label':'Problem'}, el('div', {class:'wb-tabs'}, el('div', {class:'seg', id:'wbTabs'})), el('div', {class:'wb-read', id:'wbRead', tabindex:'0'})), el('section', {class:'wb-pane', id:'wbWork', 'aria-label':'Your answer'})));
+  drawFlip(); drawRead(); p.k === 'design' ? drawWhiteboard() : drawEditor();
+}
+function drawFlip() {
+  $('#wbMain').dataset.show = wb.show;
+  $('#wbFlip').replaceChildren(...[['read','Problem'],['work', wb.p.k === 'design' ? 'Whiteboard' : 'Code']].map(([v, t]) => el('button', {type:'button', 'aria-pressed': String(wb.show === v), onclick: () => { wb.show = v; drawFlip(); if (v === 'work' && wb.cm) wb.cm.refresh(); if (v === 'work') dispatchEvent(new Event('resize')); }}, t)));
+}
+function drawRead() {
+  const p = wb.p, design = p.k === 'design', rec = state.pr[p.id] || {};
+  $('#wbTabs').replaceChildren(...[['problem','Problem'],['hints','Hints'],['solution', design ? 'Review' : 'Solution']].map(([v, t]) => el('button', {type:'button', 'aria-pressed': String(wb.tab === v), onclick: () => { wb.tab = v; drawRead(); }}, t)));
+  const box = $('#wbRead'); box.scrollTop = 0;
+  if (wb.tab === 'hints') return box.replaceChildren(el('p', {class:'muted', text:'Open one at a time. Hints don\'t cost points.'}), ...p.hints.map((h, i) => el('details', {class:'wb-hint'}, el('summary', {text:`Hint ${i + 1}`}), el('p', {}, ...rich(h)))));
+  const dg = CONCEPTS.findIndex(x => x.title === PR_DIAGRAM[p.c]);
+  const more = dg < 0 ? null : el('button', {class:'btn sm', type:'button', onclick: () => { $('#wbDlg').close(); goConcept(dg); }}, `See the diagram: ${CONCEPTS[dg].title}`);
+  if (wb.tab === 'problem') {
+    const tables = el('div');
+    box.replaceChildren(...richBlocks(p.q), ...(p.pre ? [el('h4', {text:'Already written for you'}), el('pre', {class:'code', tabindex:'0', text:p.pre.trim()})] : []), tables,
+      ...(p.k === 'py' ? [el('h4', {text:'Example calls'}), ...p.tests.filter(t => !t[1]).map(t => el('pre', {class:'code', tabindex:'0', text:t[0].trim()})), el('p', {class:'small muted', text:'Press Run to see the expected result for each.'})] : []),
+      ...(p.at.length ? [el('h4', {text:'Where a question like this was asked'}), el('div', {class:'pills'}, ...p.at.map(([c, u]) => el('span', {class:'chip lav'}, extLink(u, c)))), el('p', {class:'small muted', style:'margin-top:8px', text:'The wording and data here are ours. The link shows the report.'})] : []),
+      el('h4', {text:'Skills'}), el('div', {class:'pills'}, ...p.s.map(s => el('span', {class:'chip', text:s}))));
+    if (p.k === 'sql') drawTables(p, tables);
+    return;
+  }
+  if (design) return drawReview(box, p, more);
+  if (!rec.s && !rec.p) return box.replaceChildren(el('p', {text:'Give it a real try first. If you open the solution before you solve it, the problem won\'t give you ranking points.'}),
+    el('button', {class:'btn yellow', type:'button', onclick: () => { state.pr[p.id] = {...rec, p:1}; save(); drawRead(); }}, 'Show the solution anyway'));
+  box.replaceChildren(el('pre', {class:'code', tabindex:'0', text:p.sol.trim()}), el('h4', {text:'Why it works'}), ...richBlocks(p.why), el('p', {class:'small muted', text:'Cost: ' + p.big}), ...(more ? [more] : []));
+}
+// Sample tables, read back from SQLite so people see rows and not INSERT statements
+async function drawTables(p, box) {
+  box.replaceChildren(el('h4', {text:'Tables'}), el('p', {class:'small muted', text:'Loading the tables…'}));
+  try {
+    const names = [...p.db.matchAll(/create table (\w+)/gi)].map(m => m[1]);
+    wb.tables ||= await Promise.all(names.map(async n => [n, (await runCode('sql', {sets:[p.db], code:`SELECT * FROM ${n}`, solution:`SELECT * FROM ${n}`})).results[0].got]));
+    if (wb.p === p) box.replaceChildren(el('h4', {text:'Tables'}), ...wb.tables.flatMap(([n, t]) => [el('code', {text:n}), sqlTable(t)]));
+  } catch { if (wb.p === p) box.replaceChildren(el('h4', {text:'Tables'}), el('pre', {class:'code', tabindex:'0', text:p.db.trim()})); }
+}
+function drawReview(box, p, more) {
+  const d = wbDrafts[p.id] ||= {}; const ticks = d.checks ||= {}; const n = () => p.check.filter((_, i) => ticks[i]).length; const need = Math.ceil(p.check.length * .75);
+  const msg = el('p', {class:'small', role:'status', style:'margin:12px 0 0'});
+  const done = el('button', {class:'btn primary', type:'button', onclick: () => { state.pr[p.id] = {...state.pr[p.id], s: state.pr[p.id].s || today()}; save(); drawRead(); renderPractice(); }}, 'Mark as done');
+  const say = () => { const ok = !!(state.pr[p.id] || {}).s; done.hidden = ok || n() < need; msg.textContent = ok ? `Done. You covered ${n()} of ${p.check.length}.` : n() < need ? `${n()} of ${p.check.length} covered. Cover ${need} to mark it as done.` : `${n()} of ${p.check.length} covered. Nice work.`; };
+  box.replaceChildren(el('p', {text:'Draw and explain your answer first, then tick what you covered. Be strict: an interviewer would be.'}),
+    ...p.check.map((c, i) => { const cb = el('input', {type:'checkbox'}); cb.checked = !!ticks[i]; cb.addEventListener('change', () => { ticks[i] = cb.checked; saveDrafts(); say(); }); return el('label', {class:'wb-check'}, cb, el('span', {text:c})); }),
+    msg, done, el('details', {class:'wb-hint', style:'margin-top:16px'}, el('summary', {text:'What interviewers look for'}), ...richBlocks(p.why)), ...(more ? [more] : []));
+  say();
+}
+
+function drawEditor() {
+  const p = wb.p; const start = p.start.replace(/^\n/, ''); const first = typeof wbDrafts[p.id] === 'string' ? wbDrafts[p.id] : start;
+  const ta = el('textarea', {class:'plain', 'aria-label':'Your code', spellcheck:'false', autocapitalize:'off', autocomplete:'off'}); ta.value = first;
+  const status = el('span', {class:'small muted', id:'wbStatus', role:'status'}); const hold = el('div', {class:'wb-edit'}, ta);
+  wb.code = () => wb.cm ? wb.cm.getValue() : ta.value;
+  const keep = () => { wbDrafts[p.id] = wb.code(); if (!saveDrafts()) status.textContent = 'This browser can\'t save your draft.'; };
+  ta.addEventListener('input', keep);
+  const run = el('button', {class:'btn', type:'button', id:'wbRun', onclick: () => runAnswer(false)}, 'Run'), submit = el('button', {class:'btn primary', type:'button', id:'wbSubmit', onclick: () => runAnswer(true)}, 'Submit');
+  $('#wbWork').replaceChildren(
+    el('div', {class:'wb-tabs'}, el('span', {class:'chip blue', text: p.k === 'py' ? 'Python 3 with NumPy' : 'SQL (SQLite)'}), el('div', {class:'end'}, el('button', {class:'btn sm', type:'button', onclick: () => {
+      const old = wb.code(); const set = v => { wb.cm ? wb.cm.setValue(v) : ta.value = v; keep(); }; set(start);
+      status.replaceChildren('Back to the start. ', el('button', {class:'cv-more', style:'padding:0', type:'button', onclick: () => { set(old); status.textContent = 'Your code is back.'; }}, 'Undo')); }}, 'Start over'))),
+    hold, el('div', {class:'wb-out', id:'wbOut'}), el('div', {class:'wb-foot'}, status, run, submit));
+  drawOut();
+  // Start loading Python as soon as the problem opens, so the first Run is quick
+  if (p.k === 'py') runCode('py', null, t => { if (wb.p === p && !wb.busy) status.textContent = t; }).then(() => { if (wb.p === p && !wb.busy) status.textContent = 'Python is ready. Ctrl or ⌘ + Enter runs your code.'; }, e => { if (wb.p === p) status.textContent = e.message; });
+  else status.textContent = 'Ctrl or ⌘ + Enter runs your query.';
+  loadEditor().then(() => {
+    if (wb.p !== p) return;
+    const at = document.activeElement === ta;
+    wb.cm = CodeMirror.fromTextArea(ta, {mode: p.k === 'py' ? 'python' : 'text/x-sqlite', lineNumbers:true, indentUnit: p.k === 'py' ? 4 : 2, matchBrackets:true, autoCloseBrackets:true, viewportMargin:50, inputStyle:'contenteditable', extraKeys:{
+      Tab: c => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection(' '.repeat(c.getOption('indentUnit')), 'end'), 'Shift-Tab':'indentLess',
+      'Ctrl-Enter': () => runAnswer(false), 'Cmd-Enter': () => runAnswer(false), Esc: () => run.focus()}});
+    wb.cm.getInputField().setAttribute('aria-label', 'Your code. Press Escape, then Tab, to leave the editor.');
+    wb.cm.on('change', keep); if (at) wb.cm.focus();
+  }).catch(() => {});   // the plain text box still works
+  ta.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runAnswer(false); }
+    if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end'); keep(); }
+  });
+}
+function drawOut(...kids) {
+  const p = wb.p; const out = $('#wbOut');
+  const own = p.k !== 'py' ? null : el('details', {class:'wb-hint'}, el('summary', {text:'Add your own test'}), el('textarea', {class:'code', style:'width:100%;margin:8px 0 0;border:0;resize:vertical;min-height:70px', 'aria-label':'Your own test', spellcheck:'false', placeholder:p.tests[0][0].trim(), oninput: e => { wb.own = e.target.value; }}), el('p', {class:'small muted', text:'The last line should call your function. Run compares it with our solution.'}));
+  if (own && wb.own) { own.open = true; own.querySelector('textarea').value = wb.own; }
+  out.replaceChildren(...(kids.length ? kids : [el('p', {class:'muted', style:'margin:0 0 12px', text: p.k === 'py' ? 'Run tries the example calls. Submit runs every test, including hidden ones.' : 'Run uses the tables on the left. Submit also tries a second set of data.'})]), ...(own ? [own] : []));
+  out.scrollTop = 0;
+}
+async function runAnswer(submit) {
+  const p = wb.p; if (wb.busy || !p) return;
+  const status = $('#wbStatus'); const own = !submit && p.k === 'py' && (wb.own || '').trim();
+  const tests = p.k === 'py' ? [...p.tests.filter(t => submit || !t[1]).map(t => t[0]), ...(own ? [own] : [])] : null;
+  const job = p.k === 'py' ? {pre:p.pre || '', code:wb.code(), solution:p.sol, tests} : {sets: submit && p.db2 ? [p.db, p.db2] : [p.db], code:wb.code(), solution:p.sol, ordered:!!p.ord};
+  wb.busy = true; $('#wbSubmit').disabled = true; const run = $('#wbRun');
+  run.replaceWith(el('button', {class:'btn', type:'button', id:'wbStop', onclick: () => stopRunner(p.k, 'Stopped.')}, 'Stop'));
+  let res = null, err = '';
+  try { res = await runCode(p.k, job, t => { if (wb.p === p) status.textContent = t; }); } catch (e) { err = e.message; }
+  if (wb.p !== p) return;
+  wb.busy = false; status.textContent = ''; $('#wbSubmit').disabled = false; $('#wbStop').replaceWith(run);
+  if (err) return drawOut(el('p', {class:'wb-verdict no', text:err}));
+  if (res.error) return drawOut(el('p', {class:'wb-verdict no', text:'Your code didn\'t start'}), el('pre', {class:'code', text:res.error}), ...(res.out ? [el('div', {class:'small', text:'Printed'}), el('pre', {class:'code', text:res.out})] : []));
+  const good = res.results.filter(r => r.ok).length, n = res.results.length, pass = good === n;
+  const bad = res.results.filter(r => !r.ok); const show = submit ? bad.slice(0, 1) : res.results;   // after Submit, the first test that fails
+  const block = (label, text) => text ? [el('div', {class:'small', text:label}), el('pre', {class:'code', text})] : [];
+  const cards = show.map(r => el('div', {class:'wb-test' + (r.ok ? ' ok' : '')}, ...(p.k === 'py'
+    ? [...block(r.ok ? '✓ Passed' : '✗ Failed', r.test.trim()), ...block('Printed', r.out), ...(r.error ? block('Error', r.error) : block('Your result', r.got)), ...block('Expected', r.want)]
+    : [el('div', {class:'small', text: r.ok ? '✓ Matches' : '✗ ' + r.error}), ...(r.got ? [sqlTable(r.got)] : []), ...(r.ok ? [] : [el('div', {class:'small', text:'Expected'}), sqlTable(r.want)])])));
+  let title = pass ? (submit ? 'Solved. Every test passes.' : 'All examples pass. Submit to run the hidden tests.') : `${good} of ${n} ${p.k === 'py' ? 'tests' : 'data sets'} pass`;
+  if (p.k === 'sql' && !submit) title = pass ? 'Matches. Submit to try a second set of data.' : 'Not yet';
+  if (submit && pass) {
+    const rec = state.pr[p.id] || {}; const fresh = !rec.s; state.pr[p.id] = {...rec, s: rec.s || today()}; save();
+    if (fresh) { title = rec.p ? 'Solved. No points this time, because you opened the solution first.' : `Solved. +${pr.points[p.d]} points.`; confetti(['🎉','✨','🧠'], $('#wbDlg')); loadRanking(); }
+    renderPractice(); drawRead();
+    cards.push(el('div', {class:'row'}, el('button', {class:'btn sm', type:'button', onclick: () => { wb.tab = 'solution'; wb.show = 'read'; drawFlip(); drawRead(); }}, 'Compare with our solution')));
+  }
+  drawOut(el('p', {class:'wb-verdict ' + (pass ? 'ok' : 'no'), text:title}), ...cards);
+}
+async function drawWhiteboard() {
+  const p = wb.p; const d = wbDrafts[p.id] = Object.assign({}, wbDrafts[p.id]);
+  const hold = el('div', {class:'wb-draw', id:'wbDraw'}, el('p', {class:'muted', style:'padding:16px;margin:0', text:'Loading the whiteboard…'}));
+  const status = el('span', {class:'small muted', role:'status', text:'Saved on this device as you go.'}); let timer;
+  const keep = () => { clearTimeout(timer); timer = setTimeout(() => { status.textContent = saveDrafts() ? 'Saved on this device as you go.' : 'This drawing is too big to save here. Export it from the menu.'; }, 400); };
+  const notes = el('textarea', {class:'wb-notes', 'aria-label':'Your notes', placeholder:'Talk it through: goals, numbers, the parts, what could go wrong, how you would measure it.', oninput: e => { d.notes = e.target.value; keep(); }}); notes.value = d.notes || '';
+  $('#wbWork').replaceChildren(hold, notes, el('div', {class:'wb-foot'}, status, el('button', {class:'btn primary', type:'button', onclick: () => { wb.tab = 'solution'; wb.show = 'read'; drawFlip(); drawRead(); }}, 'Review my answer')));
+  try {
+    await loadWhiteboard(); if (wb.p !== p) return;
+    hold.replaceChildren(); wb.root = ReactDOM.createRoot(hold);
+    wb.root.render(React.createElement(ExcalidrawLib.Excalidraw, {initialData:{elements:d.el || [], appState:{viewBackgroundColor:'#ffffff'}, scrollToContent:true},
+      UIOptions:{canvasActions:{loadScene:false, saveToActiveFile:false}}, onChange: els => { if (wb.p !== p) return; const now = els.filter(e => !e.isDeleted && e.type !== 'image'); const sig = now.map(e => e.id + e.version).join(); if (sig !== d.sig) { if (d.sig !== undefined || now.length) { d.el = now; keep(); } d.sig = sig; } }}));
+  } catch { if (wb.p === p) hold.replaceChildren(el('p', {class:'muted', style:'padding:16px;margin:0', text:'The whiteboard didn\'t load. Draw on paper and write your answer in the notes below.'})); }
+}
+$('#wbDlg').addEventListener('close', () => { closeBoard(); renderPractice(); });
+// Escape inside the editor, notes or whiteboard belongs to them, so it doesn't close the board
+$('#wbDlg').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.closest('.wb-edit,.wb-draw,textarea')) e.preventDefault(); });
+$('#wbDlg').addEventListener('cancel', e => { const a = document.activeElement; if (a && a.closest('.wb-edit,.wb-draw,textarea')) e.preventDefault(); });
 
 /* =========================================================
    TRACKER
@@ -3536,6 +4079,7 @@ function mergeState(remote) {
     done: {...(remote.done || {}), ...state.done},
     apps: [...byId.values()].sort((a, b) => b.id - a.id),
     rubric: rub,
+    pr: mergePractice(remote.pr, state.pr),
     skills: [...new Set([...(remote.skills || []), ...(state.skills || [])])],
     plan: [...new Map([...(remote.plan || []), ...(state.plan || [])].map(p => [p.s, p])).values()],
     license: state.license || remote.license || undefined,
@@ -3556,7 +4100,7 @@ async function onSession(session) {
   if (!auth.user) setSync('off');
   await loadProfile();
   renderAuthBtn(); renderClub(); if ($('#authDlg').open) renderAuthDlg();
-  loadReferrals(); await loadAccess(); loadBounties();
+  loadReferrals(); await loadAccess(); loadBounties(); loadRanking();
   maybeOnboard();
   if (auth.user && ui.pendingBuy) { const plan = ui.pendingBuy; setPendingBuy(null); if (!isPro()) { $('#authDlg').close(); buy(plan); } }
 }
@@ -4140,10 +4684,10 @@ function askCard(a) {
     el('p', {class:'pitch', text:a.pitch}),
     a.status === 'new' ? el('div', {class:'row'}, el('button', {class:'btn primary sm', onclick: () => setStatus('referred')}, 'I referred them ✨'), el('button', {class:'btn sm', onclick: () => setStatus('declined')}, 'Not this time')) : null);
 }
-function confetti(set) {
+function confetti(set, host = document.body) {
   const box = el('div', {class:'confetti', 'aria-hidden':'true'});
   for (let i = 0; i < 28; i++) box.append(el('span', {style:`left:${Math.random() * 100}%;animation-delay:${Math.random() * .5}s`, text:set[i % set.length]}));
-  document.body.append(box); setTimeout(() => box.remove(), 2600);
+  host.append(box); setTimeout(() => box.remove(), 2600);
 }
 $('#refClose').addEventListener('click', () => $('#refDlg').close());
 $('#refDlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
