@@ -24,6 +24,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
   - Anthropic's Model Context Protocol (MCP)
   - Meta's open-weight Llama models
   - Google's Gemini long context and multimodal
+- **Concept diagrams:** at the top of Learn, open to everyone without a login. RAG architecture, the AI agent loop, the context window and the eval loop, each stepped through box by box with an example and a common mistake. Matching playbooks have a **See the diagram** button
 - **Learn:** curated free resources by topic, with search and a format / topic filter
 - **Data analytics:** the Data / AI analyst path opens with an 8-week beginner start (Excel, SQL, Power BI or Tableau, Python, pandas, notebooks, GitHub), backed by free courses, tools and practice datasets in Learn. The links come from Abhisek Sahu's [Free Data Analytics Tools Guide](https://amsterdamdataletter.substack.com/p/877)
 - **Build:** portfolio projects from starter to advanced, each listing what it proves
@@ -185,6 +186,18 @@ One card in the Playbooks tab. `mono` is the 1 to 2 letter badge, `c` is its bac
  why:'Two sentences on why this matters for getting hired.',
  learn:['Concept one','Concept two','Concept three','Concept four'],
  links:[['Primary source title','https://company.com/blog/post'],['Docs or repo','https://github.com/company/repo']]},
+```
+
+### `CONCEPTS`: a diagram
+
+Boxes and arrows, drawn for you. Each node has a label `t` (`|` breaks the line), a colour `c` (`lav`, `sun`, `rose` or `sage`), its `[column, row]` on wide screens `w` and on phones `p` (two columns only), then what happens `d`, an example `ex` and a common mistake `no`. List nodes in the order people should step through them. Edges are `[from, to, label]` by position in the list, and joined nodes must share a row or a column. `pb` is the `topic` of the playbook to link to.
+
+```js
+{name:'Short name', pb:'RAG architecture', title:'Diagram title', intro:'One line on the idea.',
+ nodes:[
+  {t:'First|box', c:'sun', w:[0,0], p:[0,0], d:'What happens here.', ex:'A concrete example.', no:'What people get wrong.'},
+  {t:'Second box', c:'sage', w:[1,0], p:[0,1], d:'What happens here.', ex:'A concrete example.', no:'What people get wrong.'}],
+ edges:[[0,1,'label']]},
 ```
 
 ### `PJ`: a portfolio project

@@ -512,6 +512,46 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   .stat b{font-size:19px}
   .funnel{grid-template-columns:repeat(2,1fr)}
 }
+/* concept diagrams (top of Learn) */
+.cv{margin-bottom:16px}
+.cv-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.cv-head h3.h{font-size:28px}
+.cv .seg{background:var(--card);border:0}
+.cv-body{display:grid;gap:18px;align-items:center;margin-top:14px}
+.cv-map svg{display:block;width:100%;height:auto;margin:0 auto}
+.cv-node{cursor:pointer;outline:0}
+.cv-node rect{stroke:transparent;stroke-width:2.5;transition:stroke .15s}
+.cv-node text{font-family:var(--body);font-size:16px;font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.cv-node circle{fill:#fff;stroke:var(--ink);stroke-width:1.5}
+.cv-node .n{font-size:12px}
+.cv-node:hover rect,.cv-node:focus-visible rect{stroke:var(--blue)}
+.cv-node[aria-pressed=true] rect{stroke:var(--ink)}
+.cv-node[aria-pressed=true] circle{fill:var(--ink)}
+.cv-node[aria-pressed=true] .n{fill:#fff}
+.cv-edge{stroke:#a9aeb6;stroke-width:2;fill:none}
+.cv-edge.on{stroke:var(--blue);stroke-width:3;stroke-dasharray:7 5;animation:cvflow .7s linear infinite}
+.cv-tip{fill:#a9aeb6}.cv-tip.on{fill:var(--blue)}
+.cv-lbl{font-family:var(--body);font-size:13px;fill:#5b6068}
+.cv-lane{font-family:var(--body);font-size:14px;font-weight:600;fill:#5b6068}
+@keyframes cvflow{to{stroke-dashoffset:-12}}
+.cv-info{background:var(--card);border-radius:18px;padding:18px 20px}
+.cv-info h4{margin:0 0 6px;font-size:19px}
+.cv-info p{margin:0 0 8px;max-width:75ch}
+.cv-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.cv-nav .small{margin-right:auto}
+.cv-more{border:0;background:none;padding:6px 0 0;color:var(--blue);font-size:14px;font-weight:500;text-align:left;cursor:pointer}
+.cv-more:hover{text-decoration:underline}
+@media (min-width:1600px){.cv-body{grid-template-columns:minmax(0,1fr) 360px;gap:28px}}
+@media (min-width:701px) and (max-width:1000px){.cv-body{grid-template-columns:minmax(0,400px) minmax(0,1fr)}}
+@media (max-width:700px){
+  .cv{padding:16px 10px 10px}
+  .cv-head,.cv-intro{padding:0 6px}
+  /* the explanation stays in sight while you tap through a tall diagram */
+  .cv-info{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));padding:14px 16px;font-size:15px;line-height:1.4;border:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.1)}
+  .cv-info p{margin-bottom:5px}
+  .cv-nav{margin-top:8px}
+}
+@media (prefers-reduced-motion:reduce){.cv-edge.on{animation:none}}
 </style>
 </head>
 <body>
@@ -619,6 +659,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
         <div><h2>Learn</h2><p class="muted">Curated free resources, grouped by topic. Anything marked for your role floats to the top.</p></div>
         <button class="btn sm yellow" data-add="res">+ Add a resource</button>
       </div>
+      <div class="white cv" id="concepts"></div>
       <div class="controls">
         <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Search resources</span><input id="resSearch" placeholder="Search"></label>
         <div class="filter-wrap">
@@ -1398,6 +1439,63 @@ Happy to share more or do a quick call. Thanks for your time.
 {your name}`]
 ];
 
+/* Concept diagrams, shown on top of Learn.
+   Each node: t = label ("|" breaks the line), c = colour, w = [col, row] on wide screens, p = [col, row] on phones
+   (add a third and fourth number to span columns and rows), d = what happens, ex = example, no = what goes wrong.
+   Nodes are listed in the order you step through them. Edges: [from, to, label]. Joined nodes must share a row or column. */
+const CONCEPTS = [
+  {name:'RAG', pb:'RAG architecture', title:'RAG architecture',
+   intro:'Retrieval-augmented generation: find the right passages first, then let the model answer from them.',
+   lanes:[['Ahead of time', [0,0], [0,0]], ['For every question', [1,1], [1,1]]],
+   nodes:[
+    {t:'Your|documents', c:'lav', w:[0,0], p:[0,0], d:'The knowledge the model was never trained on: help pages, PDFs, tickets, wikis.', ex:'A shop\'s 40-page returns policy.', no:'Old or duplicate files. The answer can only be as good as what you load.'},
+    {t:'Split into|chunks', c:'lav', w:[1,0], p:[0,1], d:'Long documents are cut into passages small enough to search and to fit in a prompt.', ex:'The policy becomes 90 passages, one per rule.', no:'Cutting a rule in half. Split on headings, not on a fixed character count.'},
+    {t:'Turn into|embeddings', c:'lav', w:[2,0], p:[0,2], d:'An embedding model turns each chunk into a list of numbers, so similar meanings sit close together.', ex:'"Refund" and "money back" land near each other.', no:'Changing the embedding model later without re-embedding everything.'},
+    {t:'Vector|database', c:'lav', w:[3,0], p:[0,3], d:'Stores every chunk with its embedding and details such as source, date and who may see it.', ex:'90 rows, each with its text, numbers and page link.', no:'Leaving out permissions, so people can be shown text they shouldn\'t see.'},
+    {t:'Question', c:'sun', w:[1,1], p:[1,1], d:'Someone asks in their own words. Follow-ups are often rewritten into a full question first.', ex:'"Can I return shoes after 40 days?"', no:'Searching for "what about sale items?" without the earlier chat.'},
+    {t:'Embed the|question', c:'sun', w:[2,1], p:[1,2], d:'The question goes through the same embedding model, so it can be compared with the chunks.', ex:'The question becomes one more list of numbers.', no:'Using a different model here from the one used for the documents.'},
+    {t:'Search', c:'sun', w:[3,1], p:[1,3], d:'Finds the closest chunks. Hybrid search adds keyword matching to catch names and codes.', ex:'The 20 passages closest to the question.', no:'Vector search alone often misses exact terms such as an order code.'},
+    {t:'Rerank', c:'sun', w:[4,1], p:[1,4], d:'A second model reads the question next to each result and keeps the few that really answer it.', ex:'20 passages go in, the best 4 come out.', no:'Skipping it and filling the prompt with near misses.'},
+    {t:'LLM', c:'rose', w:[5,1], p:[1,5], d:'The model gets the question and the best chunks, with an instruction to answer only from them.', ex:'"Answer using these 4 passages. If it isn\'t there, say so."', no:'Not letting it say "I don\'t know", so it guesses.'},
+    {t:'Answer with|sources', c:'sage', w:[5,0], p:[1,6], d:'The reply links each claim to the passage it came from, so people can check it.', ex:'"No, returns close after 30 days. [Returns policy, p. 3]"', no:'Judging only the final answer. Test search and answer separately to see which one failed.'}],
+   edges:[[0,1],[1,2],[2,3],[3,6],[4,5],[5,6],[6,7],[7,8],[8,9]]},
+
+  {name:'AI agent', pb:'Agent orchestration', title:'The AI agent loop',
+   intro:'An agent is a model using tools in a loop until the job is done.',
+   nodes:[
+    {t:'Goal', c:'sun', w:[0,0], p:[0,0], d:'A person gives the outcome they want, not the steps.', ex:'"Find out why order 1042 is late and tell the customer."', no:'A vague goal with no way to tell when it\'s finished.'},
+    {t:'Context', c:'lav', w:[1,0], p:[0,1], d:'Everything the model can see this turn: the goal, instructions, available tools and results so far.', ex:'The goal, plus "you can look up orders and send email".', no:'Letting it grow forever. Long runs need old results trimmed or summarised.'},
+    {t:'LLM picks|next step', c:'rose', w:[2,0], p:[1,1], d:'The model reads the context and either asks for a tool or decides it is done.', ex:'"I need the order status. Call look_up_order(1042)."', no:'Using an agent when the steps never change. A fixed workflow is cheaper and easier to test.'},
+    {t:'Permission|check', c:'lav', w:[2,1], p:[1,2], d:'Your code, not the model, decides if the call is allowed. Risky actions wait for a person.', ex:'Looking up an order is fine. A refund needs approval.', no:'Trusting the prompt alone to stop a dangerous action.'},
+    {t:'Tool runs', c:'lav', w:[1,1], p:[0,2], d:'Your code runs the tool. The result goes back into the context and the loop starts again.', ex:'"Held at customs since Monday" is added to the context.', no:'Unclear errors. Say what failed so the model can recover, and cap the number of loops.'},
+    {t:'Finished|answer', c:'sage', w:[3,0], p:[1,0], d:'When no more tools are needed, the model replies and the loop ends.', ex:'"The parcel is held at customs. I\'ve emailed the customer."', no:'Taking its word for it. Check the real result, such as whether the email was sent.'}],
+   edges:[[0,1],[1,2],[2,3,'use tool'],[3,4],[4,1,'result'],[2,5,'done']]},
+
+  {name:'Context window', pb:'Context engineering', title:'What goes in the context window',
+   intro:'The model only knows what is in front of it. Context engineering is choosing what earns a place.',
+   nodes:[
+    {t:'Instructions', c:'lav', w:[0,0], p:[0,0], d:'The system prompt: the job, the rules and what good looks like.', ex:'"You help shoppers with returns. Be brief."', no:'Pages of edge cases. Clear rules and a few good examples work better.'},
+    {t:'Tools', c:'lav', w:[1,0], p:[0,1], d:'The name, purpose and inputs of each tool. These descriptions use up space too.', ex:'look_up_order(order_id)', no:'Lots of overlapping tools, so the model picks the wrong one.'},
+    {t:'Retrieved|facts', c:'lav', w:[2,0], p:[0,2], d:'Documents or data fetched because this question needs them.', ex:'The 4 best passages from the returns policy.', no:'Loading everything just in case. Fetch it when it is needed.'},
+    {t:'Chat so far', c:'lav', w:[3,0], p:[0,3], d:'Earlier messages and tool results. This is the part that keeps growing.', ex:'"I bought these in the sale."', no:'Keeping every old tool result. Summarise the past and keep the decisions.'},
+    {t:'New|question', c:'sun', w:[4,0], p:[0,4], d:'What the person just asked.', ex:'"So can I still send them back?"', no:'Letting it get buried under everything else.'},
+    {t:'Context window|(limited space)', c:'rose', w:[0,1,5,1], p:[1,0,1,5], d:'All of it shares one limited space, measured in tokens. More text costs more, takes longer and can bury what matters.', ex:'Instructions + tools + facts + chat + question, sent together.', no:'Treating a huge window as free. Accuracy can drop as it fills up.'},
+    {t:'LLM', c:'rose', w:[5,1], p:[1,5], d:'The model reads the whole window on every call. It remembers nothing between calls on its own.', ex:'Reads everything above, then writes the reply.', no:'Assuming it remembers last week\'s chat. Your app has to put that back in.'},
+    {t:'Answer', c:'sage', w:[5,0], p:[0,5], d:'The reply is added to the chat, so it takes up space next time.', ex:'"Yes, sale items have the same 30 days."', no:'Blaming the model first. Print the full context and read it: the missing fact is often the bug.'}],
+   edges:[[0,5],[1,5],[2,5],[3,5],[4,5],[5,6],[6,7]]},
+
+  {name:'Evals', pb:'Eval-driven development', title:'The eval loop',
+   intro:'Evals are tests for AI features. They turn "it seems better" into a number.',
+   nodes:[
+    {t:'Test|questions', c:'sun', w:[0,0], p:[0,0], d:'Real questions with the answer you expect. Start small and add every failure you find.', ex:'50 real customer questions with correct answers.', no:'Only easy cases, or ones the AI wrote itself.'},
+    {t:'Run|your app', c:'lav', w:[1,0], p:[0,1], d:'Every question goes through the whole app, exactly as a user would get it.', ex:'50 questions in, 50 answers out.', no:'Running each one once. Answers vary, so repeat the important ones.'},
+    {t:'Grade the|answers', c:'rose', w:[2,0], p:[1,1], d:'Use code for exact checks. Use a second model, with clear rules, for things like tone or accuracy.', ex:'41 of 50 correct: 82%.', no:'Trusting a model as the grader before comparing it with human grades.'},
+    {t:'Read the|failures', c:'lav', w:[2,1], p:[1,2], d:'Look at each wrong answer and group them by cause.', ex:'6 of the 9 misses never found the right passage.', no:'Watching only the score. The failures tell you what to fix.'},
+    {t:'Change|one thing', c:'lav', w:[1,1], p:[0,2], d:'Fix the biggest cause, then run every question again to see what moved.', ex:'Add keyword search. The score goes from 82% to 92%.', no:'Changing the prompt, model and search together, so you can\'t tell what helped.'},
+    {t:'Ship it', c:'sage', w:[3,0], p:[1,0], d:'Release when it passes your bar. Run the evals on every change, and add new failures from real users.', ex:'The bar was 90%, so 92% goes live.', no:'Stopping after launch. Real questions will differ from your test set.'}],
+   edges:[[0,1],[1,2],[2,3,'below bar'],[3,4],[4,1,'try again'],[2,5,'passes']]}
+];
+
 const STATUSES = ['Wishlist','Applied','Screen','Interview','Offer','Rejected'];
 const STATUS_COLORS = ['#c9b8ec','#4f7df5','#f7e27c','#d3e0bd','#3f9d5b','#f5b9b4'];
 const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['refer','Referrals'],['interview','Interview'],['tracker','Tracker'],['contribute','Contribute'],['pro','Go Pro'],['profile','My profile']];
@@ -1409,7 +1507,7 @@ const OFF_NAV = ['profile'];   // sections with their own way in, so the tab row
 const LS = 'aijobs.v1';
 const state = Object.assign({role:'aie', tab:'roadmap', done:{}, apps:[], open:{}, plan:[]}, JSON.parse(localStorage.getItem(LS) || '{}'));
 const save = () => { localStorage.setItem(LS, JSON.stringify(state)); queueSync(); };
-const ui = {resType:null, resTopic:null, lvl:'All', board:'global', pbTag:'All', qRound:'All', qIdx:-1, showAns:false};
+const ui = {resType:null, resTopic:null, lvl:'All', board:'global', pbTag:'All', qRound:'All', qIdx:-1, showAns:false, concept:0, step:0};
 
 /* helpers */
 const $ = s => document.querySelector(s);
@@ -1570,16 +1668,105 @@ function renderPlaybooks() {
   const box = $('#playbooks');
   if (!list.length) return box.replaceChildren(el('div', {class:'empty', text:'No playbooks match.'}));
   box.replaceChildren(...list.map(p => {
+    const dg = CONCEPTS.findIndex(c => c.pb === p.topic);
     const mono = el('div', {class:'mono', text:p.mono}); mono.style.background = p.c; if (p.fg) mono.style.color = p.fg;
     return el('article', {class:'pb'},
       el('div', {class:'pb-top'}, mono, el('div', {}, el('div', {class:'co', text:p.co}), el('h3', {text:p.topic}))),
       el('div', {class:'pills'}, el('span', {class:'chip lav', text:p.tag}), p.roles.includes(state.role) ? el('span', {class:'chip sage', text:'For your role'}) : null),
       el('p', {class:'small', text:p.why}),
       el('div', {}, el('div', {class:'small', style:'font-weight:600;margin-bottom:4px', text:'What to learn'}), el('ul', {}, p.learn.map(l => el('li', {text:l})))),
+      dg >= 0 ? el('button', {class:'btn sm', type:'button', style:'align-self:flex-start', onclick: () => goConcept(dg)}, 'See the diagram') : null,
       el('div', {class:'links'}, p.links.map(([t, u]) => extLink(u, t))));
   }));
 }
 $('#pbSearch').addEventListener('input', renderPlaybooks);
+
+/* =========================================================
+   CONCEPT DIAGRAMS
+   Drawn from CONCEPTS: a wide layout for computers, a two-column one for phones and tablets.
+   ========================================================= */
+const cvNarrow = matchMedia('(max-width:1000px)');
+const CV_COLORS = {lav:'#ddd1f5', sun:'#f7e27c', rose:'#f8cdc9', sage:'#d3e0bd'};
+function conceptSvg(c) {
+  const small = cvNarrow.matches;
+  const W = small ? 142 : 138, H = small ? 60 : 78, PX = small ? 208 : 192, PY = small ? 102 : 142;
+  const M = 14, top = c.lanes ? 34 : 14;
+  const box = n => { const [x, y, sx = 1, sy = 1] = small ? n.p : n.w; return {x:M + x * PX, y:top + y * PY, w:W + (sx - 1) * PX, h:H + (sy - 1) * PY}; };
+  const B = c.nodes.map(box);
+  const width = Math.max(...B.map(b => b.x + b.w)) + M, height = Math.max(...B.map(b => b.y + b.h)) + M;
+  const edges = c.edges.map(([from, to, label]) => {
+    const a = B[from], b = B[to]; let x1, y1, x2, y2;
+    const upright = a.x < b.x + b.w && b.x < a.x + a.w;   // same column, so the arrow goes up or down
+    if (upright) {
+      const s = a.w <= b.w ? a : b, down = b.y > a.y; x1 = x2 = s.x + s.w / 2;
+      y1 = down ? a.y + a.h : a.y; y2 = down ? b.y - 3 : b.y + b.h + 3;
+    } else {
+      const s = a.h <= b.h ? a : b, right = b.x > a.x; y1 = y2 = s.y + s.h / 2;
+      x1 = right ? a.x + a.w : a.x; x2 = right ? b.x - 3 : b.x + b.w + 3;
+    }
+    const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, back = 9;
+    const ex = x2 - back * Math.sign(x2 - x1), ey = y2 - back * Math.sign(y2 - y1);
+    const at = upright ? `x="${x1 + 9}" y="${(y1 + y2) / 2 + 4}"` : `x="${(x1 + x2) / 2}" y="${y1 - 9}" text-anchor="middle"`;
+    return `<path class="cv-edge" data-to="${to}" d="M${x1} ${y1}L${ex} ${ey}"/><path class="cv-tip" data-to="${to}" transform="translate(${x2} ${y2}) rotate(${ang})" d="M0 0L-11 -6V6Z"/>${label ? `<text class="cv-lbl" ${at}>${label}</text>` : ''}`;
+  });
+  const lanes = (c.lanes || []).map(([t, w, p]) => { const b = box({w, p}); return `<text class="cv-lane" x="${b.x}" y="${b.y - 15}">${t}</text>`; });
+  const nodes = c.nodes.map((n, i) => {
+    const b = B[i], lines = n.t.split('|'), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    return `<g class="cv-node" data-i="${i}" role="button" tabindex="0" aria-label="Step ${i + 1}: ${n.t.replace('|', ' ')}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="16" fill="${CV_COLORS[n.c]}"/>${lines.map((l, k) => `<text x="${cx}" y="${cy + (k - (lines.length - 1) / 2) * 20}">${l}</text>`).join('')}<circle cx="${b.x + 5}" cy="${b.y + 5}" r="11"/><text class="n" x="${b.x + 5}" y="${b.y + 5.5}">${i + 1}</text></g>`;
+  });
+  const s = svg(`<svg viewBox="0 0 ${width} ${height}" role="group" aria-label="${c.title} diagram">${lanes.join('')}${edges.join('')}${nodes.join('')}</svg>`);
+  s.style.maxWidth = Math.round(width * (small ? 1.15 : 1.4)) + 'px';
+  for (const g of s.querySelectorAll('.cv-node')) {
+    g.addEventListener('click', () => showStep(+g.dataset.i));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showStep(+g.dataset.i); } });
+  }
+  return s;
+}
+function renderConcepts() {
+  const c = CONCEPTS[ui.concept], pb = PB.find(p => p.topic === c.pb);
+  $('#concepts').replaceChildren(
+    el('div', {class:'cv-head'}, el('h3', {class:'h', text:c.title}),
+      el('div', {class:'seg', role:'group', 'aria-label':'Pick a diagram'}, CONCEPTS.map((x, i) => el('button', {type:'button', 'aria-pressed':String(i === ui.concept),
+        onclick: () => { ui.concept = i; ui.step = 0; renderConcepts(); $('#concepts .seg [aria-pressed=true]').focus({preventScroll:true}); }}, x.name)))),
+    el('div', {class:'muted cv-intro'}, c.intro + ' Tap any box to see what it does.'),
+    el('div', {class:'cv-body'}, el('div', {class:'cv-map'}, conceptSvg(c)),
+      el('div', {class:'cv-info'},
+        el('div', {id:'cvText', 'aria-live':'polite'}),
+        el('div', {class:'cv-nav'}, el('span', {class:'small muted', id:'cvCount'}),
+          el('button', {class:'btn sm', type:'button', id:'cvBack', onclick: () => moveStep(-1)}, 'Back'),
+          el('button', {class:'btn sm primary', type:'button', id:'cvNext', onclick: () => moveStep(1)}, 'Next')),
+        pb ? el('button', {class:'cv-more', type:'button', onclick: () => goPlaybook(pb)}, `Go deeper: ${pb.co} playbook`) : null)));
+  // On phones the picker scrolls sideways: keep the open one in view
+  const seg = $('#concepts .seg'), on = seg.querySelector('[aria-pressed=true]');
+  if (seg.scrollWidth > seg.clientWidth) seg.scrollLeft = on.offsetLeft - seg.offsetLeft - (seg.clientWidth - on.offsetWidth) / 2;
+  showStep(ui.step);
+}
+function showStep(i) {
+  const c = CONCEPTS[ui.concept], n = c.nodes[i]; ui.step = i;
+  for (const g of document.querySelectorAll('.cv-node')) g.setAttribute('aria-pressed', String(+g.dataset.i === i));
+  for (const p of document.querySelectorAll('.cv-edge,.cv-tip')) p.classList.toggle('on', +p.dataset.to === i);
+  $('#cvText').replaceChildren(el('h4', {text:n.t.replace('|', ' ')}), el('p', {text:n.d}),
+    el('p', {}, el('b', {text:'Example: '}), n.ex), el('p', {}, el('b', {text:'Common mistake: '}), n.no));
+  $('#cvCount').textContent = `Step ${i + 1} of ${c.nodes.length}`;
+  $('#cvBack').disabled = i === 0;
+  $('#cvNext').textContent = i === c.nodes.length - 1 ? 'Start again' : 'Next';
+}
+function moveStep(by) {
+  const n = CONCEPTS[ui.concept].nodes.length;
+  showStep((ui.step + by + n) % n);
+  // Bring the box into view if it's behind the header or the explanation
+  const r = $('.cv-node[aria-pressed=true]').getBoundingClientRect(), info = $('.cv-info').getBoundingClientRect(), bar = $('.bar').getBoundingClientRect();
+  const floor = getComputedStyle($('.cv-info')).position === 'sticky' ? info.top : innerHeight;
+  const ceil = Math.max(0, bar.bottom);
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
+  if (r.top < ceil + 12) scrollBy({top:r.top - ceil - 24, behavior:calm});
+  else if (r.bottom > floor - 8) scrollBy({top:r.bottom - floor + 24, behavior:calm});
+}
+cvNarrow.addEventListener('change', renderConcepts);
+function goConcept(i) {
+  ui.concept = i; ui.step = 0; renderConcepts(); go('learn', false);
+  setTimeout(() => $('#concepts').scrollIntoView({behavior:'smooth', block:'start'}), 60);
+}
 
 /* =========================================================
    LEARN
@@ -3511,7 +3698,7 @@ async function renderAdmin() {
 /* =========================================================
    BOOT
    ========================================================= */
-function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); if (state.tab === 'profile') renderLearning(); }
+function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderConcepts(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); if (state.tab === 'profile') renderLearning(); }
 const startTab = hashTab(); if (startTab) state.tab = startTab;
 if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
