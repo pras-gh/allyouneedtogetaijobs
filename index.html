@@ -864,7 +864,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   <section class="view" id="v-bounty" role="tabpanel" hidden>
     <div class="panel">
       <div class="panel-head">
-        <div><h2>Bounties</h2><p class="muted">Real problems with a prize. Pro members build a solution and send it in, the best work wins, and some bounties come with a job to interview for.</p></div>
+        <div><div class="row"><h2>Bounties</h2><span class="badge-pro">Pro exclusive</span></div><p class="muted">Real problems with a prize. Only Pro members can enter: build a solution and send it in. The best work wins, and some bounties come with a job to interview for.</p></div>
       </div>
       <p class="note" id="bnNote" hidden style="margin:0 0 16px"></p>
       <div class="wall" id="bnWall" hidden></div>
@@ -2653,7 +2653,7 @@ function renderPricing() {
   $('#curSeg').replaceChildren(...[['usd','USD'],['inr','INR']].map(([k, l]) => el('button', {'aria-pressed': String(ui.cur === k), onclick: () => { ui.cur = state.cur = k; save(); renderPro(); }}, l)));
   const p = CONFIG.prices[ui.cur];
   const free = ['Roadmaps for 6 roles (free login)',`${PB.length} company playbooks`,'Curated free resources (free login)','Project ideas (free login) and tracker',`Top ${CONFIG.freeJobs} roles from the daily job feed`,'Resume vs job match score','Your top 3 jobs for your resume',`${CONFIG.freeMockPerDay} scored mock answers a day`,'Resume score'];
-  const pro = ['Every job ranked for your resume, with every skill gap and where to learn it','Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board',...(openBounties().length ? ['Enter bounties: win prizes and meet hiring teams'] : []),'Everything in Free'];
+  const pro = ['Exclusive: enter bounties to win prizes and meet hiring teams','Every job ranked for your resume, with every skill gap and where to learn it','Full daily job feed with "why you fit"','Resume vs job match: every missing keyword and fix','Every resume fix, with missing keywords','Unlimited scored mock interviews','Proof rubrics and shareable badges for every project','Private community and referral board','Everything in Free'];
   const card = (name, amt, per, list, btn, opts = {}) => el('div', {class:'price' + (opts.best ? ' best' : '')},
     opts.tag ? el('span', {class:'tagline', text:opts.tag}) : null,
     el('div', {class:'co muted small', style:'text-transform:uppercase;letter-spacing:.08em', text:name}),
@@ -4335,7 +4335,7 @@ async function loadBounties() {
       bn.list = b.data || []; bn.winners = w.data || []; bn.mine = m.data || [];
     } catch (e) { console.warn('Bounties unavailable:', e); bn.err = 'We couldn\'t load the bounties. Try again in a minute.'; }
   }
-  renderBounties(); renderPricing();
+  renderBounties();
 }
 function renderBounties() {
   $('#bnNote').hidden = !bn.err; $('#bnNote').textContent = bn.err;
@@ -4343,7 +4343,8 @@ function renderBounties() {
   const past = bn.list.filter(b => !bnOpen(b));
   const empty = el('div', {class:'white', style:'grid-column:1/-1;display:grid;gap:10px;justify-items:start'},
     el('span', {style:'font-size:40px', text:'🎯'}), el('h3', {class:'h', style:'font-size:30px', text:'No open bounties right now'}),
-    el('p', {class:'muted', style:'margin:0;max-width:640px', text:'New ones are posted here with the prize, the deadline and any role attached.'}));
+    el('p', {class:'muted', style:'margin:0;max-width:640px', text:'New ones are posted here with the prize, the deadline and any role attached. Entering is only for Pro members.'}),
+    isPro() ? null : el('button', {class:'btn primary', type:'button', onclick: () => jump('pro')}, 'See Pro'));
   $('#bnBoard').replaceChildren(...(open.length || bn.err ? [] : [empty]), ...[...open, ...past].map(bountyCard));
   const wins = bn.winners.filter(w => bn.list.some(b => b.id === w.bounty_id)).slice(0, 12);
   $('#bnWall').hidden = !wins.length;
