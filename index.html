@@ -67,13 +67,6 @@ h1.hook{font-size:clamp(58px,8.4vw,210px);line-height:.92;letter-spacing:-.005em
 .versus .arrow{font-family:'Caveat',cursive;font-size:30px;color:#e5483d}
 .fine{font-size:13px !important;color:var(--mute);margin-top:12px !important}
 .hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:26px}
-.sticker{position:relative;width:clamp(220px,20vw,420px);aspect-ratio:1;display:grid;place-items:center;text-align:center}
-.sticker svg{position:absolute;inset:0;width:100%;height:100%}
-.sticker polygon{transform-box:view-box;transform-origin:50% 50%;animation:spin 40s linear infinite}
-.sticker div{position:relative;transform:rotate(-10deg)}
-.sticker b{display:block;font-family:var(--head);font-weight:400;font-size:clamp(64px,6.5vw,150px);line-height:.9}
-.sticker span{font-family:var(--head);text-transform:uppercase;font-size:clamp(18px,1.5vw,32px);line-height:1.05;display:block}
-@keyframes spin{to{transform:rotate(360deg)}}
 .marquee{overflow:hidden;background:var(--ink);color:#fff;border-radius:999px;margin:6px 0 30px;padding:14px 0;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .marquee .track{display:flex;width:max-content;animation:scroll 45s linear infinite}
 .marquee:hover .track{animation-play-state:paused}
@@ -81,13 +74,8 @@ h1.hook{font-size:clamp(58px,8.4vw,210px);line-height:.92;letter-spacing:-.005em
 .marquee span em{font-style:normal;font-family:var(--body);font-size:15px;color:#b9bec6;text-transform:none;margin-left:8px}
 .marquee .star{color:var(--sun);padding:0}
 @keyframes scroll{to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.sticker polygon,.marquee .track{animation:none}.scribble path{animation:none;stroke-dashoffset:0}.hand{animation:none;opacity:1}}
-.role-pick{position:relative;justify-self:end;text-align:right}
-.bubble{display:inline-flex;align-items:center;gap:10px;background:var(--lav);border:0;border-radius:999px;padding:16px 26px;font-size:22px;font-weight:600;cursor:pointer;position:relative}
-.bubble:after{content:"";position:absolute;right:-26px;top:-28px;width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:34px solid var(--lav-d);transform:rotate(38deg)}
-.bubble .chev{transition:transform .2s}
-.bubble[aria-expanded=true] .chev{transform:rotate(180deg)}
-.role-label{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){.marquee .track{animation:none}.scribble path{animation:none;stroke-dashoffset:0}.hand{animation:none;opacity:1}}
+.role-pick{position:relative}
 
 /* popover */
 .pop{position:absolute;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px rgba(0,0,0,.12);padding:6px;z-index:30;min-width:240px;text-align:left}
@@ -365,11 +353,6 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
   .stats{grid-template-columns:repeat(2,1fr)}
   .g3,.g4{grid-template-columns:repeat(2,1fr)}
   .hero{grid-template-columns:1fr}
-  .role-pick{justify-self:start;text-align:left}
-  .hero-side{align-items:flex-start;flex-direction:row-reverse;justify-content:space-between;width:100%}
-  .sticker{width:180px}
-  .sticker b{font-size:60px}.sticker span{font-size:15px}
-  .role-pick .pop{left:0;right:auto}
   .funnel{grid-template-columns:repeat(3,1fr)}
   .form{grid-template-columns:1fr 1fr}
 }
@@ -390,9 +373,6 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
   .progress{display:none}
   .sub{left:0;top:calc(100% + 6px)}
   .search{min-width:0;flex:1 1 100%}
-  .bubble:after{display:none}
-  .hero-side{flex-direction:column}
-  .sticker{display:none}
   .marquee span{font-size:18px}
 }
 /* ---------- Phones and tablets ---------- */
@@ -420,7 +400,6 @@ select.btn{max-width:100%;text-overflow:ellipsis}
 /* Tablets (iPad portrait, Android tablets) */
 @media (min-width:761px) and (max-width:1000px){
   .hero{margin-top:28px}
-  .hero-side{align-items:center}
   .wiz h3{font-size:24px}
 }
 /* Phones */
@@ -442,9 +421,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   .hero-cta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .hero-cta .btn{justify-content:center;text-align:center;padding:12px 14px}
   .hero-cta .btn.yellow{grid-column:1/-1}
-  .role-pick{width:100%}
-  .bubble{width:100%;justify-content:space-between;font-size:20px;padding:14px 22px}
-  .role-pick .pop{min-width:0;width:100%}
+  .role-pick .pop{min-width:0}
   .marquee{margin:0 0 20px;padding:11px 0}
   .club{padding:20px;gap:14px;margin-bottom:20px;border-radius:24px}
   .club .btn{justify-content:center}
@@ -567,47 +544,112 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   .cv-nav{margin-top:8px}
 }
 @media (prefers-reduced-motion:reduce){.cv-edge.on{animation:none}}
+/* ---------- role first: pick a job once, and the site arranges itself around it ---------- */
+.hero{grid-template-areas:"top side" "rest side";gap:0 40px}
+.hero-top{grid-area:top;align-self:end}.hero-rest{grid-area:rest;align-self:start}.hero-side{grid-area:side}
+.aim{background:var(--lav);border-radius:32px;padding:26px;width:100%}
+.aim h2{font-size:clamp(28px,2.5vw,44px)}
+.aim p{margin:6px 0 16px;font-size:16px}
+.aim-list{display:grid;gap:8px}
+.aim-list button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;width:100%;border:2px solid transparent;border-radius:18px;background:#fff;padding:11px 18px;text-align:left;cursor:pointer}
+.aim-list button:hover,.aim-list button:focus-visible{border-color:var(--ink);outline:0;background:var(--sun)}
+.aim-list b{font-size:18px;line-height:1.25}
+.aim-list small{grid-column:1;font-size:13.5px;color:#5b6068}
+.aim-list span{grid-column:2;grid-row:1/span 2;font-size:20px}
+.role-pick{flex:none;margin-left:8px}
+.role-btn{display:inline-flex;align-items:center;gap:8px;border:0;background:#fff;border-radius:999px;padding:9px 16px;font-weight:600;font-size:15px;cursor:pointer;max-width:100%;white-space:nowrap}
+.role-btn #roleName{overflow:hidden;text-overflow:ellipsis}
+.role-btn svg{flex:none;transition:transform .15s}
+.role-btn[aria-expanded=true] svg{transform:rotate(180deg)}
+.more-wrap{position:relative}
+.more-wrap .pop{right:0;top:calc(100% + 10px);min-width:190px}
+.tab.in-more{display:none}
+.picked .hero,.picked .marquee,.picked .stats,.picked .club{display:none}
+.picked.at-home .club{display:grid;margin:30px 0 0}
+main{margin-top:22px}
+.home{margin-top:22px}
+.home-top{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.home-role{background:var(--lav);border-radius:32px;padding:28px 30px;display:flex;flex-direction:column;gap:10px}
+.home-role h1{font-size:clamp(40px,4.6vw,84px);outline:0;overflow-wrap:break-word}
+.home-role .cbar{background:rgba(255,255,255,.65);height:10px;margin-top:auto}
+.home-role .cbar i{background:var(--ink)}
+.home-role p{margin:0}
+.home-next{background:var(--sun);border-radius:32px;padding:28px 30px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.home-next h2{font-size:clamp(28px,2.6vw,44px)}
+.home-next p{margin:0;max-width:60ch}
+.home-next .row{margin-top:auto;padding-top:12px}
+.home-k{font-size:14px;font-weight:600}
+.home-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:18px}
+.home-tile{border:2px solid transparent;border-radius:24px;background:var(--card);padding:18px 20px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.home-tile:hover,.home-tile:focus-visible{border-color:var(--ink);outline:0}
+.home-tile b{font-size:18px;line-height:1.3}
+.home-tile small{font-size:14px;color:#5b6068}
+.home-pro{margin-top:18px}
+.role-bar{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:16px}
+@media (max-width:1259px){.tab.in-more{display:inline-flex}.more-wrap{display:none}.bar .role-pick{min-width:0;flex:1 1 0;text-align:right}.bar .auth-btn{margin-left:0}}
+@media (max-width:1000px){
+  .hero{grid-template-areas:"top" "side" "rest";gap:22px}
+  .home-top{grid-template-columns:1fr}
+  .home-tiles{grid-template-columns:1fr 1fr}
+}
+@media (min-width:600px) and (max-width:1000px){.aim-list{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){
+  .hero{gap:18px}
+  .aim{padding:20px 16px;border-radius:26px}
+  .role-btn{padding:9px 13px}
+  .role-pick .pop{position:fixed;left:12px;right:12px;top:72px;width:auto;max-height:calc(100dvh - 90px);overflow:auto}
+  main,.home{margin-top:14px}
+  .home-top,.home-tiles{gap:10px}.home-tiles{margin-top:10px}
+  .home-role,.home-next{padding:20px;border-radius:24px}
+  .home-tile{padding:14px;border-radius:20px}
+  .home-tile b{font-size:16px}
+  .home-pro{margin-top:10px}.home-pro .btn{width:100%;justify-content:center}
+}
+@media (pointer:coarse){.role-btn{min-height:44px}}
 </style>
 </head>
 <body>
+<script>/* Returning visitors who picked a role go straight to their own page, with no flash of the welcome page */
+try { if (JSON.parse(localStorage.getItem('aijobs.v1') || '{}').picked) document.body.classList.add('picked'); } catch {}</script>
 <div class="wrap">
 
 <header class="bar">
-  <a class="logo" href="#" aria-label="All you need to get AI jobs, home">
+  <a class="logo" id="logo" href="#" aria-label="All you need to get AI jobs, home">
     <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#111"/><g stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M20 8v24M8 20h24M11.5 11.5l17 17M28.5 11.5l-17 17"/></g></svg>
     AI JOBS
   </a>
   <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="tabs">Menu</button>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav>
+  <div class="role-pick">
+    <button class="role-btn" id="roleBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="The job you're aiming for">
+      <span id="roleName">Pick your role</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="pop" id="rolePop" role="listbox" aria-label="The job you're aiming for" hidden></div>
+  </div>
   <button class="auth-btn" id="authBtn"></button>
 </header>
 
 <section class="hero">
-  <div class="hero-main">
+  <div class="hero-top">
     <span class="kicker"><i>✦</i> Free roadmaps · real playbooks · a Pro job kit</span>
     <h1 class="hook">Not your <span class="scratch">regular<svg class="scribble" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path d="M6 62 C60 40 90 70 140 48 S230 30 260 56 S350 38 394 46 M14 78 C80 60 150 84 220 62 S330 58 390 66"/></svg><span class="hand" aria-hidden="true">real</span></span><br>AI course.</h1>
     <p class="hook2">Learn from the <mark>people building it.</mark></p>
+  </div>
+  <div class="hero-rest">
     <div class="versus" id="versus"></div>
     <p>See how the teams at Anthropic, OpenAI, Cursor, Perplexity and <span class="pbMore">11</span> more actually ship AI, using their own engineering posts. Then pick a role, learn in order, build proof and get hired.</p>
     <div class="hero-cta">
-      <button class="btn dark" id="ctaStart">Start free</button>
       <button class="btn" id="ctaPlay">See the <span class="pbCount">15</span> playbooks</button>
       <button class="btn yellow" id="ctaPro">Go Pro: jobs, reviews, mock interviews</button>
     </div>
     <p class="fine">Curated from public engineering blogs, docs and talks. Not affiliated with or endorsed by these companies.</p>
   </div>
   <div class="hero-side">
-    <div class="sticker" aria-hidden="true">
-      <svg viewBox="0 0 100 100"><polygon id="stickerStar" fill="#c9b8ec"/></svg>
-      <div><b class="pbCount">15</b><span>playbooks from<br>real AI teams</span></div>
-    </div>
-    <div class="role-pick">
-      <div class="role-label">I'm aiming for</div>
-      <button class="bubble" id="roleBtn" aria-haspopup="listbox" aria-expanded="false">
-        <span id="roleName">AI engineer</span>
-        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-      <div class="pop" id="rolePop" role="listbox" hidden></div>
+    <div class="aim">
+      <h2 id="aimTitle">Which job do you want?</h2>
+      <p>Tap one. The whole site sorts itself for that job.</p>
+      <div class="aim-list" id="aimList" role="group" aria-labelledby="aimTitle"></div>
     </div>
   </div>
 </section>
@@ -639,6 +681,12 @@ select.btn{max-width:100%;text-overflow:ellipsis}
 
 <section class="stats" id="stats"></section>
 
+<!-- Shown on top of the roadmap once a role is picked -->
+<section class="home" id="home" aria-labelledby="homeTitle" hidden>
+  <div id="homeBody"></div>
+  <div class="home-pro" id="homePro"></div>
+</section>
+
 <main>
   <!-- ROADMAP -->
   <section class="view" id="v-roadmap" role="tabpanel">
@@ -664,6 +712,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
         <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr">Search playbooks</span><input id="pbSearch" placeholder="Search companies or topics"></label>
         <div class="seg" id="pbSeg"></div>
       </div>
+      <div id="pbRole"></div>
       <div class="grid g3" id="playbooks"></div>
     </div>
   </section>
@@ -672,7 +721,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
   <section class="view" id="v-learn" role="tabpanel" hidden>
     <div class="panel">
       <div class="panel-head">
-        <div><h2>Learn</h2><p class="muted">Curated free resources, grouped by topic. Anything marked for your role floats to the top.</p></div>
+        <div><h2>Learn</h2><p class="muted">Curated free resources, grouped by topic.</p></div>
         <button class="btn sm yellow" data-add="res">+ Add a resource</button>
       </div>
       <div class="white cv" id="concepts"></div>
@@ -690,6 +739,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
         </div>
         <div class="active-filters" id="activeFilters"></div>
       </div>
+      <div id="resRole"></div>
       <div id="resources"></div>
     </div>
   </section>
@@ -702,6 +752,7 @@ select.btn{max-width:100%;text-overflow:ellipsis}
         <button class="btn sm yellow" data-add="pj">+ Suggest a project</button>
         <div class="seg" id="lvlSeg"></div>
       </div>
+      <div id="pjRole"></div>
       <div class="grid g3" id="projects"></div>
       <div id="projectsMore"></div>
     </div>
@@ -1033,12 +1084,12 @@ const RUBRIC = ['README states the problem and who it is for','Live demo or a 90
    ========================================================= */
 
 const ROLES = [
-  {id:'aie', name:'AI engineer', desc:'Ships LLM features: RAG, agents, evals, tooling'},
-  {id:'mle', name:'ML engineer', desc:'Trains, fine-tunes, serves and optimises models'},
-  {id:'aipm', name:'AI product manager', desc:'Decides what to build with AI and how to measure it'},
-  {id:'fde', name:'Forward-deployed / solutions engineer', desc:'Builds AI solutions with customers, on site'},
-  {id:'cons', name:'AI consultant', desc:'Finds the use cases, scopes them, proves ROI'},
-  {id:'ana', name:'Data / AI analyst', desc:'Data analytics: SQL, Excel, Power BI, Python, experiments, AI-assisted analysis'}
+  {id:'aie', name:'AI engineer', short:'AI engineer', desc:'Ships LLM features: RAG, agents, evals, tooling'},
+  {id:'mle', name:'ML engineer', short:'ML engineer', desc:'Trains, fine-tunes, serves and optimises models'},
+  {id:'aipm', name:'AI product manager', short:'AI PM', desc:'Decides what to build with AI and how to measure it'},
+  {id:'fde', name:'Forward-deployed / solutions engineer', short:'Solutions eng.', desc:'Builds AI solutions with customers, on site'},
+  {id:'cons', name:'AI consultant', short:'AI consultant', desc:'Finds the use cases, scopes them, proves ROI'},
+  {id:'ana', name:'Data / AI analyst', short:'Data / AI analyst', desc:'Data analytics: SQL, Excel, Power BI, Python, experiments, AI-assisted analysis'}
 ];
 
 const ROADMAP = {
@@ -2097,6 +2148,7 @@ const cvGroup = c => c.role ? 'Roles' : c.g;
 const STATUSES = ['Wishlist','Applied','Screen','Interview','Offer','Rejected'];
 const STATUS_COLORS = ['#c9b8ec','#4f7df5','#f7e27c','#d3e0bd','#3f9d5b','#f5b9b4'];
 const TABS = [['roadmap','Roadmap'],['playbooks','Playbooks'],['learn','Learn'],['build','Build'],['apply','Apply'],['refer','Referrals'],['bounty','Bounties'],['interview','Interview'],['tracker','Tracker'],['contribute','Contribute'],['pro','Go Pro'],['profile','My profile']];
+const MORE_NAV = ['refer','tracker','contribute','admin'];   // under More on wide screens, to keep the row to the main steps
 const OFF_NAV = ['profile'];   // sections with their own way in, so the tab row stays short
 
 /* =========================================================
@@ -2145,8 +2197,13 @@ const extLink = (href, label, cls) => el('a', {href, target:'_blank', rel:'noope
    ========================================================= */
 function renderTabs() {
   const nav = $('#tabs'); nav.replaceChildren();
-  for (const [id, label] of TABS.filter(([id]) => !OFF_NAV.includes(id))) nav.append(el('button', {class:'tab' + (id === 'pro' ? ' pro-tab' : ''), role:'tab', 'aria-selected': String(state.tab === id), 'aria-controls':'v-' + id,
+  const more = TABS.filter(([id]) => MORE_NAV.includes(id)); const inMore = more.find(([id]) => id === state.tab);
+  for (const [id, label] of TABS.filter(([id]) => !OFF_NAV.includes(id))) nav.append(el('button', {class:'tab' + (id === 'pro' ? ' pro-tab' : '') + (MORE_NAV.includes(id) ? ' in-more' : ''), role:'tab', 'aria-selected': String(state.tab === id), 'aria-controls':'v-' + id,
     onclick: () => go(id)}, label));
+  const pop = el('div', {class:'pop', hidden:''}, more.map(([id, label]) => el('button', {type:'button', class: id === state.tab ? 'on' : '', onclick: () => { closePops(); go(id); }}, label)));
+  const btn = el('button', {class:'tab', id:'moreBtn', type:'button', 'aria-expanded':'false', 'aria-selected': String(!!inMore), onclick: e => {
+    e.stopPropagation(); const open = pop.hidden; closePops(); pop.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }}, (inMore ? inMore[1] : 'More') + ' ▾');
+  nav.insertBefore(el('div', {class:'more-wrap'}, btn, pop), nav.querySelector('.pro-tab'));
   // On phones and tablets the tabs are a sideways-scrolling strip: keep the open one in view
   const on = nav.querySelector('[aria-selected=true]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
@@ -2156,28 +2213,54 @@ function go(tab, scroll = true) {
   state.tab = tab; save();
   $('#tabs').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded','false');
   renderTabs(); showView();
-  if (scroll) document.querySelector('main').scrollIntoView({behavior:'smooth', block:'start'});
+  // With a role picked, every section starts at the top of the page, so there's nothing to scroll past
+  if (scroll) state.picked ? window.scrollTo({top:0, behavior:'instant'}) : document.querySelector('main').scrollIntoView({behavior:'smooth', block:'start'});
   if (location.hash !== '#' + tab) history.replaceState(null, '', location.pathname + location.search + '#' + tab);
 }
 // A link like /#refer opens that section. Login links (#access_token=...) are left alone.
 const hashTab = () => { const h = decodeURIComponent(location.hash.slice(1)); return TABS.some(([id]) => id === h) ? h : null; };
 window.addEventListener('hashchange', () => { const t = hashTab(); if (t) go(t); });
 function showView() {
+  const home = !!state.picked && state.tab === 'roadmap';
+  document.body.classList.toggle('picked', !!state.picked); document.body.classList.toggle('at-home', home); $('#home').hidden = !home;
   for (const v of document.querySelectorAll('main > .view')) v.hidden = v.id !== 'v-' + state.tab || !TABS.some(([id]) => id === state.tab);
   if (state.tab === 'pro' && typeof track === 'function') track('view_pricing');
   if (state.tab === 'admin' && typeof renderAdmin === 'function') renderAdmin();
   if (state.tab === 'profile') { renderProfile(); renderLearning(); }
 }
 
+// The one place that changes the role. Everything is already in the page, so it switches at once: nothing is fetched.
+function setRole(id) {
+  Object.assign(state, {role:id, picked:Date.now()}); save();
+  Object.assign(ui, {all:{}, pbTag:'All', lvl:'All', qRound:'All', qIdx:-1, showAns:false});
+  if (CONCEPTS[ui.concept].role) { ui.concept = CONCEPTS.findIndex(c => c.role === id); ui.step = 0; }
+  // Draw what's on screen first, then the other sections right after, so slow phones switch at once too
+  showView(); renderRolePop(); renderStats(); (IN_VIEW[state.tab] || (() => {}))();
+  clearTimeout(setRole.t); setRole.t = setTimeout(renderSections);
+}
+const IN_VIEW = {roadmap:() => renderRoadmap(), playbooks:() => renderPlaybooks(), learn:() => { renderConcepts(); renderResources(); }, build:() => renderProjects(), interview:() => renderInterview(), pro:() => renderProFeature()};
+// Best match first: the role a project is mainly for, then the others it suits, then the rest
+const roleRank = roles => { const i = roles.indexOf(state.role); return i < 0 ? 2 : Math.min(i, 1); };
 function renderRolePop() {
-  const pop = $('#rolePop'); pop.replaceChildren();
-  for (const r of ROLES) pop.append(el('button', {role:'option', 'aria-selected': String(r.id === state.role), class: r.id === state.role ? 'on' : '',
-    onclick: () => { state.role = r.id; save(); closePops(); renderAll(); toast('Showing ' + r.name); }},
-    el('span', {}, r.name, el('span', {class:'desc', text:r.desc}))));
-  $('#roleName').textContent = roleName(state.role);
+  $('#rolePop').replaceChildren(...ROLES.map(r => { const on = !!state.picked && r.id === state.role;
+    return el('button', {role:'option', 'aria-selected': String(on), class: on ? 'on' : '',
+      onclick: () => { closePops(); setRole(r.id); $('#roleBtn').focus({preventScroll:true}); toast('Now arranged for ' + r.name); }},
+      el('span', {}, r.name, el('span', {class:'desc', text:r.desc})), on ? '✓' : null); }));
+  $('#aimList').replaceChildren(...ROLES.map(r => el('button', {type:'button',
+    onclick: () => { setRole(r.id); go('roadmap'); $('#homeTitle').focus({preventScroll:true}); }}, el('b', {text:r.name}), el('small', {text:r.desc}), el('span', {'aria-hidden':'true', text:'→'}))));
+  $('#roleName').textContent = state.picked ? ROLES.find(r => r.id === state.role).short : 'Pick your role';
+}
+// Playbooks, Learn and Build show only what's picked for the role, with one tap to see the rest
+ui.all = {};
+const roleOnly = k => !!state.picked && !ui.all[k];
+function roleBar(box, k, n, total, draw, show = true) {
+  $(box).replaceChildren(...(state.picked && show ? [el('div', {class:'role-bar'},
+    el('b', {text: ui.all[k] ? `Showing all ${total}` : `${n} picked for ${roleName(state.role)}s`}),
+    el('button', {class:'btn sm', type:'button', onclick: () => { ui.all[k] = !ui.all[k]; draw(); $(box + ' button').focus({preventScroll:true}); }}, ui.all[k] ? 'Only my role' : `Show all ${total}`))] : []));
 }
 function closePops() {
   for (const p of document.querySelectorAll('.pop')) p.hidden = true;
+  if ($('#moreBtn')) $('#moreBtn').setAttribute('aria-expanded','false');
   $('#roleBtn').setAttribute('aria-expanded','false'); $('#filterBtn').setAttribute('aria-expanded','false');
 }
 $('#roleBtn').addEventListener('click', e => { e.stopPropagation(); const p = $('#rolePop'); const open = p.hidden; closePops(); p.hidden = !open; $('#roleBtn').setAttribute('aria-expanded', String(open)); });
@@ -2188,7 +2271,38 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops();
 /* =========================================================
    STATS
    ========================================================= */
+/* The page for the picked role: the next step, then one tap to learn, build, practise or apply */
+function openJobs() { ui.proTab = 'jobs'; go('pro', false); renderProFeature(); $('#proSeg').scrollIntoView({behavior:'instant', block:'start'}); }
+function renderHome() {
+  if (!state.picked) return;
+  const c = courses().find(x => x.role.id === state.role); const s = c.next; const id = state.role;
+  // Logged-out visitors can open the first few steps only
+  const open = s && (canSeeAll() || c.steps.indexOf(s) < CONFIG.previewItems);
+  const pb = PB.find(p => p.roles.includes(id)), pj = [...PJ].sort((a, b) => roleRank(a[2]) - roleRank(b[2]))[0];
+  const qs = QB.filter(q => q[0] === 'all' || q[0] === id).length, jobs = JOBS.filter(j => j[5] === id).length;
+  const tile = (label, title, sub, color, onclick) => { const b = el('button', {class:'home-tile', type:'button', onclick}, el('span', {class:'home-k', text:label}), el('b', {text:title}), el('small', {text:sub})); b.style.backgroundColor = color; return b; };
+  $('#homeBody').replaceChildren(
+    el('div', {class:'home-top'},
+      el('div', {class:'home-role'}, el('span', {class:'home-k', text:'Your path to'}), el('h1', {id:'homeTitle', tabindex:'-1', text:c.role.name}), el('p', {text:c.role.desc}),
+        courseBar(c.pct, 'Roadmap progress'), el('p', {class:'small', text:`${c.n} of ${c.steps.length} steps done`})),
+      el('div', {class:'home-next'}, ...(s
+        ? [el('span', {class:'home-k', text:(c.n ? 'Next step' : 'Start here') + ' · ' + s.stage}), el('h2', {text:s.title}), el('p', {text:ROADMAP[id][s.si].items[s.ii][1]}),
+          el('div', {class:'row'}, open
+            ? [el('button', {class:'btn dark', type:'button', onclick: () => goStep(s)}, 'Open this step'),
+              el('button', {class:'btn', type:'button', id:'homeDone', onclick: () => { state.done[stepKey(s)] = 1; save(); renderRoadmap(); renderStats(); toast('Done: ' + s.title); ($('#homeDone') || $('#homeTitle')).focus({preventScroll:true}); }}, '✓ I know this')]
+            : el('button', {class:'btn dark', type:'button', onclick:openAuth}, 'Log in free to continue'))]
+        : [el('span', {class:'home-k', text:'Roadmap finished'}), el('h2', {text:'Now go and get the job'}), el('p', {text:'You ticked every step. Apply in small batches and practise in between.'}),
+          el('div', {class:'row'}, el('button', {class:'btn dark', type:'button', onclick:openJobs}, 'See open jobs'))]))),
+    el('div', {class:'home-tiles'},
+      tile('Learn', pb.topic, `How ${pb.co} does it`, '#ece5fb', () => goPlaybook(pb)),
+      tile('Build', pj[0], 'A project that proves it', '#fbe0dd', () => go('build')),
+      tile('Practise', 'Interview questions', `${qs} for this job, with answers`, '#e6eedb', () => go('interview')),
+      tile('Apply', jobs ? `${jobs} open ${jobs === 1 ? 'job' : 'jobs'}` : 'Open jobs', 'India and remote, updated daily', '#e2eafe', openJobs)));
+  if (!$('#homePro').contains($('#ctaPro'))) { $('#homePro').append($('#ctaPro')); document.querySelector('main').after($('#club')); }
+  $('#homePro').hidden = isPro();
+}
 function renderStats() {
+  renderHome();
   const stages = ROADMAP[state.role]; const total = stages.reduce((s, st) => s + st.items.length, 0);
   const done = stages.reduce((s, st, si) => s + st.items.filter((_, ii) => state.done[`${state.role}.${si}.${ii}`]).length, 0);
   const active = state.apps.filter(a => !['Wishlist','Rejected'].includes(a.status)).length;
@@ -2215,7 +2329,7 @@ function loginMore(text) {
   return el('div', {class:'login-more'}, el('b', {text:'Log in to see all'}), el('p', {class:'muted', text}),
     el('button', {class:'btn primary', type:'button', onclick:openAuth}, 'Log in free'));
 }
-function renderPreviews() { renderRoadmap(); renderResources(); renderProjects(); }
+function renderPreviews() { renderHome(); renderRoadmap(); renderResources(); renderProjects(); }
 
 /* =========================================================
    ROADMAP
@@ -2227,10 +2341,12 @@ function renderRoadmap() {
   const stages = ROADMAP[state.role].map((st, si) => ({st, si})).sort((a, b) => !!b.st.first - !!a.st.first);
   const all = canSeeAll(); let left = all ? Infinity : CONFIG.previewItems;
   $('#resetRoadmap').hidden = !all;
+  // With a role picked, only the stage you're on starts open, so the page stays short
+  const now = stages.find(({st, si}) => st.items.some((_, ii) => !state.done[`${state.role}.${si}.${ii}`]));
   stages.forEach(({st, si}, pos) => {
     if (left <= 0) return;
     const shown = st.items.slice(0, left); left -= shown.length;
-    const key = `${state.role}.${si}`; const open = state.open[key] !== false;
+    const key = `${state.role}.${si}`; const open = state.open[key] ?? (!state.picked || !all || !now || now.si === si);
     const doneN = st.items.filter((_, ii) => state.done[`${key}.${ii}`]).length;
     const bar = el('i'); bar.style.width = (100 * doneN / st.items.length) + '%';
     const stage = el('div', {class:'stage', 'data-open': String(open)},
@@ -2258,11 +2374,13 @@ $('#resetRoadmap').addEventListener('click', () => {
    PLAYBOOKS
    ========================================================= */
 function renderPlaybooks() {
-  const tags = ['All', ...new Set(PB.map(p => p.tag))];
-  $('#pbSeg').replaceChildren(...tags.map(t => el('button', {'aria-pressed': String(ui.pbTag === t), onclick: () => { ui.pbTag = t; renderPlaybooks(); }}, t)));
   const q = $('#pbSearch').value.trim().toLowerCase();
-  const list = PB.filter(p => (ui.pbTag === 'All' || p.tag === ui.pbTag) && (!q || [p.co, p.topic, p.why, ...p.learn].join(' ').toLowerCase().includes(q)))
-    .sort((a, b) => b.roles.includes(state.role) - a.roles.includes(state.role));
+  const mine = p => p.roles.includes(state.role); const only = roleOnly('pb') && !q;   // a search looks through everything
+  const tags = ['All', ...new Set(PB.filter(p => !only || mine(p)).map(p => p.tag))]; if (!tags.includes(ui.pbTag)) ui.pbTag = 'All';
+  roleBar('#pbRole', 'pb', PB.filter(mine).length, PB.length, renderPlaybooks, !q);
+  $('#pbSeg').replaceChildren(...tags.map(t => el('button', {'aria-pressed': String(ui.pbTag === t), onclick: () => { ui.pbTag = t; renderPlaybooks(); }}, t)));
+  const list = PB.filter(p => (!only || mine(p)) && (ui.pbTag === 'All' || p.tag === ui.pbTag) && (!q || [p.co, p.topic, p.why, ...p.learn].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => mine(b) - mine(a));
   const box = $('#playbooks');
   if (!list.length) return box.replaceChildren(el('div', {class:'empty', text:'No playbooks match.'}));
   box.replaceChildren(...list.map(p => {
@@ -2270,7 +2388,7 @@ function renderPlaybooks() {
     const mono = el('div', {class:'mono', text:p.mono}); mono.style.background = p.c; if (p.fg) mono.style.color = p.fg;
     return el('article', {class:'pb'},
       el('div', {class:'pb-top'}, mono, el('div', {}, el('div', {class:'co', text:p.co}), el('h3', {text:p.topic}))),
-      el('div', {class:'pills'}, el('span', {class:'chip lav', text:p.tag}), p.roles.includes(state.role) ? el('span', {class:'chip sage', text:'For your role'}) : null),
+      el('div', {class:'pills'}, el('span', {class:'chip lav', text:p.tag}), !only && mine(p) ? el('span', {class:'chip sage', text:'For your role'}) : null),
       el('p', {class:'small', text:p.why}),
       el('div', {}, el('div', {class:'small', style:'font-weight:600;margin-bottom:4px', text:'What to learn'}), el('ul', {}, p.learn.map(l => el('li', {text:l})))),
       dg >= 0 ? el('button', {class:'btn sm', type:'button', style:'align-self:flex-start', onclick: () => goConcept(dg)}, 'See the diagram') : null,
@@ -2321,8 +2439,6 @@ function conceptSvg(c) {
   return s;
 }
 function renderConcepts() {
-  // A role diagram follows the role picked for the rest of the site
-  if (CONCEPTS[ui.concept].role) ui.concept = CONCEPTS.findIndex(c => c.role === state.role);
   const c = CONCEPTS[ui.concept], pb = c.pb && PB.find(p => p.topic === c.pb);
   const group = CONCEPTS.map((x, i) => [x, i]).filter(([x]) => cvGroup(x) === cvGroup(c));
   const pick = (i, keep) => { openConcept(i); $(`#concepts .${keep} [aria-pressed=true]`).focus({preventScroll:true}); };
@@ -2340,7 +2456,7 @@ function renderConcepts() {
           el('button', {class:'btn sm', type:'button', id:'cvBack', onclick: () => moveStep(-1)}, 'Back'),
           el('button', {class:'btn sm primary', type:'button', id:'cvNext', onclick: () => moveStep(1)}, 'Next')),
         pb ? el('button', {class:'cv-more', type:'button', onclick: () => goPlaybook(pb)}, `Go deeper: ${pb.co} playbook`)
-          : c.role ? el('button', {class:'cv-more', type:'button', onclick: () => go('roadmap')}, 'Open this roadmap') : null)));
+          : c.role ? el('button', {class:'cv-more', type:'button', onclick: () => { if (c.role !== state.role) setRole(c.role); go('roadmap'); }}, 'Open this roadmap') : null)));
   // On phones the picker scrolls sideways: keep the open one in view
   for (const row of document.querySelectorAll('#concepts .seg, #concepts .cv-pick')) {
     const on = row.querySelector('[aria-pressed=true]');
@@ -2349,8 +2465,7 @@ function renderConcepts() {
   showStep(ui.step);
 }
 function openConcept(i) {
-  const r = CONCEPTS[i].role; ui.concept = i; ui.step = 0;
-  if (r && r !== state.role) { state.role = r; save(); renderAll(); } else renderConcepts();
+  ui.concept = i; ui.step = 0; renderConcepts();
 }
 function showStep(i) {
   const c = CONCEPTS[ui.concept], n = c.nodes[i]; ui.step = i;
@@ -2417,8 +2532,10 @@ function renderResources() {
   $('#filterBtn').classList.toggle('active', !!(ui.resType || ui.resTopic));
 
   const q = $('#resSearch').value.trim().toLowerCase();
-  const list = RES.filter(r => (!ui.resType || r[3] === ui.resType) && (!ui.resTopic || r[2] === ui.resTopic) && (!q || (r[0] + ' ' + r[2] + ' ' + r[5]).toLowerCase().includes(q)));
   const forMe = r => !r[4].length || r[4].includes(state.role);
+  const looking = !all || ui.resType || ui.resTopic || q; const only = roleOnly('res') && !looking;
+  roleBar('#resRole', 'res', RES.filter(forMe).length, RES.length, renderResources, !looking);
+  const list = RES.filter(r => (!only || forMe(r)) && (!ui.resType || r[3] === ui.resType) && (!ui.resTopic || r[2] === ui.resTopic) && (!q || (r[0] + ' ' + r[2] + ' ' + r[5]).toLowerCase().includes(q)));
   const groups = {};
   for (const r of list) (groups[r[2]] ||= []).push(r);
   const order = Object.keys(groups).sort((a, b) => groups[b].filter(forMe).length - groups[a].filter(forMe).length || a.localeCompare(b));
@@ -2432,7 +2549,7 @@ function renderResources() {
     sec.append(el('h3', {class:'h', style:'font-size:28px;margin-bottom:14px', text:topic}),
       el('div', {class:'grid g3'}, items.map(r => el('a', {class:'card', href:r[1], target:'_blank', rel:'noopener noreferrer', style:'text-decoration:none'},
         el('h3', {text:r[0]}), el('p', {class:'small muted', text:r[5]}),
-        el('div', {class:'meta'}, el('span', {class:'chip blue', text:r[3]}), el('span', {class:'chip', text:'Free'}), forMe(r) && r[4].length ? el('span', {class:'chip sage', text:'For your role'}) : null)))));
+        el('div', {class:'meta'}, el('span', {class:'chip blue', text:r[3]}), el('span', {class:'chip', text:'Free'}), !only && forMe(r) && r[4].length ? el('span', {class:'chip sage', text:'For your role'}) : null)))));
     return sec;
   }));
   if (!all) box.append(loginMore('Courses, videos, docs and practice sets, with search and filters by topic and format. Logging in is free.'));
@@ -2443,12 +2560,14 @@ function renderResources() {
    ========================================================= */
 function renderProjects() {
   const all = canSeeAll();
-  $('#lvlSeg').hidden = !all; if (!all) ui.lvl = 'All';
-  $('#lvlSeg').replaceChildren(...['All','Starter','Intermediate','Advanced'].map(l => el('button', {'aria-pressed': String(ui.lvl === l), onclick: () => { ui.lvl = l; renderProjects(); }}, l)));
+  const mine = p => p[2].includes(state.role); const only = roleOnly('pj') && all; const pool = PJ.filter(p => !only || mine(p));
+  $('#lvlSeg').hidden = !all; if (!all || !pool.some(p => p[1] === ui.lvl)) ui.lvl = 'All';
+  roleBar('#pjRole', 'pj', PJ.filter(mine).length, PJ.length, renderProjects, all);
+  $('#lvlSeg').replaceChildren(...['All','Starter','Intermediate','Advanced'].filter(l => l === 'All' || pool.some(p => p[1] === l)).map(l => el('button', {'aria-pressed': String(ui.lvl === l), onclick: () => { ui.lvl = l; renderProjects(); }}, l)));
   const lc = {Starter:'sun', Intermediate:'lav', Advanced:'rose'};
-  const list = PJ.filter(p => ui.lvl === 'All' || p[1] === ui.lvl).sort((a, b) => b[2].includes(state.role) - a[2].includes(state.role));
+  const list = pool.filter(p => ui.lvl === 'All' || p[1] === ui.lvl).sort((a, b) => roleRank(a[2]) - roleRank(b[2]));
   $('#projects').replaceChildren(...(all ? list : list.slice(0, CONFIG.previewItems)).map(p => el('div', {class:'card'},
-    el('div', {class:'pills'}, el('span', {class:'chip ' + lc[p[1]], text:p[1]}), p[2].includes(state.role) ? el('span', {class:'chip sage', text:'For your role'}) : null),
+    el('div', {class:'pills'}, el('span', {class:'chip ' + lc[p[1]], text:p[1]}), !only && mine(p) ? el('span', {class:'chip sage', text:'For your role'}) : null),
     el('h3', {text:p[0]}), el('p', {class:'small', text:p[3]}),
     el('p', {class:'small'}, el('b', {text:'Proves: '}), p[4]),
     el('div', {class:'meta', style:'margin-top:auto'}, svg(ICON.bars), p[5]))));
@@ -3539,7 +3658,9 @@ function mergeState(remote) {
     skills: [...new Set([...(remote.skills || []), ...(state.skills || [])])],
     plan: [...new Map([...(remote.plan || []), ...(state.plan || [])].map(p => [p.s, p])).values()],
     license: state.license || remote.license || undefined,
-    tab: state.tab
+    tab: state.tab,
+    // The latest choice wins, so signing in never undoes a role picked a moment ago
+    ...((state.picked || 0) > (remote.picked || 0) ? {role: state.role, picked: state.picked} : {})
   });
 }
 async function pullProgress() {
@@ -3655,6 +3776,7 @@ const TARGETS = {ai_engineer:'AI Engineer', ml_engineer:'ML Engineer', genai_eng
 const LEVELS = {beginner:['Beginner', 'New to AI, learning the basics'], intermediate:['Intermediate', 'I\'ve built a project or two'], advanced:['Advanced', 'I ship AI or ML work already']};
 // Which roadmap on the site fits each target role. 'Other' keeps whichever one is open.
 const TARGET_ROADMAP = {ai_engineer:'aie', genai_engineer:'aie', ml_engineer:'mle', data_scientist:'ana', data_analyst:'ana'};
+const TARGET_FOR = {aie:'ai_engineer', mle:'ml_engineer', ana:'data_analyst'};   // so onboarding doesn't ask again for a role already picked
 const prof = {row:null, uid:null, state:'idle', drawn:''};   // state: idle, ok, off (table missing), err
 
 async function loadProfile() {
@@ -3665,6 +3787,7 @@ async function loadProfile() {
   if (prof.uid !== uid) return;   // someone else logged in while we waited
   if (error) console.warn('Profile unavailable:', error.message);
   prof.row = data || null;
+  if (data && data.onboarding_completed && TARGET_ROADMAP[data.target_role] && !state.picked) { state.picked = 1; save(); showView(); renderAll(); }   // members who chose before role pages existed
   prof.state = data ? 'ok' : !error || ['PGRST205', '42P01'].includes(error.code) ? 'off' : 'err';
   drawProfile();
 }
@@ -3685,7 +3808,7 @@ async function saveProfile(patch) {
   if (prof.uid !== uid) return false;
   const before = prof.row && prof.row.target_role; prof.row = data;
   const road = TARGET_ROADMAP[data.target_role];
-  if (road && data.target_role !== before && road !== state.role) { state.role = road; save(); renderAll(); }
+  if (road && data.target_role !== before && (road !== state.role || !state.picked)) setRole(road);
   renderAuthBtn();
   return true;
 }
@@ -3719,7 +3842,7 @@ function maybeOnboard() {
 }
 function openOnboarding() {
   const p = prof.row; if (!p) return;
-  ob ||= {step:1, full_name:p.full_name || '', current_status:p.current_status, target_role:p.target_role, experience_level:p.experience_level};
+  ob ||= {step:1, full_name:p.full_name || '', current_status:p.current_status, target_role:p.target_role || (state.picked ? TARGET_FOR[state.role] || 'other' : null), experience_level:p.experience_level};
   renderOnboarding(); $('#obDlg').showModal(); $(ob.step === 1 ? '#ob-name' : '#ob-role').focus();
 }
 function renderOnboarding() {
@@ -3764,7 +3887,7 @@ function renderWelcome() {
   const start = el('button', {class:'btn primary', onclick: () => leave('roadmap')}, 'Open my roadmap');
   $('#obBody').replaceChildren(burst('#f7e27c', '🎉'),
     el('h3', {class:'h', id:'obTitle', text:`You're all set, ${p.full_name.split(/\s+/)[0]}`}),
-    el('p', {class:'muted', style:'margin:0', text: road ? `Your roadmap is set to ${roleName(road)}${roleName(road).toLowerCase() === TARGETS[p.target_role].toLowerCase() ? '' : `, the closest match for ${TARGETS[p.target_role]}`}. You can switch it any time.` : 'Pick the roadmap closest to your goal from the "I\'m aiming for" menu at the top of the page.'}),
+    el('p', {class:'muted', style:'margin:0', text: road ? `Your roadmap is set to ${roleName(road)}${roleName(road).toLowerCase() === TARGETS[p.target_role].toLowerCase() ? '' : `, the closest match for ${TARGETS[p.target_role]}`}. You can switch it any time.` : state.picked ? `The site is arranged for ${roleName(state.role)}. You can switch any time at the top of the page.` : 'Next, pick the job closest to your goal at the top of the page.'}),
     el('div', {class:'row'}, start, el('button', {class:'btn', onclick: () => leave('profile')}, 'Add skills and links')));
   start.focus();
 }
@@ -3785,7 +3908,7 @@ const activeCourses = all => all.filter(c => c.next && (c.n || c.role.id === sta
 const courseBar = (pct, label) => el('div', {class:'cbar', role:'progressbar', 'aria-label':label, 'aria-valuenow':pct, 'aria-valuemin':0, 'aria-valuemax':100}, el('i', {style:`width:${pct}%`}));
 function openCourse(c) {
   if ($('#authDlg').open) $('#authDlg').close();
-  state.role = c.role.id; save(); renderAll();
+  if (c.role.id !== state.role || !state.picked) setRole(c.role.id);
   c.next ? goStep(c.next) : go('roadmap');
 }
 function accountLearning() {
@@ -4461,19 +4584,20 @@ async function adminBounties() {
 /* =========================================================
    BOOT
    ========================================================= */
-function renderAll() { renderRolePop(); renderStats(); renderRoadmap(); renderPlaybooks(); renderConcepts(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); renderBounties(); if (state.tab === 'profile') renderLearning(); }
+function renderAll() { renderRolePop(); renderStats(); renderSections(); }
+function renderSections() { renderRoadmap(); renderPlaybooks(); renderConcepts(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); renderBounties(); if (state.tab === 'profile') renderLearning(); }
 const startTab = hashTab(); if (startTab) state.tab = startTab;
 if (!TABS.some(([id]) => id === state.tab)) state.tab = 'roadmap';
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
+// Before role pages, the choice was saved without a date: a role other than the default, or ticked steps, means it was chosen
+if (!state.picked && (state.role !== 'aie' || Object.keys(state.done).some(k => k.startsWith('aie.')))) state.picked = 1;
 const jump = tab => go(tab);
-$('#ctaStart').addEventListener('click', () => jump('roadmap'));
+$('#logo').addEventListener('click', e => { if (state.picked) { e.preventDefault(); go('roadmap'); } });
 $('#ctaPro').addEventListener('click', () => { track('click_pro_cta'); jump('pro'); });
 $('#ctaPlay').addEventListener('click', () => jump('playbooks'));
 $('#toRefer').addEventListener('click', e => { e.preventDefault(); jump('refer'); });
 document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); addOne(b.dataset.add); }));
 (() => {
-  const pts = []; for (let i = 0; i < 36; i++) { const r = i % 2 ? 43 : 50, a = Math.PI * i / 18; pts.push((50 + r * Math.cos(a)).toFixed(2) + ',' + (50 + r * Math.sin(a)).toFixed(2)); }
-  $('#stickerStar').setAttribute('points', pts.join(' '));
   document.querySelectorAll('.pbCount').forEach(n => n.textContent = PB.length);
   document.querySelectorAll('.pbMore').forEach(n => n.textContent = PB.length - 4);
   document.querySelector('.marquee').setAttribute('aria-label', 'Playbooks from ' + [...new Set(PB.map(p => p.co))].join(', '));
@@ -4482,7 +4606,7 @@ document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click',
 })();
 $('#waitlist').hidden = !waitlistOn();
 renderTabs(); showView(); renderAll(); initAuth(); loadJobs();
-if (startTab) requestAnimationFrame(() => document.querySelector('main').scrollIntoView({block:'start'}));
+if (startTab && !state.picked) requestAnimationFrame(() => document.querySelector('main').scrollIntoView({block:'start'}));
 async function loadJobs() {
   try {
     const r = await fetch('jobs.json', {cache:'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -4491,7 +4615,7 @@ async function loadJobs() {
     JOBS.splice(0, JOBS.length, ...(d.jobs || []).filter(ok));
     Object.assign(jobsMeta, {state:'ok', updated: String(d.updated || '').slice(0, 10), companies: d.companies || new Set(JOBS.map(j => j[1])).size});
   } catch (e) { console.warn('Job feed unavailable:', e); jobsMeta.state = 'err'; }
-  renderProFeature();
+  renderProFeature(); renderHome();
 }
 </script>
 </body>
