@@ -101,7 +101,9 @@ Without any setup, progress is saved in the visitor's browser. To let people log
 
 To see who signed up (for example to send invites by hand), open the `club_members` view in the Supabase table editor.
 
-When someone logs in on a new device, their saved and local progress are merged: roadmap ticks, tracker entries, project checklists and skills from both are kept.
+When someone logs in on a new device, their saved and local progress are merged: roadmap ticks, tracker entries, project checklists and skills from both are kept. After that, something deleted or unticked on one device is removed on the others too, the next time they sync.
+
+If someone else logs in on the same browser, they start with their own progress. The previous person's progress, resume and code drafts are put aside in that browser and come back when they log in again.
 
 ### Profiles and onboarding
 
