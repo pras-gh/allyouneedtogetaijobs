@@ -179,12 +179,9 @@ The **Interview** tab has four parts: Problems, Questions asked, Ranking, and Ro
 
 **Workboard.** Opening a problem loads the tool it needs from jsDelivr: [Pyodide](https://pyodide.org) for Python and NumPy, [sql.js](https://sql.js.org) for SQL, [CodeMirror](https://codemirror.net/5/) for the editor, [Excalidraw](https://excalidraw.com) for the whiteboard. Code runs in the visitor's browser and is never uploaded. Answers in progress stay on the device; which problems are solved syncs with login. Opened from a file (`file://`) the problems can't load, so use a local server such as `python3 -m http.server`.
 
-**Who can use it.** `CONFIG.practiceAccess` in `index.html`:
+**Who can use it.** Anyone can open 3 problems for free (`CONFIG.freePractice` in `index.html`), with or without a login, and those stay open for them. The rest need Pro. Hints, solutions and the ranking come with each problem. Like the other limits on the site, this runs in the browser.
 
-- `'login'` (now): visitors open their first 7 problems, and a free login opens the rest
-- `'pro'`: everyone gets `CONFIG.freePractice` problems (10), and the rest need Pro
-
-Like the other limits on the site, this runs in the browser.
+**Top questions to expect.** The yellow box at the top lists up to 5 problems for the chosen role that were reported at two or more companies. It's worked out from the company links in the problems and in `practice/reported.mjs`, so it updates when you add reports.
 
 **Turning on the ranking.** Run the latest [`supabase/schema.sql`](supabase/schema.sql) again. Until then the tab says the ranking opens soon, and points are kept. People appear only after they pick a public name. Answers are checked in the browser, so someone determined could fake a solve: don't give prizes based on this ranking.
 
