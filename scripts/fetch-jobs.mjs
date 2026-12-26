@@ -50,7 +50,25 @@ export const COMPANIES = [
   ['Supabase', 'ashby', 'supabase'],
   ['Sierra', 'ashby', 'sierra'],
   ['Harvey', 'ashby', 'harvey'],
-  ['Sarvam AI', 'ashby', 'sarvam']
+  ['Sarvam AI', 'ashby', 'sarvam'],
+  // Added 2026-12-25: companies with many open roles in India
+  ['MongoDB', 'greenhouse', 'mongodb'],
+  ['Okta', 'greenhouse', 'okta'],
+  ['Zscaler', 'greenhouse', 'zscaler'],
+  ['Rubrik', 'greenhouse', 'rubrik'],
+  ['InMobi', 'greenhouse', 'inmobi'],
+  ['GitLab', 'greenhouse', 'gitlab'],
+  ['HackerRank', 'greenhouse', 'hackerrank'],
+  ['Twilio', 'greenhouse', 'twilio'],
+  ['Sumo Logic', 'greenhouse', 'sumologic'],
+  ['Elastic', 'greenhouse', 'elastic'],
+  ['Datadog', 'greenhouse', 'datadog'],
+  ['Druva', 'greenhouse', 'druva'],
+  ['Coinbase', 'greenhouse', 'coinbase'],
+  ['Paytm', 'lever', 'paytm'],
+  ['Mindtickle', 'lever', 'mindtickle'],
+  ['Snowflake', 'ashby', 'snowflake'],
+  ['Atlan', 'ashby', 'atlan']
 ];
 
 // Same skill names as SKILLS in index.html
@@ -136,7 +154,7 @@ export async function fromSheet() {
           if (r.status === 404 || r.status === 410) { closed++; continue; }
           if (r.ok) {
             const html = await r.text();
-            const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => { try { return JSON.parse(m[1]); } catch { return null; } }).find(d => d && d['@type'] === 'JobPosting');
+            const ld = ldJob(html);
             if (ld?.validThrough && new Date(ld.validThrough) < new Date()) { closed++; continue; }
             if (ld?.description) { j.text = strip(ld.description); described++; }
             if (!j.years && ld?.experienceRequirements?.monthsOfExperience) j.years = Math.round(ld.experienceRequirements.monthsOfExperience / 12);
@@ -148,6 +166,41 @@ export async function fromSheet() {
   }));
   console.log(`✓ Google Sheet: ${rows.length} jobs, ${kept.length} in IT and tech domains, ${closed} closed, ${described} with descriptions`);
   return open;
+}
+
+// New Bangalore IT jobs, found on their own every day so the feed doesn't depend on someone adding sheet rows.
+// blrjobs.in's sitemap lists its newest ~3,000 job pages (robots.txt allows everything but /api/). We keep the
+// ones whose title looks like IT, read each page's JobPosting data (4 requests at a time) and keep the newest.
+export const BLR_MAX = 400;
+const IT_RX = /software|developer|programmer|\bsde\b|sdet|devops|devsecops|\bsre\b|site reliability|cloud|data (engineer|scientist|analyst|architect)|data eng|big data|databricks|snowflake|pyspark|spark|airflow|\betl\b|machine learning|\bml\b|\bai\b|genai|gen ai|llm|nlp|computer vision|deep learning|qa (engineer|automation|lead)|test automation|automation (test|engineer)|selenium|cyber|security (engineer|analyst|architect)|soc analyst|network (engineer|admin)|networking|embedded|firmware|vlsi|asic|fpga|\bsap\b|salesforce|servicenow|full[- ]?stack|front[- ]?end|back[- ]?end|\bmern\b|\bmean\b|mobile app|android|\bios\b|flutter|react|angular|node\.?js|java\b|python|\.net|golang|kubernetes|terraform|\baws\b|azure|\bgcp\b|database|\bdba\b|\bsql\b|\bit support|desktop support|helpdesk|service desk|system administrator|sysadmin|solutions? architect|tech(nical)? lead|engineering manager|power bi|tableau|business intelligence|product manager/i;
+const NOT_IT_RX = /mechanical|civil|electrical|chemical|instrumentation|process engineer|site engineer|quality engineer|\bqc\b|cad\b|design engineer|nesting|sourcing|plant|hvac|operator|application engineer|sales|business development|marketing|\bhr\b|human resources|recruit|talent|accountant|accounts|finance|teacher|nurse|doctor|surgeon|pharma|legal|customer support|customer service|telecaller|voice|driver|delivery|chef|cook|front office|aviation|hotel|retail|store/i;
+const ldJob = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => { try { return JSON.parse(m[1]); } catch { return null; } }).find(d => d && d['@type'] === 'JobPosting');
+export async function fromBlrJobs(skipIds = new Set()) {
+  const get = url => fetch(url, { headers: { 'User-Agent': 'aijobs-feed/1.0' }, signal: AbortSignal.timeout(30000) });
+  const r = await get('https://blrjobs.in/sitemap.xml'); if (!r.ok) throw new Error('sitemap HTTP ' + r.status);
+  const all = [...(await r.text()).matchAll(/<loc>https:\/\/blrjobs\.in\/job\/(\d+)\/([a-z0-9-]*)<\/loc>/g)];
+  const slugText = slug => slug.replace(/-/g, ' ');
+  const ids = all.filter(([, id, slug]) => !skipIds.has(id) && IT_RX.test(slugText(slug)) && !NOT_IT_RX.test(slugText(slug))).map(([, id]) => id);
+  const out = []; let next = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    // The sitemap lists newest first, so stop once we have enough
+    while (next < ids.length && out.length < BLR_MAX) {
+      const id = ids[next++];
+      try {
+        const res = await get(`https://blrjobs.in/job/${id}/`); if (!res.ok) continue;
+        const ld = ldJob(await res.text());
+        if (!ld?.title || (ld.validThrough && new Date(ld.validThrough) < new Date())) continue;
+        const title = unent(ld.title).trim();
+        if (!IT_RX.test(title) || NOT_IT_RX.test(title)) continue;
+        const months = ld.experienceRequirements?.monthsOfExperience;
+        out.push({ company: unent(ld.hiringOrganization?.name || '').trim(), title, loc: `${ld.jobLocation?.address?.addressLocality || 'Bengaluru'}, India`,
+          url: ld.url || `https://blrjobs.in/job/${id}/`, posted: day(ld.datePosted), text: strip(ld.description), pay: '', years: months ? Math.round(months / 12) : 0 });
+      } catch { /* page failed: skip it */ }
+    }
+  }));
+  out.sort((a, b) => b.posted.localeCompare(a.posted));
+  console.log(`✓ blrjobs.in: ${all.length} jobs in sitemap, ${ids.length} look like IT, read ${next}, keeping the newest ${Math.min(BLR_MAX, out.length)}`);
+  return out.slice(0, BLR_MAX);
 }
 
 const shortLoc = loc => {
@@ -195,6 +248,12 @@ async function main() {
     const seen = new Set(jobs.map(j => j[7]));
     jobs.push(...pick('', await fromSheet(), true).filter(j => j[1] && !seen.has(j[7]) && seen.add(j[7])).sort((a, b) => b[4].localeCompare(a[4])));
   } catch (e) { console.log(`✗ Google Sheet: ${e.message}`); }
+  // Fresh Bangalore IT jobs found on their own (skipping ones the sheet already has)
+  try {
+    const seen = new Set(jobs.map(j => j[7]));
+    const sheetIds = new Set(jobs.map(j => (j[7].match(/myjobb\.ai\/jobs\/[^/]+\/(\d+)/) || [])[1]).filter(Boolean));
+    jobs.push(...pick('', await fromBlrJobs(sheetIds), true).filter(j => j[1] && !seen.has(j[7]) && seen.add(j[7])));
+  } catch (e) { console.log(`✗ blrjobs.in: ${e.message}`); }
   if (jobs.length < 10) {
     let prev = 0; try { prev = JSON.parse(await readFile('jobs.json', 'utf8')).jobs.length; } catch {}
     if (prev > jobs.length) { console.error(`Only ${jobs.length} jobs found (had ${prev}). Keeping the old file.`); process.exit(1); }
