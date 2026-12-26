@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PROBLEMS, REPORTED, RAG_ROUND, POINTS } from '../practice/problems.mjs';
+import { PROBLEMS, REPORTED, RAG_ROUND, POINTS, matchKeywords, keywordsOf } from '../practice/problems.mjs';
 import { HARNESS } from '../practice/harness.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -29,6 +29,10 @@ for (const p of PROBLEMS) {
   if (p.k === 'py') need(p.tests.some(t => !t[1]) && p.tests.some(t => t[1]), `${at}: needs visible and hidden tests`);
   const row = schema.match(new RegExp(`\\('${at}', *(\\d+)\\)`));
   if (p.k === 'talk') need(p.check.length >= 4 && (p.why.length > 300) && !/`/.test(p.q + p.why) && (p.seen || []).every(a => /^https:/.test(a[1])), `${at}: needs 4 points, a full answer and links`);
+  if (p.check) {   // keywords for every point, and each one really is in the solution
+    const n = keywordsOf(p.id).length; need(n === p.check.length, `${at}: ${p.check.length} points but keywords for ${n}, see practice/keywords.mjs`);
+    const lost = matchKeywords(p.id, p.why + ' ' + p.check.join(' . ')).flatMap(m => m.misses); need(!lost.length, `${at}: keywords that are not in the solution: ${lost.join(', ')}`);
+  }
   if (p.k === 'design' || p.k === 'talk') need(!row, `${at}: these problems earn no points, remove it from schema.sql`);
   else need(row && +row[1] === POINTS[p.d], `${at}: schema.sql should list ('${at}', ${POINTS[p.d]})`);
 }

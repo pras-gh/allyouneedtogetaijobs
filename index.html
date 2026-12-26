@@ -581,6 +581,9 @@ dialog.wb[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
 .wb-notes.wb-say{flex:1 1 auto;border-top:0;font-size:17px;line-height:1.55}
 .wb-check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
 .wb-check input{width:20px;height:20px;flex:none;margin-top:2px}
+.wb-check .pills{margin-top:6px;gap:6px}
+.wb-check .chip{font-size:14px}
+.btn.mic[aria-pressed=true]{background:#b3362f;border-color:#b3362f;color:#fff}
 .wb-flip{display:none}
 @media (max-width:900px){
   .wb-head{flex-wrap:wrap;padding:8px 12px}
@@ -602,7 +605,8 @@ dialog.wb[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
   .iq-go{flex-direction:row;align-items:center;justify-content:space-between}
   .wb-foot .btn{padding:11px 18px}
   .wb-notes{flex:0 0 84px;min-height:0}
-  .wb-notes + .wb-foot .small{display:none}
+  .wb-notes + .wb-foot .small:not(.heard){display:none}
+  .wb-foot .small.heard{flex:1 1 100%}
   .wb-notes + .wb-foot .btn{margin-left:auto}
 }
 /* concept diagrams (top of Learn) */
@@ -2816,7 +2820,7 @@ async function loadPractice() {
   pr.load = 'busy'; renderPractice();
   try {
     const [m, asked] = await Promise.all([import('./practice/problems.mjs'), fetch('questions.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null)]);
-    pr.list = m.PROBLEMS; pr.points = m.POINTS;
+    pr.list = m.PROBLEMS; pr.points = m.POINTS; pr.match = m.matchKeywords;
     const known = new Set(pr.list.map(p => p.id));
     pr.asked = m.REPORTED.map(([q, cos, roles, skills, round, when, url, id]) => ({q, cos, roles, skills, round, when, url, id: known.has(id) ? id : ''}));
     pr.asked.push(...m.RAG_ROUND.map(x => ({q:x.q, cos:[], roles:x.roles, skills:x.skills, round:x.t, when:'', url:'', sol:x})));
@@ -2841,7 +2845,7 @@ function prMatches(x) {
 function renderPractice() {
   const tabs = [['problems','Problems'],['asked','Questions asked'],['rank','Ranking'],['drill','Rounds and drill']];
   $('#ivSeg').replaceChildren(...tabs.map(([id, t]) => el('button', {type:'button', 'aria-pressed': String(ui.iv === id), onclick: () => { ui.iv = id; renderPractice(); if (id === 'rank') loadRanking(); }}, t)));
-  $('#ivIntro').textContent = {problems:'Practise the questions you can see coming. Write Python or SQL, draw your design or answer in your own words, and check it right here.', asked:'Questions asked in AI interviews. Search by role, skill or company, then practise them here.',
+  $('#ivIntro').textContent = {problems:'Practise the questions you can see coming. Write Python or SQL, draw your design, or answer by speaking or typing, and check it right here.', asked:'Questions asked in AI interviews. Search by role, skill or company, then practise them here.',
     rank:'Earn points for every coding problem you solve, and see where you stand.', drill:'Know the rounds, then practise answering out loud.'}[ui.iv];
   for (const [id, box] of [['problems','#ivProblems'],['asked','#ivAsked'],['rank','#ivRank'],['drill','#ivDrill']]) $(box).hidden = ui.iv !== id;
   const searchable = ui.iv === 'problems' || ui.iv === 'asked';
@@ -3025,6 +3029,40 @@ async function loadWhiteboard() {
   await loadFile(CONFIG.excalidraw + 'excalidraw.production.min.js');
 }
 
+/* ---- answer by voice ----
+   Turns speech into text in a text box, with the speech recognition built into the browser. It costs nothing,
+   but the browser may send the sound to its maker's service, so the page says so while it listens. */
+let stopMic = () => {};
+function speakButton(box, status) {
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition, android = /Android/i.test(navigator.userAgent);
+  const label = on => { b.textContent = on ? '■ Stop' : '🎤 Speak'; b.setAttribute('aria-pressed', String(on)); box.readOnly = on; };
+  const b = el('button', {class:'btn mic', type:'button', onclick: () => b.getAttribute('aria-pressed') === 'true' ? stopMic() : start()});
+  const why = {'not-allowed':'The microphone is blocked. Allow it for this site in your browser settings, then press Speak again.', 'service-not-allowed':'Speech to text is switched off in this browser. On an iPhone or Mac, turn on Dictation in Settings.',
+    'audio-capture':'We can\'t find a microphone.', network:'Your browser couldn\'t reach its speech service. Try again, or use Chrome or Safari.', 'language-not-supported':'This browser can\'t turn English speech into text.'};
+  function start() {
+    status.classList.add('heard');   // phones hide this line until it has something to say
+    if (!Speech) { status.textContent = 'This browser can\'t turn speech into text. Use Chrome or Safari, or the microphone on your phone\'s keyboard.'; return; }
+    stopMic();
+    let kept = box.value, live = '', rec, on = true, quiet = 0;
+    const join = (a, t) => { t = t.trim(); if (!t) return a; const fresh = !a.trim() || /[.!?\n]\s*$/.test(a); return a + (a && !/\s$/.test(a) ? ' ' : '') + (fresh ? t[0].toUpperCase() + t.slice(1) : t); };
+    const show = () => { const v = join(kept, live); if (v === box.value) return; box.value = v; box.scrollTop = box.scrollHeight; box.dispatchEvent(new Event('input')); };
+    const end = text => { if (!on) return; on = false; stopMic = () => {}; label(false); status.textContent = text || 'Check the text, fix any wrong words, then review it.'; rec.onresult = rec.onend = rec.onerror = null; try { rec.abort(); } catch {} };
+    const listen = () => {
+      rec = new Speech(); rec.lang = /^en/i.test(navigator.language) ? navigator.language : 'en-IN'; rec.interimResults = true;
+      rec.continuous = !android;   // Android repeats words in one long session, so there we chain short ones
+      rec.onresult = e => { if (!box.isConnected) return end(); quiet = 0; const r = [...e.results].map(x => x[0].transcript.trim()); live = android ? r.at(-1) : r.join(' '); show(); };
+      rec.onerror = e => { if (e.error === 'no-speech' || e.error === 'aborted') return; end(why[e.error] || 'Speech to text stopped. Press Speak to go on.'); };
+      // Browsers stop by themselves after a pause. Keep going until people press Stop, or say nothing three times in a row
+      rec.onend = () => { if (!on) return; kept = join(kept, live); live = ''; if (++quiet > 3 || !box.isConnected || document.hidden) return end(); try { listen(); } catch { end('Speech to text stopped. Press Speak to go on.'); } };
+      rec.start();
+    };
+    try { listen(); } catch { on = false; status.textContent = 'Speech to text didn\'t start. Try again.'; return; }
+    stopMic = () => end(); label(true); status.textContent = 'Listening. Your browser may send the sound to its speech service to turn it into text.';
+  }
+  label(false); return b;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopMic(); });
+
 /* ---- the solution workboard ---- */
 const wb = {p:null, tab:'problem', show:'read', busy:false, cm:null, root:null, tick:null};
 const rich = t => t.split('`').map((s, i) => i % 2 ? el('code', {text:s}) : s);
@@ -3052,7 +3090,7 @@ function openProblem(id) {
 }
 // Lets go of the editor, the drawing and the clock. The answer itself is already saved.
 function closeBoard() {
-  clearInterval(wb.tick); if (wb.root) wb.root.unmount();
+  stopMic(); clearInterval(wb.tick); if (wb.root) wb.root.unmount();
   if (wb.busy && prCoded(wb.p)) stopRunner(wb.p.k, 'Closed');
   Object.assign(wb, {cm:null, root:null, tick:null, busy:false, p:null});
 }
@@ -3103,13 +3141,30 @@ async function drawTables(p, box) {
     if (wb.p === p) box.replaceChildren(el('h4', {text:'Tables'}), ...wb.tables.flatMap(([n, t]) => [el('code', {text:n}), sqlTable(t)]));
   } catch { if (wb.p === p) box.replaceChildren(el('h4', {text:'Tables'}), el('pre', {class:'code', tabindex:'0', text:p.db.trim()})); }
 }
+// What someone wrote or said, plus any words they put in the drawing
+const answerText = d => [d.notes || '', ...(d.el || []).map(e => e.type === 'text' ? e.text : '')].join('\n').trim();
 function drawReview(box, p, more) {
-  const d = wbDrafts[p.id] ||= {}; const ticks = d.checks ||= {}; const n = () => p.check.filter((_, i) => ticks[i]).length; const need = Math.ceil(p.check.length * .75);
-  const msg = el('p', {class:'small', role:'status', style:'margin:12px 0 0'});
+  const d = wbDrafts[p.id] ||= {}; const own = d.checks ||= {};   // own: ticks people set themselves, which always win
+  const text = answerText(d), words = text.split(/\s+/).filter(Boolean).length;
+  const found = words < 8 ? null : pr.match(p.id, text), ticked = i => own[i] ?? !!found?.[i].ok;
+  const n = () => p.check.filter((_, i) => ticked(i)).length; const need = Math.ceil(p.check.length * .75);
+  const msg = el('p', {class:'small', role:'status', style:'margin:12px 0 0'}), next = el('div', {class:'grid', style:'gap:8px;margin:0 0 12px'});
   const done = el('button', {class:'btn primary', type:'button', onclick: () => { state.pr[p.id] = {...state.pr[p.id], s: state.pr[p.id].s || today()}; save(); drawRead(); renderPractice(); }}, 'Mark as done');
-  const say = () => { const ok = !!(state.pr[p.id] || {}).s; done.hidden = ok || n() < need; msg.textContent = ok ? `Done. You covered ${n()} of ${p.check.length}.` : n() < need ? `${n()} of ${p.check.length} covered. Cover ${need} to mark it as done.` : `${n()} of ${p.check.length} covered. Nice work.`; };
-  box.replaceChildren(el('p', {text:(p.k === 'talk' ? 'Say or write' : 'Draw and explain') + ' your answer first, then tick what you covered. Be strict: an interviewer would be.'}),
-    ...p.check.map((c, i) => { const cb = el('input', {type:'checkbox'}); cb.checked = !!ticks[i]; cb.addEventListener('change', () => { ticks[i] = cb.checked; saveDrafts(); say(); }); return el('label', {class:'wb-check'}, cb, el('span', {text:c})); }),
+  const say = () => {
+    const ok = !!(state.pr[p.id] || {}).s; done.hidden = ok || n() < need; msg.textContent = ok ? `Done. You covered ${n()} of ${p.check.length}.` : n() < need ? `${n()} of ${p.check.length} covered. Cover ${need} to mark it as done.` : `${n()} of ${p.check.length} covered. Nice work.`;
+    if (!found) return;
+    const tips = p.check.map((c, i) => ticked(i) ? '' : 'Not covered yet: ' + c).filter(Boolean).slice(0, 2);
+    if (p.k === 'talk' && words < 60) tips.push('Your answer is short. Aim for about two minutes, with one example or number.');
+    else if (p.k === 'talk' && words > 350) tips.push('Your answer is long. Give the main point first, then one example.');
+    if (!tips.length) tips.push('You covered every point. Now say it once more without looking.');
+    next.replaceChildren(...tips.map(t => el('div', {class:'fix', text:t})));
+  };
+  const chips = f => el('span', {class:'pills'}, ...f.has.map(k => el('span', {class:'chip sage', text:'✓ ' + k})), ...f.misses.map(k => el('span', {class:'chip rose', text:'Missing: ' + k})));
+  const has = found ? found.reduce((a, f) => a + f.has.length, 0) : 0, all = found ? found.reduce((a, f) => a + f.has.length + f.misses.length, 0) : 0;
+  box.replaceChildren(...(found ? [el('p', {class:'wb-verdict', text:`Your answer has ${has} of ${all} keywords from our solution`}), next,
+      el('p', {class:'small muted', text:'A point is ticked when your answer has at least half of its keywords. We compare words and not meaning, so change a tick if we got it wrong.'})]
+    : [el('p', {text: `${p.k === 'talk' ? 'Say or write your answer' : 'Draw, then say or write your explanation'} first. We then compare it with the keywords in our solution. Answered out loud or on paper? Tick what you covered.`})]),
+    ...p.check.map((c, i) => { const cb = el('input', {type:'checkbox'}); cb.checked = ticked(i); cb.addEventListener('change', () => { own[i] = cb.checked; saveDrafts(); say(); }); return el('label', {class:'wb-check'}, cb, el('span', {}, el('span', {text:c}), found ? chips(found[i]) : null)); }),
     msg, done, el('details', {class:'wb-hint', style:'margin-top:16px'}, el('summary', {text: p.k === 'talk' ? 'See a strong answer' : 'What interviewers look for'}), ...richBlocks(p.why)), ...(more ? [more] : []));
   say();
 }
@@ -3181,20 +3236,21 @@ async function runAnswer(submit) {
   }
   drawOut(el('p', {class:'wb-verdict ' + (pass ? 'ok' : 'no'), text:title}), ...cards);
 }
+const reviewNow = () => { stopMic(); wb.tab = 'solution'; wb.show = 'read'; drawFlip(); drawRead(); };
 function drawAnswer() {
   const p = wb.p; const d = wbDrafts[p.id] ||= {};
   const status = el('span', {class:'small muted', role:'status', text:'Saved on this device as you go.'});
-  const box = el('textarea', {class:'wb-notes wb-say', 'aria-label':'Your answer', placeholder:'Say it out loud first, then write down the main points. Two minutes is a good length.',
+  const box = el('textarea', {class:'wb-notes wb-say', 'aria-label':'Your answer', placeholder:'Press Speak and say your answer, or type it. Two minutes is a good length.',
     oninput: e => { d.notes = e.target.value; if (!saveDrafts()) status.textContent = 'This browser can\'t save your answer.'; }}); box.value = d.notes || '';
-  $('#wbWork').replaceChildren(box, el('div', {class:'wb-foot'}, status, el('button', {class:'btn primary', type:'button', onclick: () => { wb.tab = 'solution'; wb.show = 'read'; drawFlip(); drawRead(); }}, 'Review my answer')));
+  $('#wbWork').replaceChildren(box, el('div', {class:'wb-foot'}, status, speakButton(box, status), el('button', {class:'btn primary', type:'button', onclick: reviewNow}, 'Review my answer')));
 }
 async function drawWhiteboard() {
   const p = wb.p; const d = wbDrafts[p.id] = Object.assign({}, wbDrafts[p.id]);
   const hold = el('div', {class:'wb-draw', id:'wbDraw'}, el('p', {class:'muted', style:'padding:16px;margin:0', text:'Loading the whiteboard…'}));
   const status = el('span', {class:'small muted', role:'status', text:'Saved on this device as you go.'}); let timer;
   const keep = () => { clearTimeout(timer); timer = setTimeout(() => { status.textContent = saveDrafts() ? 'Saved on this device as you go.' : 'This drawing is too big to save here. Export it from the menu.'; }, 400); };
-  const notes = el('textarea', {class:'wb-notes', 'aria-label':'Your notes', placeholder:'Talk it through: goals, numbers, the parts, what could go wrong, how you would measure it.', oninput: e => { d.notes = e.target.value; keep(); }}); notes.value = d.notes || '';
-  $('#wbWork').replaceChildren(hold, notes, el('div', {class:'wb-foot'}, status, el('button', {class:'btn primary', type:'button', onclick: () => { wb.tab = 'solution'; wb.show = 'read'; drawFlip(); drawRead(); }}, 'Review my answer')));
+  const notes = el('textarea', {class:'wb-notes', 'aria-label':'Your notes', placeholder:'Speak or type to talk it through: goals, numbers, the parts, what could go wrong, how you would measure it.', oninput: e => { d.notes = e.target.value; keep(); }}); notes.value = d.notes || '';
+  $('#wbWork').replaceChildren(hold, notes, el('div', {class:'wb-foot'}, status, speakButton(notes, status), el('button', {class:'btn primary', type:'button', onclick: reviewNow}, 'Review my answer')));
   try {
     await loadWhiteboard(); if (wb.p !== p) return;
     hold.replaceChildren(); wb.root = ReactDOM.createRoot(hold);
@@ -3988,7 +4044,7 @@ function featForYou() {
 }
 
 /* ---- feature: scored mock interviews ---- */
-const STOP = new Set('the a an and or but of to in on for with by from as at is are be was were it its this that then than into your you their them they can not no use using when what which how why if so do does more most less each per like such also only one two'.split(' '));
+const STOP = new Set('the a an and or but of to in on for with by from as at is are be was were it its this that then than into your you their them they can not no use using when what which how why if so do does more most less each per like such also only one two about after again always another avoid because before being below could doing every first found given gives goes going instead keep keeps large makes making might never often other others over rather really right should shows since small something start still their there these thing things those through under until using usually wants where whether while whole within without works would yours'.split(' '));
 const keyIdeas = ans => [...new Set(ans.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(w => w.length > 4 && !STOP.has(w)))];
 function scoreAnswer(q, text) {
   const ideas = keyIdeas(q[3]); const t = text.toLowerCase();
@@ -4015,7 +4071,8 @@ function featMock() {
   const q = ui.mockLast = pool[ui.mockIdx];
   if (state.mock.day !== today()) { state.mock.day = today(); state.mock.n = 0; save(); }
   const left = CONFIG.freeMockPerDay - state.mock.n;
-  const ta = el('textarea', {class:'big', style:'min-height:150px', placeholder:'Type your answer as you would say it.', 'aria-label':'Your answer'});
+  const ta = el('textarea', {class:'big', style:'min-height:150px', placeholder:'Press Speak and say your answer, or type it.', 'aria-label':'Your answer'});
+  const heard = el('p', {class:'small muted', role:'status', style:'margin:10px 0 0'});
   const out = el('div', {});
   const draw = () => {
     const r = ui.mockResult; if (!r) return out.replaceChildren();
@@ -4036,16 +4093,17 @@ function featMock() {
     el('div', {class:'pills', style:'margin-bottom:12px'}, el('span', {class:'chip lav', text:q[1]}), leftChip, avg != null ? el('span', {class:'chip sage', text:`Your average: ${avg}`}) : null),
     el('div', {class:'q', style:'font-size:22px;font-weight:600;margin-bottom:14px', text:q[2]}),
     ta,
-    el('div', {class:'row', style:'margin-top:12px'},
+    el('div', {class:'row', style:'margin-top:12px'}, speakButton(ta, heard),
       el('button', {class:'btn primary', onclick: () => {
+        stopMic();
         if (ta.value.trim().split(/\s+/).length < 5) return toast('Write a bit more first');
         if (!isPro() && state.mock.n >= CONFIG.freeMockPerDay) { out.replaceChildren(el('div', {style:'margin-top:16px;min-height:300px', class:'lockbox locked'}, el('div', {class:'lock-content'}, el('div', {style:'height:300px'})), paywall('unlimited mock interviews'))); return; }
         ui.mockResult = scoreAnswer(q, ta.value); state.mock.n++; state.mock.scores = [...state.mock.scores, ui.mockResult.score].slice(-50); save(); draw();
         if (!isPro()) leftChip.textContent = `${Math.max(0, CONFIG.freeMockPerDay - state.mock.n)} free scores left today`;
       }}, 'Score my answer'),
-      el('button', {class:'btn', onclick: () => { ui.mockIdx = -1; ui.mockResult = null; renderProFeature(); }}, 'Next question')),
+      el('button', {class:'btn', onclick: () => { stopMic(); ui.mockIdx = -1; ui.mockResult = null; renderProFeature(); }}, 'Next question')), heard,
     out,
-    el('p', {class:'note', style:'margin-top:14px', text:'Scoring compares your answer with the key ideas in a model answer. It runs in your browser, so nothing you type is sent anywhere.'}));
+    el('p', {class:'note', style:'margin-top:14px', text:'Scoring compares your answer with the key ideas in a model answer. It runs in your browser, so nothing you type is sent anywhere. If you speak, your browser may use its maker\'s speech service.'}));
 }
 
 /* ---- feature: proof projects ---- */

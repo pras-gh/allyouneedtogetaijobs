@@ -15,7 +15,7 @@
    py:    tests = [code, hidden?]. The last line of the code is the result. It is compared with what `sol` returns.
           pre = code that is already there for both
    sql:   db = the sample tables people see, db2 = a second set used on Submit, ord = true when row order matters
-   design: check = what a strong answer covers
+   design and talk: check = what a strong answer covers. The keywords for each of those points are in keywords.mjs
 
    After a change run: node scripts/check-practice.mjs */
 import { PYTHON } from './problems-python.mjs';
@@ -25,6 +25,7 @@ import { DESIGN } from './problems-design.mjs';
 import { TALK } from './problems-talk.mjs';
 export { REPORTED } from './reported.mjs';
 export { RAG_ROUND } from './rag-round.mjs';
+export { matchKeywords, keywordsOf } from './keywords.mjs';
 
 // Every Python problem also counts for the skill Python, so the skill filter finds it
 const python = p => p.k === 'py' && !p.s.includes('Python') ? {...p, s: [...p.s, 'Python']} : p;
