@@ -187,6 +187,8 @@ The page doesn't show how many problems or questions there are, because the list
 
 **Top questions to expect.** The yellow box at the top lists up to 5 problems for the chosen role that were reported at two or more companies. It's worked out from the company links in the problems and in `practice/reported.mjs`, so it updates when you add reports.
 
+**Questions for every role.** Each role has at least 50 problems. Besides Python, SQL and whiteboard problems there are spoken ones: people answer in their own words, tick what they covered and open a strong answer. They live in `practice/talk-people.mjs` and `practice/talk-tech.mjs`, and the row format is in `practice/problems-talk.mjs`. The check script fails if a role drops below 50, and lists skills that a tenth of a role's jobs in the feed ask for but no problem covers. Spoken and whiteboard problems give no ranking points, because nothing can check them.
+
 **Turning on the ranking.** Run the latest [`supabase/schema.sql`](supabase/schema.sql) again. Until then the tab says the ranking opens soon, and points are kept. People appear only after they pick a public name. Answers are checked in the browser, so someone determined could fake a solve: don't give prizes based on this ranking.
 
 **Adding a problem.** Problems live in `practice/problems-*.mjs`, and the fields are explained in [`practice/problems.mjs`](practice/problems.mjs). Write your own wording and data, and link to the report if you say a company asked it. Add its id and points to `practice_problems` in `supabase/schema.sql`, then run `node scripts/check-practice.mjs` (needs Python 3 with NumPy), which runs every solution against its tests.

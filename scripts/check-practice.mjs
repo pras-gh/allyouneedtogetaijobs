@@ -21,14 +21,15 @@ for (const p of PROBLEMS) {
   const at = p.id;
   need(!ids.has(at), `${at}: id used twice`); ids.add(at);
   need(/^[a-z0-9-]{2,40}$/.test(at), `${at}: id must be lower-case letters, digits and dashes`);
-  need(p.d in POINTS && ['py', 'sql', 'design'].includes(p.k) && p.t && p.c && p.q && p.why && p.hints.length, `${at}: a field is missing`);
+  need(p.d in POINTS && ['py', 'sql', 'design', 'talk'].includes(p.k) && p.t && p.c && p.q && p.why && p.hints.length, `${at}: a field is missing`);
   need(p.r.length && p.r.every(r => roles.has(r)), `${at}: unknown role in ${p.r}`);
   need(p.s.every(s => terms.has(s)), `${at}: skill not in JD_TERMS: ${p.s.filter(s => !terms.has(s))}`);
   need(p.at.every(([c, u]) => c && /^https:\/\//.test(u || '')), `${at}: company without a link`);
   if (p.k === 'design') need(p.check.length >= 5, `${at}: checklist too short`);
   if (p.k === 'py') need(p.tests.some(t => !t[1]) && p.tests.some(t => t[1]), `${at}: needs visible and hidden tests`);
   const row = schema.match(new RegExp(`\\('${at}', *(\\d+)\\)`));
-  if (p.k === 'design') need(!row, `${at}: design problems earn no points, remove it from schema.sql`);
+  if (p.k === 'talk') need(p.check.length >= 4 && (p.why.length > 300) && !/`/.test(p.q + p.why) && (p.seen || []).every(a => /^https:/.test(a[1])), `${at}: needs 4 points, a full answer and links`);
+  if (p.k === 'design' || p.k === 'talk') need(!row, `${at}: these problems earn no points, remove it from schema.sql`);
   else need(row && +row[1] === POINTS[p.d], `${at}: schema.sql should list ('${at}', ${POINTS[p.d]})`);
 }
 for (const [, id] of (schema.match(/insert into public\.practice_problems[\s\S]*?on conflict/) || [''])[0].matchAll(/\('([a-z0-9-]+)', *\d+\)/g)) need(ids.has(id), `schema.sql lists ${id}, which is not a problem`);
@@ -44,7 +45,17 @@ for (const x of RAG_ROUND) {
   need((x.a.match(/`/g) || []).length % 2 === 0, `${x.id}: a backtick is not closed`);
 }
 
-const jobs = PROBLEMS.filter(p => p.k !== 'design').map(({id, k, pre = '', start, sol, tests, db, db2, ord}) => ({id, k, pre, start, sol, tests, db, db2, ord: !!ord}));
+// Every role: at least 50 problems, and one for every skill that 10% of its jobs in the feed ask for
+const feed = JSON.parse(readFileSync(new URL('jobs.json', root), 'utf8')).jobs, gaps = [];
+for (const role of roles) {
+  const mine = PROBLEMS.filter(p => p.r.includes(role)), have = new Set(mine.flatMap(p => p.s)), open = feed.filter(j => j[5] === role), asks = {};
+  need(mine.length >= 50, `${role}: only ${mine.length} problems, 50 is the minimum`);
+  for (const j of open) for (const [s] of j[9] || []) asks[s] = (asks[s] || 0) + 1;
+  for (const [s, n] of Object.entries(asks)) if (n >= open.length * .1 && !have.has(s)) gaps.push(`${role}: ${s}`);
+}
+if (gaps.length) console.warn('Skills that jobs ask for and no problem covers yet: ' + gaps.join(', '));   // the feed changes daily, so this doesn't fail the check
+
+const jobs = PROBLEMS.filter(p => p.k === 'py' || p.k === 'sql').map(({id, k, pre = '', start, sol, tests, db, db2, ord}) => ({id, k, pre, start, sol, tests, db, db2, ord: !!ord}));
 const py = HARNESS + String.raw`
 import sqlite3
 def rows(setup, sql, ordered):
@@ -84,4 +95,4 @@ if (process.argv.includes('--examples')) for (const x of RAG_ROUND.filter(x => x
 }
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
 const n = k => PROBLEMS.filter(p => p.k === k).length;
-console.log(`All good: ${n('py')} Python, ${n('sql')} SQL and ${n('design')} design problems, ${REPORTED.length} reported questions, ${RAG_ROUND.length} RAG questions with solutions.`);
+console.log(`All good: ${n('py')} Python, ${n('sql')} SQL, ${n('design')} design and ${n('talk')} spoken problems, ${REPORTED.length} reported questions, ${RAG_ROUND.length} RAG questions with solutions.`);
