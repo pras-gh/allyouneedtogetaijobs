@@ -578,6 +578,7 @@ dialog.wb[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
 .wb-draw{flex:1 1 65%;min-height:260px;position:relative}
 .wb-draw .excalidraw{--color-primary:#4f7df5}
 .wb-notes{border:0;border-top:1px solid var(--line);outline:0;resize:none;padding:14px 16px;flex:0 1 28%;min-height:90px;font-size:15px}
+.wb-notes.wb-say{flex:1 1 auto;border-top:0;font-size:17px;line-height:1.55}
 .wb-check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
 .wb-check input{width:20px;height:20px;flex:none;margin-top:2px}
 .wb-flip{display:none}
@@ -2767,10 +2768,11 @@ const wbDrafts = (() => { try { return JSON.parse(localStorage.getItem(CODE_KEY)
 const saveDrafts = () => { try { localStorage.setItem(CODE_KEY, JSON.stringify(wbDrafts)); return true; } catch { return false; } };
 const PR_LEVELS = [[0,'Intern'],[60,'Junior'],[180,'Mid-level'],[360,'Senior'],[600,'Staff'],[850,'Principal']];
 const LEVEL_CHIP = {Easy:'sage', Medium:'sun', Hard:'rose'};
-const PR_KIND = {py:'Python', sql:'SQL', design:'Whiteboard'};
+const prCoded = p => p.k === 'py' || p.k === 'sql';   // checked by running it. The others have a checklist
+const PR_KIND = {py:'Python', sql:'SQL', design:'Whiteboard', talk:'In your words'};
 // The step-by-step diagram that goes with each concept
 const PR_DIAGRAM = {'RAG and search':'RAG architecture','Inside an LLM':'Inside a transformer','Machine learning':'How classical ML works','Evals and metrics':'The eval loop',
-  'Agents and tools':'The AI agent loop','SQL':'How a SQL query runs','System design':'From your laptop to live','Product and cases':'Designing for an AI that can be wrong'};
+  'Agents and tools':'The AI agent loop','SQL':'How a SQL query runs','System design':'From your laptop to live','Production and cloud':'From your laptop to live','Product and cases':'Designing for an AI that can be wrong'};
 
 // Two devices: keep the earliest solve, and one honest solve anywhere counts
 function mergePractice(a = {}, b = {}) {
@@ -2783,7 +2785,7 @@ function mergePractice(a = {}, b = {}) {
   return out;
 }
 const prStatus = id => { const r = state.pr[id]; return !r ? 'new' : r.s ? 'done' : 'tried'; };
-const prRanked = () => pr.list.filter(p => p.k !== 'design' && state.pr[p.id] && state.pr[p.id].s && !state.pr[p.id].p);
+const prRanked = () => pr.list.filter(p => prCoded(p) && state.pr[p.id] && state.pr[p.id].s && !state.pr[p.id].p);
 const prPoints = () => prRanked().reduce((n, p) => n + pr.points[p.d], 0);
 // The first problems someone opens are free and stay open. After that they need Pro.
 const prFreeLeft = () => Math.max(0, CONFIG.freePractice - Object.keys(state.pr).length);
@@ -2839,7 +2841,7 @@ function prMatches(x) {
 function renderPractice() {
   const tabs = [['problems','Problems'],['asked','Questions asked'],['rank','Ranking'],['drill','Rounds and drill']];
   $('#ivSeg').replaceChildren(...tabs.map(([id, t]) => el('button', {type:'button', 'aria-pressed': String(ui.iv === id), onclick: () => { ui.iv = id; renderPractice(); if (id === 'rank') loadRanking(); }}, t)));
-  $('#ivIntro').textContent = {problems:'Practise the questions you can see coming. Write Python or SQL, or draw your design, and check it right here.', asked:'Questions asked in AI interviews. Search by role, skill or company, then practise them here.',
+  $('#ivIntro').textContent = {problems:'Practise the questions you can see coming. Write Python or SQL, draw your design or answer in your own words, and check it right here.', asked:'Questions asked in AI interviews. Search by role, skill or company, then practise them here.',
     rank:'Earn points for every coding problem you solve, and see where you stand.', drill:'Know the rounds, then practise answering out loud.'}[ui.iv];
   for (const [id, box] of [['problems','#ivProblems'],['asked','#ivAsked'],['rank','#ivRank'],['drill','#ivDrill']]) $(box).hidden = ui.iv !== id;
   const searchable = ui.iv === 'problems' || ui.iv === 'asked';
@@ -3051,7 +3053,7 @@ function openProblem(id) {
 // Lets go of the editor, the drawing and the clock. The answer itself is already saved.
 function closeBoard() {
   clearInterval(wb.tick); if (wb.root) wb.root.unmount();
-  if (wb.busy && wb.p.k !== 'design') stopRunner(wb.p.k, 'Closed');
+  if (wb.busy && prCoded(wb.p)) stopRunner(wb.p.k, 'Closed');
   Object.assign(wb, {cm:null, root:null, tick:null, busy:false, p:null});
 }
 function drawBoard() {
@@ -3065,15 +3067,15 @@ function drawBoard() {
       el('div', {class:'end'}, clock, step(-1, 'Previous problem', '‹'), step(1, 'Next problem', '›'))),
     el('div', {class:'wb-flip'}, el('div', {class:'seg', id:'wbFlip'})),
     el('div', {class:'wb-main', id:'wbMain'}, el('section', {class:'wb-pane', 'aria-label':'Problem'}, el('div', {class:'wb-tabs'}, el('div', {class:'seg', id:'wbTabs'})), el('div', {class:'wb-read', id:'wbRead', tabindex:'0'})), el('section', {class:'wb-pane', id:'wbWork', 'aria-label':'Your answer'})));
-  drawFlip(); drawRead(); p.k === 'design' ? drawWhiteboard() : drawEditor();
+  drawFlip(); drawRead(); ({design:drawWhiteboard, talk:drawAnswer}[p.k] || drawEditor)();
 }
 function drawFlip() {
   $('#wbMain').dataset.show = wb.show;
-  $('#wbFlip').replaceChildren(...[['read','Problem'],['work', wb.p.k === 'design' ? 'Whiteboard' : 'Code']].map(([v, t]) => el('button', {type:'button', 'aria-pressed': String(wb.show === v), onclick: () => { wb.show = v; drawFlip(); if (v === 'work' && wb.cm) wb.cm.refresh(); if (v === 'work') dispatchEvent(new Event('resize')); }}, t)));
+  $('#wbFlip').replaceChildren(...[['read','Problem'],['work', {design:'Whiteboard', talk:'Your answer'}[wb.p.k] || 'Code']].map(([v, t]) => el('button', {type:'button', 'aria-pressed': String(wb.show === v), onclick: () => { wb.show = v; drawFlip(); if (v === 'work' && wb.cm) wb.cm.refresh(); if (v === 'work') dispatchEvent(new Event('resize')); }}, t)));
 }
 function drawRead() {
-  const p = wb.p, design = p.k === 'design', rec = state.pr[p.id] || {};
-  $('#wbTabs').replaceChildren(...[['problem','Problem'],['hints','Hints'],['solution', design ? 'Review' : 'Solution']].map(([v, t]) => el('button', {type:'button', 'aria-pressed': String(wb.tab === v), onclick: () => { wb.tab = v; drawRead(); }}, t)));
+  const p = wb.p, design = !prCoded(p), rec = state.pr[p.id] || {};
+  $('#wbTabs').replaceChildren(...[['problem', p.k === 'talk' ? 'Question' : 'Problem'],['hints','Hints'],['solution', design ? 'Review' : 'Solution']].map(([v, t]) => el('button', {type:'button', 'aria-pressed': String(wb.tab === v), onclick: () => { wb.tab = v; drawRead(); }}, t)));
   const box = $('#wbRead'); box.scrollTop = 0;
   if (wb.tab === 'hints') return box.replaceChildren(el('p', {class:'muted', text:'Open one at a time. Hints don\'t cost points.'}), ...p.hints.map((h, i) => el('details', {class:'wb-hint'}, el('summary', {text:`Hint ${i + 1}`}), el('p', {}, ...rich(h)))));
   const dg = CONCEPTS.findIndex(x => x.title === PR_DIAGRAM[p.c]);
@@ -3082,7 +3084,7 @@ function drawRead() {
     const tables = el('div');
     box.replaceChildren(...richBlocks(p.q), ...(p.pre ? [el('h4', {text:'Already written for you'}), el('pre', {class:'code', tabindex:'0', text:p.pre.trim()})] : []), tables,
       ...(p.k === 'py' ? [el('h4', {text:'Example calls'}), ...p.tests.filter(t => !t[1]).map(t => el('pre', {class:'code', tabindex:'0', text:t[0].trim()})), el('p', {class:'small muted', text:'Press Run to see the expected result for each.'})] : []),
-      ...(p.at.length ? [el('h4', {text:'Where a question like this was asked'}), el('div', {class:'pills'}, ...p.at.map(([c, u]) => el('span', {class:'chip lav'}, extLink(u, c)))), el('p', {class:'small muted', style:'margin-top:8px', text:'The wording and data here are ours. The link shows the report.'})] : []),
+      ...(p.at.length || p.seen?.length ? [el('h4', {text:'Where a question like this was asked'}), el('div', {class:'pills'}, ...[...p.at, ...(p.seen || [])].map(([c, u]) => el('span', {class:'chip lav'}, extLink(u, c)))), el('p', {class:'small muted', style:'margin-top:8px', text:'The wording and data here are ours. The link shows the report.'})] : []),
       el('h4', {text:'Skills'}), el('div', {class:'pills'}, ...p.s.map(s => el('span', {class:'chip', text:s}))));
     if (p.k === 'sql') drawTables(p, tables);
     return;
@@ -3106,9 +3108,9 @@ function drawReview(box, p, more) {
   const msg = el('p', {class:'small', role:'status', style:'margin:12px 0 0'});
   const done = el('button', {class:'btn primary', type:'button', onclick: () => { state.pr[p.id] = {...state.pr[p.id], s: state.pr[p.id].s || today()}; save(); drawRead(); renderPractice(); }}, 'Mark as done');
   const say = () => { const ok = !!(state.pr[p.id] || {}).s; done.hidden = ok || n() < need; msg.textContent = ok ? `Done. You covered ${n()} of ${p.check.length}.` : n() < need ? `${n()} of ${p.check.length} covered. Cover ${need} to mark it as done.` : `${n()} of ${p.check.length} covered. Nice work.`; };
-  box.replaceChildren(el('p', {text:'Draw and explain your answer first, then tick what you covered. Be strict: an interviewer would be.'}),
+  box.replaceChildren(el('p', {text:(p.k === 'talk' ? 'Say or write' : 'Draw and explain') + ' your answer first, then tick what you covered. Be strict: an interviewer would be.'}),
     ...p.check.map((c, i) => { const cb = el('input', {type:'checkbox'}); cb.checked = !!ticks[i]; cb.addEventListener('change', () => { ticks[i] = cb.checked; saveDrafts(); say(); }); return el('label', {class:'wb-check'}, cb, el('span', {text:c})); }),
-    msg, done, el('details', {class:'wb-hint', style:'margin-top:16px'}, el('summary', {text:'What interviewers look for'}), ...richBlocks(p.why)), ...(more ? [more] : []));
+    msg, done, el('details', {class:'wb-hint', style:'margin-top:16px'}, el('summary', {text: p.k === 'talk' ? 'See a strong answer' : 'What interviewers look for'}), ...richBlocks(p.why)), ...(more ? [more] : []));
   say();
 }
 
@@ -3178,6 +3180,13 @@ async function runAnswer(submit) {
     cards.push(el('div', {class:'row'}, el('button', {class:'btn sm', type:'button', onclick: () => { wb.tab = 'solution'; wb.show = 'read'; drawFlip(); drawRead(); }}, 'Compare with our solution')));
   }
   drawOut(el('p', {class:'wb-verdict ' + (pass ? 'ok' : 'no'), text:title}), ...cards);
+}
+function drawAnswer() {
+  const p = wb.p; const d = wbDrafts[p.id] ||= {};
+  const status = el('span', {class:'small muted', role:'status', text:'Saved on this device as you go.'});
+  const box = el('textarea', {class:'wb-notes wb-say', 'aria-label':'Your answer', placeholder:'Say it out loud first, then write down the main points. Two minutes is a good length.',
+    oninput: e => { d.notes = e.target.value; if (!saveDrafts()) status.textContent = 'This browser can\'t save your answer.'; }}); box.value = d.notes || '';
+  $('#wbWork').replaceChildren(box, el('div', {class:'wb-foot'}, status, el('button', {class:'btn primary', type:'button', onclick: () => { wb.tab = 'solution'; wb.show = 'read'; drawFlip(); drawRead(); }}, 'Review my answer')));
 }
 async function drawWhiteboard() {
   const p = wb.p; const d = wbDrafts[p.id] = Object.assign({}, wbDrafts[p.id]);

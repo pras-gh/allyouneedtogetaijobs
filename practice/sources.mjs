@@ -2,6 +2,7 @@
 export const ACED = 'https://www.aced.io/blog/ai-engineer-interview-questions';
 export const ACED_DA = 'https://www.aced.io/blog/top-data-analyst-interview-questions';
 export const ACED_PM = 'https://www.aced.io/blog/ai-product-manager-interview-questions';
+export const ACED_ML = 'https://www.aced.io/blog/top-machine-learning-interview-questions';
 export const ACED_FDE = 'https://www.aced.io/blog/forward-deployed-engineer-interview-the-definitive-2026-guide-fde';
 export const IGOT = 'https://igotanoffer.com/en/advice/openai-coding-interview';
 export const PRAC = 'https://prachub.com/companies/openai';
