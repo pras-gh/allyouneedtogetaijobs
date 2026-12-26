@@ -4222,45 +4222,99 @@ function setSync(s) { auth.sync = s; renderAuthBtn(); if ($('#authDlg').open) re
 function queueSync() {
   if (!auth.sb || !auth.user) return;
   clearTimeout(auth.timer); setSync('busy');
-  auth.timer = setTimeout(pushProgress, 1200);
+  auth.timer = setTimeout(syncProgress, 1200);
 }
-function syncedState() { const {tab, ...rest} = state; return rest; }
-async function pushProgress() {
-  if (!auth.sb || !auth.user) return;
-  const {error} = await auth.sb.from('progress').upsert({user_id: auth.user.id, data: syncedState(), updated_at: new Date().toISOString()});
-  setSync(error ? 'err' : 'ok');
+/* state.sync = {uid, base}: whose progress this browser holds, and what it looked like at the last sync.
+   Comparing both sides with the base tells "deleted here" from "added on another device", so deletions stick. */
+function syncedState() { const {tab, sync, ...rest} = state; return rest; }
+const storeState = () => { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) { console.warn('Progress not saved on this device:', e); } };
+// JSON with sorted keys, because the database gives keys back in its own order
+const canon = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x);
+const same = (a, b) => canon(a) === canon(b);
+// theirs = saved in the account, ours = in this browser, base = at the last sync (missing the first time: then keep everything).
+function mergeMaps(theirs = {}, ours = {}, base = {}, both = (t, o) => o) {
+  const out = {};
+  for (const k of new Set([...Object.keys(theirs), ...Object.keys(ours)])) {
+    const inT = Object.hasOwn(theirs, k), inO = Object.hasOwn(ours, k), was = Object.hasOwn(base, k);
+    if (inT && inO) out[k] = was && same(ours[k], base[k]) ? theirs[k] : both(theirs[k], ours[k], was ? base[k] : undefined);
+    else { const left = inT ? theirs[k] : ours[k]; if (!was || !same(left, base[k])) out[k] = left; }   // gone from one side and unchanged on the other: deleted
+  }
+  return out;
 }
-function mergeState(remote) {
-  const byId = new Map(); for (const a of [...(remote.apps || []), ...state.apps]) byId.set(a.id, {...byId.get(a.id), ...a});
-  const rub = {...(remote.rubric || {})}; for (const [k, v] of Object.entries(state.rubric || {})) rub[k] = {...rub[k], ...v};
-  Object.assign(state, remote, {
-    done: {...(remote.done || {}), ...state.done},
-    apps: [...byId.values()].sort((a, b) => b.id - a.id),
-    rubric: rub,
-    pr: mergePractice(remote.pr, state.pr),
-    skills: [...new Set([...(remote.skills || []), ...(state.skills || [])])],
-    plan: [...new Map([...(remote.plan || []), ...(state.plan || [])].map(p => [p.s, p])).values()],
-    license: state.license || remote.license || undefined,
-    tab: state.tab,
-    // The latest choice wins, so signing in never undoes a role picked a moment ago
-    ...((state.picked || 0) > (remote.picked || 0) ? {role: state.role, picked: state.picked} : {})
+function mergeState(remote, base) {
+  const ours = syncedState(), b = base || {}; const next = {};
+  // Single values: what changed here wins, otherwise the account's
+  for (const k of new Set([...Object.keys(remote), ...Object.keys(ours)])) next[k] = !Object.hasOwn(remote, k) || (base && !same(ours[k], b[k])) ? ours[k] : remote[k];
+  const lists = (k, id) => { const map = l => Object.fromEntries((l || []).map(x => ['#' + id(x), x])); return Object.values(mergeMaps(map(remote[k]), map(ours[k]), map(b[k]))); };
+  Object.assign(state, next, {
+    done: mergeMaps(remote.done, ours.done, b.done),
+    apps: lists('apps', a => a.id).sort((x, y) => y.id - x.id),
+    rubric: mergeMaps(remote.rubric, ours.rubric, b.rubric, (t, o, was) => mergeMaps(t, o, was)),
+    links: mergeMaps(remote.links, ours.links, b.links),
+    pr: mergePractice(remote.pr, ours.pr),
+    skills: lists('skills', x => x),
+    plan: lists('plan', p => p.s),
+    license: ours.license || remote.license || undefined
   });
+  // The latest choice wins, so signing in never undoes a role picked a moment ago
+  const from = (ours.picked || 0) > (remote.picked || 0) || !remote.role ? ours : remote;
+  Object.assign(state, {role: from.role, picked: from.picked});
 }
-async function pullProgress() {
-  setSync('busy');
-  const {data, error} = await auth.sb.from('progress').select('data').eq('user_id', auth.user.id).maybeSingle();
+// One sync at a time: read the account, merge, write it back
+function syncProgress(first = false) {
+  return auth.syncing = (auth.syncing || Promise.resolve()).then(() => syncOnce(first === true)).catch(e => { console.warn('Sync failed:', e); setSync('err'); });
+}
+async function syncOnce(first) {
+  if (!auth.sb || !auth.user) return;
+  const uid = auth.user.id; setSync('busy');
+  const {data, error} = await auth.sb.from('progress').select('data').eq('user_id', uid).maybeSingle();
+  if (!auth.user || auth.user.id !== uid) return;   // logged out or switched while we waited
   if (error) return setSync('err');
-  if (data && data.data) { mergeState(data.data); localStorage.setItem(LS, JSON.stringify(state)); renderTabs(); showView(); renderAll(); toast('Progress synced to your account'); }
-  await pushProgress();
+  const before = canon(syncedState()), role = state.role;
+  if (data && data.data) mergeState(data.data, state.sync && state.sync.base);
+  state.sync = {...state.sync, uid}; storeState();
+  const sent = JSON.parse(JSON.stringify(syncedState()));
+  if (first && data && data.data) { renderTabs(); showView(); renderAll(); toast('Progress synced to your account'); }
+  else if (canon(sent) !== before) redrawProgress(state.role !== role);
+  const {error: failed} = await auth.sb.from('progress').upsert({user_id: uid, data: sent, updated_at: new Date().toISOString()});
+  if (!auth.user || auth.user.id !== uid) return;
+  if (!failed) { state.sync = {uid, base: sent}; storeState(); }
+  setSync(failed ? 'err' : 'ok');
+}
+// Something changed on another device: redraw the lists that show it, and leave forms people may be typing in alone
+function redrawProgress(roleChanged) {
+  if (roleChanged) { renderTabs(); showView(); return renderAll(); }
+  renderStats(); renderRoadmap(); renderTracker(); renderApply();
+  if (pr.load === 'ok' && ui.iv !== 'rank') renderPractice();
+  if (state.tab === 'profile') renderLearning();
+}
+/* Someone else logged in on this browser. Put the previous person's progress, resume and code drafts aside
+   for when they come back, and start the page again with the new person's own. */
+const personKeys = () => [LS, RES_KEY, CODE_KEY];
+async function switchPerson(uid) {
+  const owner = state.sync && state.sync.uid;
+  if (!owner || owner === uid) return;
+  clearTimeout(auth.timer);
+  let stored = {}; try { stored = JSON.parse(localStorage.getItem(LS)) || {}; } catch {}
+  if (!stored.sync || stored.sync.uid !== uid) for (const k of personKeys()) {   // another tab may have switched already
+    const now = localStorage.getItem(k), theirs = localStorage.getItem(k + '.' + uid);
+    localStorage.removeItem(k); localStorage.removeItem(k + '.' + uid);
+    try { if (now) localStorage.setItem(k + '.' + owner, now); } catch {}   // storage full: their account still has the synced copy
+    if (theirs) localStorage.setItem(k, theirs);
+  }
+  location.reload();
+  return new Promise(() => {});   // nothing else runs before the reload
 }
 async function onSession(session) {
-  const prev = auth.user && auth.user.id; auth.user = session ? session.user : null;
+  // Supabase also calls this each time someone comes back to the tab, so for the same person redraw as little as possible
+  if (session) await switchPerson(session.user.id);
+  const prev = auth.user && auth.user.id; auth.user = session ? session.user : null; const back = !!prev && !!auth.user && auth.user.id === prev;
   if ((auth.user && auth.user.id) !== prev || !auth.user) renderPreviews();   // open or close the full lists right away
-  if (auth.user && auth.user.id !== prev) await pullProgress();
+  if (auth.user && !back) await syncProgress(true);
   if (!auth.user) setSync('off');
   await loadProfile();
   renderAuthBtn(); renderClub(); if ($('#authDlg').open) renderAuthDlg();
-  loadReferrals(); await loadAccess(); loadBounties(); loadRanking();
+  loadReferrals(); await loadAccess(); loadBounties(); if (!back) loadRanking();
   maybeOnboard();
   if (auth.user && ui.pendingBuy) { const plan = ui.pendingBuy; setPendingBuy(null); if (!isPro()) { $('#authDlg').close(); buy(plan); } }
 }
@@ -4318,7 +4372,7 @@ function renderAuthDlg() {
         el('span', {class:'small', style:'color:#c9ccd1', text: inv ? 'You\'re in. Join the group to meet other builders, get early job leads and project reviews.' : 'You\'re on the invite list. Watch your inbox for your invite.'}),
         inv ? el('a', {class:'btn yellow sm', href:inv, target:'_blank', rel:'noopener noreferrer', style:'justify-self:start'}, 'Open my invite') : null),
       el('div', {class:'row'},
-        el('button', {class:'btn sm', onclick: () => { pushProgress(); }}, 'Sync now'),
+        el('button', {class:'btn sm', onclick: () => { syncProgress(); }}, 'Sync now'),
         el('button', {class:'btn sm ghost-rose', onclick: async () => { await auth.sb.auth.signOut(); $('#authDlg').close(); toast('Logged out. Progress stays on this device.'); }}, 'Log out')));
   }
   const email = el('input', {type:'email', required:true, placeholder:'you@email.com', 'aria-label':'Email', autocomplete:'email'});
@@ -4896,7 +4950,10 @@ async function loadAccess() {
     access.experiments = ex.data || []; access.row = row.data || null; access.admin = !!adm.data;
     if (!wasPro && isPro()) { toast(access.row && access.row.source === 'purchase' ? '🎉 Pro is on. Thanks for your support!' : '🎁 You have Pro access. Enjoy!'); if (access.row && access.row.source === 'purchase') track('pro_unlocked'); }
   } catch (e) { console.warn('Access check failed:', e); }
-  access.loaded = true;
+  // Nothing new since the last look: leave the page alone, so text someone is typing isn't lost
+  const now = JSON.stringify([auth.user && auth.user.id, isPro(), access.experiments, access.row, access.admin]);
+  if (access.loaded && access.drawn === now) return;
+  access.loaded = true; access.drawn = now;
   const hasAdmin = TABS.some(t => t[0] === 'admin');
   if (access.admin && !hasAdmin) TABS.push(['admin','Admin']);
   if (!access.admin && hasAdmin) { TABS.splice(TABS.findIndex(t => t[0] === 'admin'), 1); if (state.tab === 'admin') state.tab = 'roadmap'; }
