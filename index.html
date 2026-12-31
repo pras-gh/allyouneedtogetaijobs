@@ -261,6 +261,29 @@ textarea.big:focus{border-color:var(--blue)}
 .pf-av.big.flow{--ring:6px;box-shadow:0 0 0 4px #fff,0 10px 26px rgba(17,17,17,.14)}
 @keyframes flow{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.flow:before,.flow:after{animation:none}}
+/* intro video */
+dialog.intro{border:0;padding:0;margin:auto;width:min(960px,calc(100vw - 32px),calc((100vh - 120px)*16/9));max-width:none;max-height:none;border-radius:28px;overflow:hidden;background:var(--ink);color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog.intro::backdrop{background:rgba(17,17,17,.6);backdrop-filter:blur(3px)}
+.intro-v{position:relative;aspect-ratio:16/9;background:var(--sun)}
+.intro-v video{display:block;width:100%;height:100%;cursor:pointer}
+.intro-play{position:absolute;inset:0;width:100%;border:0;background:transparent;color:var(--ink);cursor:pointer;display:grid;place-content:center;justify-items:center;gap:14px;font-weight:600}
+.intro-play span{width:84px;height:84px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
+.intro-play b{background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px}
+.intro-bar{height:5px;background:#3a3a3a}
+.intro-bar i{display:block;height:100%;width:0;background:var(--sun)}
+.intro-row{display:flex;align-items:center;gap:8px;padding:12px 16px}
+.intro-row .btn{min-height:44px;white-space:nowrap;color:var(--ink)}
+.intro-row .btn.plain{background:#2b2b2b;color:#fff;border-color:#2b2b2b}
+.intro-row #introSkip{margin-left:auto}
+.intro-row :focus-visible,.intro-play:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (max-width:700px) and (orientation:portrait){
+  dialog.intro{width:min(calc(100vw - 24px),calc((100vh - 130px)*4/5))}
+  .intro-v{aspect-ratio:4/5}
+  .intro-row{padding:10px}
+  .intro-row .btn{padding:10px 14px}
+}
+@media (max-width:360px){.intro-row{gap:6px;padding:8px}.intro-row .btn{padding:10px 11px;font-size:14px}}
+
 /* profile + onboarding */
 .pf-av{width:52px;height:52px;border-radius:50%;background:var(--lav);display:grid;place-items:center;font-family:var(--head);font-size:24px;flex:none;overflow:hidden}
 .pf-av.big{width:112px;height:112px;font-size:52px}
@@ -753,6 +776,7 @@ if (/^#(?!home$)[a-z]+$/.test(location.hash)) document.body.classList.add('inner
     <div class="hero-cta">
       <button class="btn" id="ctaPlay">See the <span class="pbCount">15</span> playbooks</button>
       <button class="btn yellow" id="ctaPro">Go Pro: jobs, reviews, mock interviews</button>
+      <button class="btn" id="ctaIntro" type="button">▶ Watch the intro</button>
     </div>
     <p class="fine">Curated from public engineering blogs, docs and talks. Not affiliated with or endorsed by these companies.</p>
   </div>
@@ -777,6 +801,17 @@ if (/^#(?!home$)[a-z]+$/.test(location.hash)) document.body.classList.add('inner
   <button class="btn dark" id="clubBtn">Get my invite</button>
 </section>
 
+<dialog class="intro" id="introDlg" aria-label="Intro video: what you can do here">
+  <div class="intro-v">
+    <video id="introVid" muted playsinline preload="none" aria-label="A 34-second tour: pick the job you want, follow its roadmap, learn how top AI teams build, build projects, practise interview questions, check your resume against a job and find new AI jobs. It has no sound; the main points are written on screen."></video>
+    <button class="intro-play" id="introPlay" type="button" hidden><span><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></span><b>Play the intro</b></button>
+  </div>
+  <div class="intro-bar" aria-hidden="true"><i id="introBar"></i></div>
+  <div class="intro-row">
+    <button class="btn plain" id="introPause" type="button" aria-label="Pause"></button>
+    <button class="btn yellow" id="introSkip" type="button" autofocus>Skip intro →</button>
+  </div>
+</dialog>
 <dialog class="auth" id="authDlg" aria-labelledby="authTitle">
   <button class="auth-x" id="authClose" aria-label="Close">×</button>
   <div class="auth-in" id="authBody"></div>
@@ -5289,10 +5324,57 @@ async function adminBounties() {
 }
 
 /* =========================================================
+   INTRO VIDEO
+   Opens by itself once, for someone new who lands on the plain address. "Watch the intro" on Home plays it again.
+   The videos are in intro/: wide for computers, tall for phones. Nothing downloads until the window opens.
+   ========================================================= */
+const INTRO_KEY = 'aijobs.intro';
+const introSeen = () => { try { return !!localStorage.getItem(INTRO_KEY); } catch { return true; } };   // can't remember it? then don't show it every visit
+// Call before anything tidies the address bar. Skips people who came for a section, a sign-in or an invite, and anyone who has used the site before.
+const introDue = () => !introSeen() && !location.hash && !/[?&](join|code|error|pro)=/.test(location.search)
+  && !state.picked && !state.apps.length && !Object.keys(state.done).length && !savedSession();
+function openIntro(byTap) {
+  const v = $('#introVid'), d = $('#introDlg'); if (d.open) return;
+  try { localStorage.setItem(INTRO_KEY, String(Date.now())); } catch {}
+  v.src = `intro/intro-${matchMedia('(max-width:700px) and (orientation:portrait)').matches ? 'phone' : 'wide'}.mp4`;
+  v.muted = true;   // the videos have no sound; browsers only start a video by itself when it's muted
+  $('#introBar').style.width = '0';
+  d.showModal(); drawIntro();
+  // People who asked their device for less motion or less data press Play themselves
+  const still = !byTap && (matchMedia('(prefers-reduced-motion:reduce)').matches || (navigator.connection && navigator.connection.saveData));
+  if (still) $('#introPlay').hidden = false; else playIntro();
+}
+function playIntro() { $('#introPlay').hidden = true; $('#introVid').play().catch(e => { if (e.name === 'NotAllowedError') $('#introPlay').hidden = false; }); }
+function drawIntro() {
+  const v = $('#introVid');
+  const next = v.ended ? 'Play again' : v.paused ? 'Play' : 'Pause';
+  $('#introPause').replaceChildren(svg(`<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${v.ended ? 'M12 5V1L6 6l6 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z' : v.paused ? 'M7 4v16l13-8z' : 'M6 4h4v16H6zM14 4h4v16h-4z'}"/></svg>`));
+  $('#introPause').setAttribute('aria-label', next); $('#introPause').title = next;
+  $('#introSkip').textContent = !v.ended ? 'Skip intro →' : state.picked ? 'Done' : 'Pick my job →';
+}
+(() => {
+  const v = $('#introVid'), d = $('#introDlg');
+  for (const e of ['play', 'pause', 'ended']) v.addEventListener(e, drawIntro);
+  v.addEventListener('timeupdate', () => { if (v.duration) $('#introBar').style.width = v.currentTime / v.duration * 100 + '%'; });
+  v.addEventListener('error', () => { if (d.open && v.getAttribute('src')) { d.close(); toast('The intro video couldn\'t load.'); } });
+  const flip = () => v.paused ? playIntro() : v.pause();
+  v.addEventListener('click', flip); $('#introPause').addEventListener('click', flip);
+  $('#introPlay').addEventListener('click', () => { playIntro(); $('#introSkip').focus(); });
+  $('#introSkip').addEventListener('click', () => {
+    const pick = v.ended && !state.picked; d.close();
+    if (pick) { document.querySelector('.aim').scrollIntoView({block:'center', behavior:'instant'}); $('#aimList button').focus({preventScroll:true}); }
+  });
+  // Closing by the button or Esc stops the download too
+  d.addEventListener('close', () => { v.pause(); v.removeAttribute('src'); v.load(); });
+  $('#ctaIntro').addEventListener('click', () => openIntro(true));
+})();
+
+/* =========================================================
    BOOT
    ========================================================= */
 function renderAll() { renderRolePop(); renderStats(); renderSections(); }
 function renderSections() { renderRoadmap(); renderPlaybooks(); renderConcepts(); renderResources(); renderProjects(); renderApply(); renderInterview(); renderTracker(); renderPro(); renderContribute(); renderRefer(); renderBounties(); if (state.tab === 'profile') renderLearning(); }
+const showIntro = introDue();
 const startTab = hashTab(); state.tab = startTab || 'home';   // the plain address always opens Home
 if (!ROLES.some(r => r.id === state.role)) state.role = 'aie';
 // Before role pages, the choice was saved without a date: a role other than the default, or ticked steps, means it was chosen
@@ -5313,6 +5395,7 @@ document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click',
 })();
 $('#waitlist').hidden = !waitlistOn();
 renderTabs(); showView(); renderAll(); initAuth(); loadJobs();
+if (showIntro) openIntro();
 async function loadJobs() {
   try {
     const r = await fetch('jobs.json', {cache:'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status);

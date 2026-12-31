@@ -7,6 +7,7 @@ Open `index.html` in a browser. It's a single self-contained page, so there's no
 ## What's inside
 
 - **Role first:** visitors tap the job they want (AI engineer, ML engineer, AI product manager, forward-deployed / solutions engineer, AI consultant, data / AI analyst). Home then takes them to their own page: next step, progress, and one tap to learn, build, practise or apply. Playbooks, Learn and Build show only what's picked for that role, with **Show all** next to it. The role can be changed from the header on any page and is remembered on the next visit. The logo and the **Home** tab always open the welcome page
+- **Intro video:** a 34-second tour that opens once for someone new, with a **Skip intro** button. It has no sound; the main points are written on screen. **Watch the intro** on Home plays it again. It doesn't open for people who follow a link to a section, are logged in, or already have progress. The videos are `intro/intro-wide.mp4` and `intro/intro-phone.mp4`; replace those files to change it.
 - **Roadmap:** four stages per role, with checkboxes and saved progress
 - **Playbooks:** learn from the builders, with primary sources and what to take away from each:
   - Anthropic's context engineering
