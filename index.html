@@ -261,6 +261,12 @@ textarea.big:focus{border-color:var(--blue)}
 .pf-av.big.flow{--ring:6px;box-shadow:0 0 0 4px #fff,0 10px 26px rgba(17,17,17,.14)}
 @keyframes flow{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.flow:before,.flow:after{animation:none}}
+/* the button in the top bar that replays the intro */
+.huh{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:var(--rose);color:var(--ink);border-radius:999px;padding:8px 13px;font-weight:700;font-size:14px;white-space:nowrap;cursor:pointer;transform:rotate(-3deg);transition:transform .15s}
+.huh:hover{transform:rotate(2deg) scale(1.05)}
+.huh:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (pointer:coarse){.huh{min-height:44px}}
+@media (prefers-reduced-motion:reduce){.huh{transition:none}}
 /* intro video */
 dialog.intro{border:0;padding:0;margin:auto;width:min(960px,calc(100vw - 32px),calc((100vh - 120px)*16/9));max-width:none;max-height:none;border-radius:28px;overflow:hidden;background:var(--ink);color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 dialog.intro::backdrop{background:rgba(17,17,17,.6);backdrop-filter:blur(3px)}
@@ -381,7 +387,7 @@ dialog.auth::backdrop{background:rgba(17,17,17,.45);backdrop-filter:blur(3px)}
 }
 /* Eleven tabs fit one row on smaller laptops with tighter padding; below 1260px they become a swipeable strip */
 @media (min-width:1260px) and (max-width:1535px){.tabs{gap:2px}.tab{padding:9px 10px}}
-@media (min-width:1260px) and (max-width:1299px){.tabs{gap:0}.tab{padding:9px 7px}}
+@media (min-width:1260px) and (max-width:1365px){.tabs{gap:0}.tab{padding:9px 7px}}
 @media (max-width:1259px){
   html{scroll-padding-top:136px}
   .bar{flex-wrap:wrap;row-gap:8px;padding:10px 10px 8px 18px}
@@ -740,6 +746,16 @@ main{margin-top:22px}
   .home-tile b{font-size:16px}
 }
 @media (pointer:coarse){.role-btn{min-height:44px}}
+/* Computers: the bar has no room left, so the button hangs off its bottom edge like a sticker */
+@media (min-width:1260px){
+  .huh{position:absolute;left:64px;top:calc(100% - 9px);padding:5px 13px;box-shadow:0 4px 12px rgba(0,0,0,.14)}
+}
+/* Phones: the top row is full, so the intro button starts the second row and the tabs scroll next to it */
+@media (max-width:760px){
+  .bar::after{content:'';order:2;flex:0 0 100%;height:0}
+  .huh{order:3;margin:-8px 0 0 -8px;padding:8px 11px;font-size:13px}
+  .bar .tabs{order:4;flex:1 1 0;min-width:0;margin-top:-8px;margin-left:-8px;padding-left:4px}
+}
 </style>
 </head>
 <body>
@@ -752,6 +768,7 @@ if (/^#(?!home$)[a-z]+$/.test(location.hash)) document.body.classList.add('inner
     <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#111"/><g stroke="#fff" stroke-width="3.4" stroke-linecap="round"><path d="M20 8v24M8 20h24M11.5 11.5l17 17M28.5 11.5l-17 17"/></g></svg>
     AI JOBS
   </a>
+  <button class="huh" id="ctaIntro" type="button" title="Watch the 34-second intro"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2v20l17-10z"/></svg><span id="introName">Wait, what?</span></button>
   <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="tabs">Menu</button>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav>
   <div class="role-pick">
@@ -776,7 +793,6 @@ if (/^#(?!home$)[a-z]+$/.test(location.hash)) document.body.classList.add('inner
     <div class="hero-cta">
       <button class="btn" id="ctaPlay">See the <span class="pbCount">15</span> playbooks</button>
       <button class="btn yellow" id="ctaPro">Go Pro: jobs, reviews, mock interviews</button>
-      <button class="btn" id="ctaIntro" type="button">▶ Watch the intro</button>
     </div>
     <p class="fine">Curated from public engineering blogs, docs and talks. Not affiliated with or endorsed by these companies.</p>
   </div>
@@ -1160,6 +1176,8 @@ if (/^#(?!home$)[a-z]+$/.test(location.hash)) document.body.classList.add('inner
    PRO SETTINGS. Fill these in to start charging.
    ========================================================= */
 const CONFIG = {
+  // The button at the top of every page that replays the intro video. Keep it short: the top bar is tight.
+  introName: 'Wait, what?',
   // Rupee plans: Razorpay subscriptions, started by supabase/functions/razorpay-checkout.
   // Until that function has live Razorpay keys, the buy buttons send people to the waitlist.
   razorpay: true,
@@ -5325,7 +5343,7 @@ async function adminBounties() {
 
 /* =========================================================
    INTRO VIDEO
-   Opens by itself once, for someone new who lands on the plain address. "Watch the intro" on Home plays it again.
+   Opens by itself once, for someone new who lands on the plain address. The CONFIG.introName button in the top bar plays it again, on any page and for everyone.
    The videos are in intro/: wide for computers, tall for phones. Nothing downloads until the window opens.
    ========================================================= */
 const INTRO_KEY = 'aijobs.intro';
@@ -5362,11 +5380,12 @@ function drawIntro() {
   $('#introPlay').addEventListener('click', () => { playIntro(); $('#introSkip').focus(); });
   $('#introSkip').addEventListener('click', () => {
     const pick = v.ended && !state.picked; d.close();
-    if (pick) { document.querySelector('.aim').scrollIntoView({block:'center', behavior:'instant'}); $('#aimList button').focus({preventScroll:true}); }
+    if (pick) { go('home'); document.querySelector('.aim').scrollIntoView({block:'center', behavior:'instant'}); $('#aimList button').focus({preventScroll:true}); }
   });
   // Closing by the button or Esc stops the download too
   d.addEventListener('close', () => { v.pause(); v.removeAttribute('src'); v.load(); });
-  $('#ctaIntro').addEventListener('click', () => openIntro(true));
+  $('#introName').textContent = CONFIG.introName; $('#ctaIntro').setAttribute('aria-label', CONFIG.introName + ' Watch the intro video');
+  $('#ctaIntro').addEventListener('click', () => { closePops(); openIntro(true); });
 })();
 
 /* =========================================================
