@@ -803,13 +803,12 @@ if (/^#(?!home$)[a-z]+$/.test(location.hash)) document.body.classList.add('inner
 
 <dialog class="intro" id="introDlg" aria-label="Intro video: what you can do here">
   <div class="intro-v">
-    <video id="introVid" playsinline preload="none" aria-label="A 34-second tour: pick the job you want, follow its roadmap, learn how top AI teams build, build projects, practise interview questions, check your resume against a job and find new AI jobs. The main points are also written on screen."></video>
+    <video id="introVid" muted playsinline preload="none" aria-label="A 34-second tour: pick the job you want, follow its roadmap, learn how top AI teams build, build projects, practise interview questions, check your resume against a job and find new AI jobs. It has no sound; the main points are written on screen."></video>
     <button class="intro-play" id="introPlay" type="button" hidden><span><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></span><b>Play the intro</b></button>
   </div>
   <div class="intro-bar" aria-hidden="true"><i id="introBar"></i></div>
   <div class="intro-row">
     <button class="btn plain" id="introPause" type="button" aria-label="Pause"></button>
-    <button class="btn plain" id="introSound" type="button">🔊 Sound on</button>
     <button class="btn yellow" id="introSkip" type="button" autofocus>Skip intro →</button>
   </div>
 </dialog>
@@ -5338,8 +5337,8 @@ function openIntro(byTap) {
   const v = $('#introVid'), d = $('#introDlg'); if (d.open) return;
   try { localStorage.setItem(INTRO_KEY, String(Date.now())); } catch {}
   v.src = `intro/intro-${matchMedia('(max-width:700px) and (orientation:portrait)').matches ? 'phone' : 'wide'}.mp4`;
-  // Browsers only allow sound after a tap, so the first visit starts silent. The main points are written on screen.
-  v.muted = !byTap; $('#introBar').style.width = '0';
+  v.muted = true;   // the videos have no sound; browsers only start a video by itself when it's muted
+  $('#introBar').style.width = '0';
   d.showModal(); drawIntro();
   // People who asked their device for less motion or less data press Play themselves
   const still = !byTap && (matchMedia('(prefers-reduced-motion:reduce)').matches || (navigator.connection && navigator.connection.saveData));
@@ -5351,18 +5350,16 @@ function drawIntro() {
   const next = v.ended ? 'Play again' : v.paused ? 'Play' : 'Pause';
   $('#introPause').replaceChildren(svg(`<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${v.ended ? 'M12 5V1L6 6l6 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z' : v.paused ? 'M7 4v16l13-8z' : 'M6 4h4v16H6zM14 4h4v16h-4z'}"/></svg>`));
   $('#introPause').setAttribute('aria-label', next); $('#introPause').title = next;
-  $('#introSound').textContent = v.muted ? '🔊 Sound on' : '🔇 Mute';
   $('#introSkip').textContent = !v.ended ? 'Skip intro →' : state.picked ? 'Done' : 'Pick my job →';
 }
 (() => {
   const v = $('#introVid'), d = $('#introDlg');
-  for (const e of ['play', 'pause', 'ended', 'volumechange']) v.addEventListener(e, drawIntro);
+  for (const e of ['play', 'pause', 'ended']) v.addEventListener(e, drawIntro);
   v.addEventListener('timeupdate', () => { if (v.duration) $('#introBar').style.width = v.currentTime / v.duration * 100 + '%'; });
   v.addEventListener('error', () => { if (d.open && v.getAttribute('src')) { d.close(); toast('The intro video couldn\'t load.'); } });
   const flip = () => v.paused ? playIntro() : v.pause();
   v.addEventListener('click', flip); $('#introPause').addEventListener('click', flip);
-  $('#introPlay').addEventListener('click', () => { v.muted = false; playIntro(); $('#introSkip').focus(); });
-  $('#introSound').addEventListener('click', () => { v.muted = !v.muted; if (!v.muted && v.currentTime < 8) v.currentTime = 0; if (!v.muted && v.paused) playIntro(); });   // near the start: begin again, so nothing is missed
+  $('#introPlay').addEventListener('click', () => { playIntro(); $('#introSkip').focus(); });
   $('#introSkip').addEventListener('click', () => {
     const pick = v.ended && !state.picked; d.close();
     if (pick) { document.querySelector('.aim').scrollIntoView({block:'center', behavior:'instant'}); $('#aimList button').focus({preventScroll:true}); }
